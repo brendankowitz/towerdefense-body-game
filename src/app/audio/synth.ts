@@ -32,48 +32,48 @@ export const RECIPES: Readonly<Record<CueName, readonly Layer[]>> = {
     { wave: 'sine', at: 0.11, from: 140, to: 260, seconds: 0.09, level: 0.18 },
   ],
   anti: [
-    { wave: 'sawtooth', from: 1500, to: 380, seconds: 0.11, level: 0.1 },
-    { wave: 'noise', filter: 'highpass', q: 1, from: 4000, to: 2500, seconds: 0.05, level: 0.1 },
+    { wave: 'sawtooth', from: 1500, to: 380, seconds: 0.11, level: 0.36 },
+    { wave: 'noise', filter: 'highpass', q: 1, from: 4000, to: 2500, seconds: 0.05, level: 0.36 },
   ],
   nk: [
-    { wave: 'square', from: 1300, to: 130, seconds: 0.3, level: 0.09 },
-    { wave: 'sine', from: 2600, to: 260, seconds: 0.2, level: 0.08 },
+    { wave: 'square', from: 1300, to: 130, seconds: 0.3, level: 0.14 },
+    { wave: 'sine', from: 2600, to: 260, seconds: 0.2, level: 0.12 },
   ],
   // ah… CHOO.
   mast: [
-    { wave: 'triangle', from: 330, to: 520, seconds: 0.13, attack: 0.09, level: 0.12 },
-    { wave: 'noise', at: 0.14, filter: 'bandpass', q: 0.8, from: 3200, to: 700, seconds: 0.2, level: 0.55 },
-    { wave: 'triangle', at: 0.14, from: 260, to: 70, seconds: 0.18, level: 0.18 },
+    { wave: 'triangle', from: 330, to: 520, seconds: 0.13, attack: 0.09, level: 0.1 },
+    { wave: 'noise', at: 0.14, filter: 'bandpass', q: 0.8, from: 3200, to: 700, seconds: 0.2, level: 0.44 },
+    { wave: 'triangle', at: 0.14, from: 260, to: 70, seconds: 0.18, level: 0.14 },
   ],
   mem: [
-    { wave: 'sine', from: 620, to: 930, seconds: 0.09, level: 0.12 },
-    { wave: 'sine', at: 0.09, from: 930, to: 620, seconds: 0.09, level: 0.1 },
+    { wave: 'sine', from: 620, to: 930, seconds: 0.09, level: 0.17 },
+    { wave: 'sine', at: 0.09, from: 930, to: 620, seconds: 0.09, level: 0.14 },
   ],
   // A shutter: two dry clicks.
   snap: [
-    { wave: 'noise', filter: 'bandpass', q: 1.5, from: 3500, to: 3000, seconds: 0.025, attack: 0.001, level: 0.6 },
-    { wave: 'noise', at: 0.055, filter: 'bandpass', q: 1.5, from: 2200, to: 1800, seconds: 0.035, attack: 0.001, level: 0.5 },
+    { wave: 'noise', filter: 'bandpass', q: 1.5, from: 3500, to: 3000, seconds: 0.025, attack: 0.001, level: 1.2 },
+    { wave: 'noise', at: 0.055, filter: 'bandpass', q: 1.5, from: 2200, to: 1800, seconds: 0.035, attack: 0.001, level: 1 },
   ],
   pop: [
-    { wave: 'triangle', from: 260, to: 520, seconds: 0.11, level: 0.2 },
+    { wave: 'triangle', from: 260, to: 520, seconds: 0.11, level: 0.46 },
   ],
   leak: [
-    { wave: 'sawtooth', from: 220, to: 70, seconds: 0.36, level: 0.2 },
-    { wave: 'square', from: 147, to: 55, seconds: 0.36, level: 0.1 },
+    { wave: 'sawtooth', from: 220, to: 70, seconds: 0.36, level: 0.32 },
+    { wave: 'square', from: 147, to: 55, seconds: 0.36, level: 0.16 },
   ],
   place: [
-    { wave: 'sine', from: 200, to: 440, seconds: 0.17, level: 0.28 },
+    { wave: 'sine', from: 200, to: 440, seconds: 0.17, level: 0.34 },
   ],
   // The lower pair is what is felt on headphones; the harmonics are all a phone speaker can give.
   heartbeat: [
-    { wave: 'sine', from: 90, to: 50, seconds: 0.13, level: 0.4 },
-    { wave: 'triangle', from: 190, to: 90, seconds: 0.11, level: 0.24 },
-    { wave: 'sine', at: 0.16, from: 80, to: 45, seconds: 0.12, level: 0.28 },
-    { wave: 'triangle', at: 0.16, from: 160, to: 80, seconds: 0.1, level: 0.16 },
+    { wave: 'sine', from: 90, to: 50, seconds: 0.13, level: 0.28 },
+    { wave: 'triangle', from: 190, to: 90, seconds: 0.11, level: 0.17 },
+    { wave: 'sine', at: 0.16, from: 80, to: 45, seconds: 0.12, level: 0.2 },
+    { wave: 'triangle', at: 0.16, from: 160, to: 80, seconds: 0.1, level: 0.11 },
   ],
   feverOn: [
-    { wave: 'triangle', from: 220, to: 660, seconds: 0.5, attack: 0.12, level: 0.22 },
-    { wave: 'sine', from: 110, to: 330, seconds: 0.5, attack: 0.12, level: 0.14 },
+    { wave: 'triangle', from: 220, to: 660, seconds: 0.5, attack: 0.12, level: 0.12 },
+    { wave: 'sine', from: 110, to: 330, seconds: 0.5, attack: 0.12, level: 0.08 },
   ],
   burn: [
     { wave: 'noise', filter: 'highpass', q: 1, from: 1200, to: 4500, seconds: 0.45, level: 0.3 },
@@ -83,30 +83,30 @@ export const RECIPES: Readonly<Record<CueName, readonly Layer[]>> = {
   ],
   // Heat let out all at once.
   feverBreak: [
-    { wave: 'sine', from: 900, to: 110, seconds: 0.7, level: 0.22 },
-    { wave: 'noise', filter: 'lowpass', q: 1, from: 6000, to: 300, seconds: 0.7, attack: 0.05, level: 0.28 },
+    { wave: 'sine', from: 900, to: 110, seconds: 0.7, level: 0.19 },
+    { wave: 'noise', filter: 'lowpass', q: 1, from: 6000, to: 300, seconds: 0.7, attack: 0.05, level: 0.24 },
   ],
   mutation: [
     { wave: 'triangle', from: 660, to: 660, seconds: 0.12, level: 0.18 },
     { wave: 'triangle', at: 0.1, from: 990, to: 990, seconds: 0.26, level: 0.18 },
   ],
   waveHeld: [
-    { wave: 'triangle', from: 523, to: 523, seconds: 0.14, level: 0.2 },
-    { wave: 'triangle', at: 0.12, from: 659, to: 659, seconds: 0.14, level: 0.2 },
-    { wave: 'triangle', at: 0.24, from: 784, to: 784, seconds: 0.34, level: 0.2 },
+    { wave: 'triangle', from: 523, to: 523, seconds: 0.14, level: 0.17 },
+    { wave: 'triangle', at: 0.12, from: 659, to: 659, seconds: 0.14, level: 0.17 },
+    { wave: 'triangle', at: 0.24, from: 784, to: 784, seconds: 0.34, level: 0.17 },
   ],
   caseWon: [
-    { wave: 'triangle', from: 523, to: 523, seconds: 0.14, level: 0.2 },
-    { wave: 'triangle', at: 0.13, from: 659, to: 659, seconds: 0.14, level: 0.2 },
-    { wave: 'triangle', at: 0.26, from: 784, to: 784, seconds: 0.14, level: 0.2 },
-    { wave: 'triangle', at: 0.42, from: 1047, to: 1047, seconds: 0.6, level: 0.2 },
-    { wave: 'sine', at: 0.42, from: 523, to: 523, seconds: 0.6, level: 0.12 },
+    { wave: 'triangle', from: 523, to: 523, seconds: 0.14, level: 0.14 },
+    { wave: 'triangle', at: 0.13, from: 659, to: 659, seconds: 0.14, level: 0.14 },
+    { wave: 'triangle', at: 0.26, from: 784, to: 784, seconds: 0.14, level: 0.14 },
+    { wave: 'triangle', at: 0.42, from: 1047, to: 1047, seconds: 0.6, level: 0.14 },
+    { wave: 'sine', at: 0.42, from: 523, to: 523, seconds: 0.6, level: 0.08 },
   ],
   caseLost: [
-    { wave: 'triangle', from: 392, to: 370, seconds: 0.28, level: 0.22 },
-    { wave: 'triangle', at: 0.26, from: 311, to: 294, seconds: 0.28, level: 0.22 },
-    { wave: 'triangle', at: 0.52, from: 233, to: 110, seconds: 0.7, level: 0.24 },
-    { wave: 'sine', at: 0.52, from: 116, to: 55, seconds: 0.7, level: 0.16 },
+    { wave: 'triangle', from: 392, to: 370, seconds: 0.28, level: 0.14 },
+    { wave: 'triangle', at: 0.26, from: 311, to: 294, seconds: 0.28, level: 0.14 },
+    { wave: 'triangle', at: 0.52, from: 233, to: 110, seconds: 0.7, level: 0.16 },
+    { wave: 'sine', at: 0.52, from: 116, to: 55, seconds: 0.7, level: 0.1 },
   ],
 };
 
