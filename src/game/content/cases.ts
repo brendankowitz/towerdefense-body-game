@@ -325,7 +325,7 @@ export const CASES: readonly CaseDefinition[] = [
     // of where it was, and no case needed a wave table touched.
     path: [[186, -24], [178, 68], [96, 110], [104, 196], [212, 226], [268, 300], [186, 356], [86, 330], [-24, 356]],
     spots: [[138, 126], [150, 246], [300, 320], [292, 268], [210, 144]],
-    mounts: [[114, 126], [240, 320]],
+    mounts: [[104, 134], [240, 320]],
   },
   {
     id: 'stomach', node: 'stomach', region: 'STOMACH · CASE 06', title: 'Food poisoning', credits: 'film', tier: 1,
@@ -577,7 +577,7 @@ export const CASES: readonly CaseDefinition[] = [
       label: 'Overreaction',
       sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip`,
     }],
-    startingEnergy: 300,
+    startingEnergy: 380,
     waves: [
       [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 1 }],
       [{ kind: 'pollen', count: 36 }, { kind: 'staph', count: 2 }],
@@ -772,7 +772,7 @@ export const CASES: readonly CaseDefinition[] = [
     ],
     path: [[214, 454], [206, 366], [96, 330], [78, 236], [166, 196], [180, 108], [292, 74], [300, -24]],
     spots: [[142, 396], [40, 296], [148, 262], [100, 154], [252, 148]],
-    mounts: [[162, 400], [120, 206]],
+    mounts: [[176, 388], [120, 206]],
   },
   {
     // The last stand, fought once, at the end. The map only ever opens this case by spreading
