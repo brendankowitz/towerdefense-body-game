@@ -92,6 +92,14 @@
   background: var(--ink);
 }
 
+/* The narrowest phones: the header's two buttons leave the wave count no room to stay on one line. */
+@media (max-width: 359px) {
+  .fight-header {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+}
+
 /* ── Tissue ─────────────────────────────────────────────── */
 
 .fight .pips {
