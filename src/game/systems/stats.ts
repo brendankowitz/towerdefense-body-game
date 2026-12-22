@@ -1,6 +1,7 @@
 import { DEFENDERS } from '../content/defenders';
 import { maturedFormOf, type MaturedForm } from '../content/maturation';
-import type { DefenderKind } from '../types';
+import { MUTATIONS } from '../content/mutations';
+import type { DefenderKind, SimState } from '../types';
 
 /**
  * What a placed cell actually fights with.
@@ -50,4 +51,28 @@ export function statsFor<K extends DefenderKind>(
   if (form === null) return base;
 
   return Object.assign({}, base, form.stats);
+}
+
+/**
+ * `statsFor`, with whatever the case's draft has done to it. This is the one the simulation and the
+ * board read: `statsFor` alone answers what a cell is, and this answers what it is *here*.
+ *
+ * With nothing drafted it hands `statsFor`'s answer straight back, so a case without a draft costs
+ * nothing and changes nothing.
+ */
+export function boardStats<K extends DefenderKind>(
+  state: { readonly heat: SimState['heat'] },
+  tower: { readonly kind: K; readonly matured: boolean },
+): Stats<K> {
+  const stats = statsFor(tower);
+  if (state.heat === null || state.heat.mutations.length === 0) return stats;
+
+  const mutated: Record<string, unknown> = { ...stats };
+  for (const id of state.heat.mutations) {
+    for (const [field, factor] of Object.entries(MUTATIONS[id].stats?.[tower.kind] ?? {})) {
+      const value = mutated[field];
+      if (typeof value === 'number') mutated[field] = value * factor;
+    }
+  }
+  return mutated as unknown as Stats<K>;
 }

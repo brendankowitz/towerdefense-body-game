@@ -2,12 +2,15 @@ import { IonContent, IonPage } from '@ionic/react';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import {
-  advanceToNextWave, placeDefender, selectDefender, startWave, toggleSpeed, triggerFever,
+  advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
+  triggerFever,
 } from '@game/commands';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
+import { HEAT_CASES } from '@game/content/rules';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
 import { blocksAmnesia, type Profile } from '@game/progression';
+import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import type { CaseId, SimState } from '@game/types';
 import type { BoardRenderer } from '@render/BoardRenderer';
@@ -16,6 +19,7 @@ import { DefenderDock } from '@app/components/DefenderDock';
 import { PlacedCells } from '@app/components/PlacedCells';
 import { EnergyPill } from '@app/components/EnergyPill';
 import { FeverButton } from '@app/components/FeverButton';
+import { HeatGauge } from '@app/components/HeatGauge';
 import { ResultSheet } from '@app/components/ResultSheet';
 import { TissuePips } from '@app/components/TissuePips';
 import { useProfile } from '@app/state/ProfileProvider';
@@ -34,6 +38,9 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
     day: profile.front.day,
     totalKills: profile.kills,
     blocksAmnesia: blocksAmnesia(profile),
+    // The run's own generator and the day, so the draft differs between bodies and between days but
+    // backing out of the opening build cannot be used to shop for a better one.
+    ...(HEAT_CASES.includes(caseId) ? { heat: { seed: mixSeed(profile.front.rngState, profile.front.day) } } : {}),
   }));
 }
 
@@ -217,6 +224,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
           </header>
 
           <TissuePips tissue={hud.tissue} />
+          {hud.temperature !== null && <HeatGauge temperature={hud.temperature} />}
 
           <div className="board">
             <BoardCanvas
@@ -255,23 +263,42 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 buildPhase={buildPhase}
                 onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
               />
-              <FeverButton
-                seconds={hud.feverSeconds}
-                used={hud.feverUsed}
-                available={hud.phase === 'wave' && !hud.feverUsed}
-                onUse={() => { run(() => { triggerFever(loop.state); }); }}
-              />
+              {hud.temperature === null && (
+                <FeverButton
+                  seconds={hud.feverSeconds}
+                  used={hud.feverUsed}
+                  available={hud.phase === 'wave' && !hud.feverUsed}
+                  onUse={() => { run(() => { triggerFever(loop.state); }); }}
+                />
+              )}
             </div>
             <div className="action-row">
-              <button
-                type="button"
-                className="fight-primary"
-                data-testid="start-wave"
-                data-enabled={String(buildPhase)}
-                onClick={() => { run(() => { startWave(loop.state); }); }}
-              >
-                {buildPhase ? `Start wave ${String(hud.waveIndex + 1)}` : 'Wave in progress'}
-              </button>
+              {hud.temperature !== null && hud.phase === 'wave' ? (
+                // The one decision a wave asks for takes the one big button, under the same thumb. Keyed so
+                // it is a new element, which is what lets `arm` in fight.css run on it.
+                <button
+                  key="break-fever"
+                  type="button"
+                  className="fight-primary"
+                  data-testid="break-fever"
+                  data-enabled={String(hud.feverPayout > 0)}
+                  data-fever={String(hud.feverPayout > 0)}
+                  onClick={() => { run(() => { breakFever(loop.state); }); }}
+                >
+                  {hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
+                </button>
+              ) : (
+                <button
+                  key="start-wave"
+                  type="button"
+                  className="fight-primary"
+                  data-testid="start-wave"
+                  data-enabled={String(buildPhase)}
+                  onClick={() => { run(() => { startWave(loop.state); }); }}
+                >
+                  {buildPhase ? `Start wave ${String(hud.waveIndex + 1)}` : 'Wave in progress'}
+                </button>
+              )}
               <button
                 type="button"
                 className="mono fight-speed"
@@ -293,6 +320,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               tissue={hud.tissue}
               caseTitle={definition.title}
               lastStand={lastStand}
+              offer={hud.offer}
+              onTake={(id) => { run(() => { if (takeMutation(loop.state, id)) advanceToNextWave(loop.state); }); }}
               onPrimary={onResultPrimary}
               onLeave={leaveFight}
             />

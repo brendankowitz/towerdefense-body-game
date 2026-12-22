@@ -15,6 +15,8 @@ const base = {
   tissue: TISSUE_PIPS,
   caseTitle: 'Deep cut',
   lastStand: false,
+  offer: [],
+  onTake: () => undefined,
   onPrimary: () => undefined,
   onLeave: () => undefined,
 };
@@ -31,7 +33,7 @@ describe('ResultSheet', () => {
   it('reports the case total on a loss, not the leaks of the final wave', () => {
     render(<ResultSheet {...base} result="lost" leaks={1} tissue={0} />);
     expect(screen.getByTestId('result-leaks').textContent).toBe(String(TISSUE_PIPS));
-    expect(screen.getByText('Got through in all')).toBeInTheDocument();
+    expect(screen.getByText('Tissue lost')).toBeInTheDocument();
   });
 
   it('still reports the wave figure when a wave is held', () => {

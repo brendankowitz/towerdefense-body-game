@@ -4,6 +4,7 @@ import { acquireHolds, runDefenders } from './systems/damage';
 import { resolveDeaths } from './systems/deaths';
 import { applyDormantWake, applyWoundBleed } from './systems/hazards';
 import { applyMovement } from './systems/movement';
+import { applyFever, dealMutations, feverPace } from './systems/heat';
 import { applySpawn } from './systems/spawn';
 import type { SimState } from './types';
 
@@ -39,6 +40,7 @@ function endWave(state: SimState): void {
   state.phase = 'built';
   state.result = 'wave';
   state.energy += WAVE_CLEAR_ENERGY;
+  dealMutations(state);
 }
 
 /**
@@ -58,7 +60,7 @@ export function step(state: SimState, dt: number): void {
   acquireHolds(state, held, dead);
 
   applyMovement(state, dt, held, dead);
-  runDefenders(state, dt, dead);
+  runDefenders(state, dt * feverPace(state), dead);
 
   // The single gate for the whole feature: every clear rate in cases.ts, and the golden
   // snapshot, were measured with this off, so a call for help and the arrival answering it stay
@@ -86,6 +88,8 @@ export function step(state: SimState, dt: number): void {
   if (state.fever > 0) state.fever = Math.max(0, state.fever - dt);
 
   if (state.phase !== 'wave') return;
+
+  applyFever(state, dt);
 
   // Losing the last pip ends the case whatever else happened this step, including on the wave
   // that would otherwise have cleared it.

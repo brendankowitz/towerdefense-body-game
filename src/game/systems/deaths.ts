@@ -10,7 +10,8 @@ import { positionAt } from '../path';
 import type { Enemy, SimState } from '../types';
 import { awardKill, grantMemoryXp } from './economy';
 import { applyInflammation, scheduleDormancy } from './hazards';
-import { statsFor } from './stats';
+import { burstOnDeath, warmFromKill } from './heat';
+import { boardStats } from './stats';
 
 /**
  * A splitter leaves weaker copies strung out behind where it fell — unless the flu's own vaccine
@@ -62,17 +63,26 @@ function splitOnDeath(state: SimState, enemy: Enemy): void {
  *
  * `for...of` over `state.enemies` visits elements appended during the loop, which is what lets
  * split children join the board here without escaping the filter below.
+ *
+ * The pass repeats only while a dying body has hurt its neighbours (`burstOnDeath`), which is what
+ * finishes a chain on the step it started. Every repeat needs a fresh death, so it runs out.
  */
 export function resolveDeaths(state: SimState, dead: Set<number>): void {
-  for (const enemy of state.enemies) {
-    if (enemy.hp > 0 || dead.has(enemy.id)) continue;
+  let chained = true;
+  while (chained) {
+    chained = false;
+    for (const enemy of state.enemies) {
+      if (enemy.hp > 0 || dead.has(enemy.id)) continue;
 
-    dead.add(enemy.id);
-    awardKill(state, enemy);
-    grantMemoryXp(state, enemy);
-    splitOnDeath(state, enemy);
-    scheduleDormancy(state, enemy);
-    applyInflammation(state);
+      dead.add(enemy.id);
+      awardKill(state, enemy);
+      grantMemoryXp(state, enemy);
+      if (burstOnDeath(state, enemy, dead)) chained = true;
+      splitOnDeath(state, enemy);
+      scheduleDormancy(state, enemy);
+      applyInflammation(state);
+      warmFromKill(state);
+    }
   }
 
   if (dead.size === 0) return;
@@ -87,7 +97,7 @@ export function resolveDeaths(state: SimState, dead: Set<number>): void {
     if (tower.kind !== 'phago') continue;
     if (tower.holdingEnemyId === null || !dead.has(tower.holdingEnemyId)) continue;
 
-    const stats = statsFor(tower);
+    const stats = boardStats(state, tower);
     tower.holdingEnemyId = null;
     const full = tower.digested >= stats.capacity;
     if (full) tower.digested = 0;

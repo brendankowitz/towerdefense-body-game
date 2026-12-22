@@ -1,8 +1,8 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { CASE_BY_ID } from '@game/content/cases';
-import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
+import { DEFENDER_ORDER } from '@game/content/defenders';
 import { BUILD_SPOT_RADIUS, TOWER_MAX_HP } from '@game/content/rules';
-import { statsFor } from '@game/systems/stats';
+import { boardStats } from '@game/systems/stats';
 import type { CaseId, Enemy, PhagocyteTower, SimState, Tower } from '@game/types';
 import {
   EMPTY_SPOT_CROSS, EMPTY_SPOT_FILL, EMPTY_SPOT_STROKE, PAPER, TOWER_HEALTH_TRACK,
@@ -60,9 +60,9 @@ function burstFlashOf(tower: Tower): number {
 }
 
 /** How full a cell is of matter it has broken down. Zero for everything that does not eat. */
-function loadOf(tower: Tower): number {
+function loadOf(state: SimState, tower: Tower): number {
   if (tower.kind !== 'phago') return 0;
-  return phagocyteFullness(tower.digested, statsFor(tower).capacity);
+  return phagocyteFullness(tower.digested, boardStats(state, tower).capacity);
 }
 
 /**
@@ -77,9 +77,9 @@ function burstStep(flash: number, motion: Motion): number {
 }
 
 /** A cell that cannot act right now: stunned by a toxin, or a phagocyte resting off a full load. */
-function isSpent(tower: Tower): boolean {
+function isSpent(state: SimState, tower: Tower): boolean {
   if (tower.stun > 0) return true;
-  return tower.kind === 'phago' && tower.rest > statsFor(tower).gap;
+  return tower.kind === 'phago' && tower.rest > boardStats(state, tower).gap;
 }
 
 /**
@@ -109,15 +109,15 @@ function growthStep(age: number, motion: Motion): number {
   return 1 + quantise(age / GROWTH_SECONDS, GROWTH_STEPS);
 }
 
-function signatureOf(tower: Tower, motion: Motion, growthAge: number): string {
+function signatureOf(state: SimState, tower: Tower, motion: Motion, growthAge: number): string {
   let packed = DEFENDER_ORDER.indexOf(tower.kind);
   packed = packed * (HEALTH_STEPS + 1) + quantise(tower.hp / TOWER_MAX_HP, HEALTH_STEPS);
-  packed = packed * 2 + (isSpent(tower) ? 1 : 0);
-  packed = packed * (LOAD_STEPS + 1) + quantise(loadOf(tower), LOAD_STEPS);
+  packed = packed * 2 + (isSpent(state, tower) ? 1 : 0);
+  packed = packed * (LOAD_STEPS + 1) + quantise(loadOf(state, tower), LOAD_STEPS);
   packed = packed * (BURST_STEPS + 2) + burstStep(burstFlashOf(tower), motion);
   packed = packed * 2 + (tower.matured ? 1 : 0);
   packed = packed * (GROWTH_STEPS + 2) + growthStep(growthAge, motion);
-  return `${String(packed)}:${String(statsFor(tower).range)}`;
+  return `${String(packed)}:${String(boardStats(state, tower).range)}`;
 }
 
 /**
@@ -127,10 +127,10 @@ function signatureOf(tower: Tower, motion: Motion, growthAge: number): string {
  * empties when the cell dumps its load and goes to rest, so a cell about to stop for a long
  * one is visibly full before it stops.
  */
-function paintGlyph(g: Graphics, tower: Tower, spent: boolean): void {
+function paintGlyph(g: Graphics, state: SimState, tower: Tower, spent: boolean): void {
   switch (tower.kind) {
     case 'phago':
-      filledCircle(g, 0, 0, loadRadius(loadOf(tower)), PAPER, spent ? 0.5 : 1);
+      filledCircle(g, 0, 0, loadRadius(loadOf(state, tower)), PAPER, spent ? 0.5 : 1);
       return;
     case 'anti':
       bar(g, -8, -3, 16, 6, 3, PAPER);
@@ -192,11 +192,11 @@ function paintGrowth(g: Graphics, age: number, color: number, alpha: number): vo
   );
 }
 
-function paintBody(g: Graphics, tower: Tower, motion: Motion, growthAge: number): void {
+function paintBody(g: Graphics, state: SimState, tower: Tower, motion: Motion, growthAge: number): void {
   g.clear();
-  const stats = statsFor(tower);
+  const stats = boardStats(state, tower);
   const color = defenderHex(tower.kind);
-  const spent = isSpent(tower);
+  const spent = isSpent(state, tower);
   const alpha = spent ? SPENT_ALPHA : 1;
 
   if (tower.kind === 'clot') {
@@ -213,7 +213,7 @@ function paintBody(g: Graphics, tower: Tower, motion: Motion, growthAge: number)
   if (motion === 'full') paintGrowth(g, growthAge, color, alpha);
   if (spent) dashedRing(g, 0, 0, BODY_RADIUS, color, 3, 4, 6);
 
-  paintGlyph(g, tower, spent);
+  paintGlyph(g, state, tower, spent);
 
   if (tower.hp < TOWER_MAX_HP) {
     const left = -HEALTH_TRACK_WIDTH / 2;
@@ -396,9 +396,9 @@ export class TowerLayer {
     for (const tower of state.towers) {
       const view = this.#bodyPool.acquire(tower.spotIndex);
       const growthAge = this.#growthAges.get(tower.spotIndex) ?? Number.POSITIVE_INFINITY;
-      const signature = signatureOf(tower, motion, growthAge);
+      const signature = signatureOf(state, tower, motion, growthAge);
       if (signature !== view.signature) {
-        paintBody(view.body, tower, motion, growthAge);
+        paintBody(view.body, state, tower, motion, growthAge);
         view.signature = signature;
       }
       view.body.position.set(tower.x, tower.y);
@@ -436,7 +436,8 @@ export class TowerLayer {
 
     // The reach preview draws the picked cell's range, so a tuned range has to reach this
     // comparison — same reason it is in `signatureOf`, same reason it cannot be packed.
-    const previewRange = state.selected === null ? 0 : DEFENDERS[state.selected].range;
+    const picked = state.selected === null ? null : boardStats(state, { kind: state.selected, matured: false });
+    const previewRange = picked === null ? 0 : picked.range;
     const signature = `${String(packed)}:${String(previewRange)}`;
     if (signature === this.#spotsSignature) return;
     this.#spotsSignature = signature;
@@ -447,7 +448,6 @@ export class TowerLayer {
     // The reference lights every open spot in one colour the moment anything is picked up,
     // rather than in the colour of what was picked up: it answers "where can this go".
     const stroke = state.selected === null ? EMPTY_SPOT_STROKE : tokenHex('frontline');
-    const picked = state.selected === null ? null : DEFENDERS[state.selected];
 
     CASE_BY_ID[this.#caseId].spots.forEach(([x, y], index) => {
       if ((occupied & (1 << index)) !== 0) return;

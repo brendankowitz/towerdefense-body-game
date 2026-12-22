@@ -53,6 +53,9 @@ vi.mock('@game/state', async (importOriginal) => {
 const CASE = CASE_BY_ID.forearm;
 const PROFILE = createFreshProfile();
 
+/** A case still played with the one-use fever button and no draft. */
+const PLAIN = '/play/throat';
+
 /** Hand-driven animation frames, so a test decides how much time passes. */
 const frames: ((timestamp: number) => void)[] = [];
 
@@ -329,7 +332,7 @@ describe('FightPage', () => {
   });
 
   it('stops offering the start control once the wave is running', async () => {
-    await renderFight();
+    await renderFight(PLAIN);
     const start = screen.getByTestId('start-wave');
     expect(start.textContent).toBe('Start wave 1');
     expect(start).toHaveAttribute('data-enabled', 'true');
@@ -341,7 +344,7 @@ describe('FightPage', () => {
   });
 
   it('cannot restart a wave that is already running', async () => {
-    await renderFight();
+    await renderFight(PLAIN);
     act(() => { screen.getByTestId('start-wave').click(); });
     act(() => { screen.getByTestId('fever').click(); });
     expect(screen.getByTestId('fever-label').textContent).toBe(`${String(FEVER_DURATION)}S`);
@@ -354,7 +357,7 @@ describe('FightPage', () => {
   });
 
   it('offers fever only during a wave, and only once', async () => {
-    await renderFight();
+    await renderFight(PLAIN);
     expect(screen.getByTestId('fever')).toHaveAttribute('data-available', 'false');
 
     act(() => { screen.getByTestId('start-wave').click(); });
@@ -366,9 +369,44 @@ describe('FightPage', () => {
   });
 
   it('does not spend fever outside a wave', async () => {
-    await renderFight();
+    await renderFight(PLAIN);
     act(() => { screen.getByTestId('fever').click(); });
     expect(screen.getByTestId('fever-label').textContent).toBe('1 USE');
+  });
+
+  it('trades the start control for breaking the fever, which pays what it says', async () => {
+    await renderFight();
+    expect(screen.queryByTestId('fever')).toBeNull();
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.getByTestId('break-fever')).toHaveAttribute('data-enabled', 'false');
+
+    const { state } = captured;
+    if (state?.heat == null) throw new Error('forearm is played with a fever');
+    state.heat.temperature = 40;
+    tickFrame(1);
+    tickFrame(1.2);
+    const before = state.energy;
+    const promised = Number(/\d+/.exec(screen.getByTestId('break-fever').textContent)?.[0]);
+    act(() => { screen.getByTestId('break-fever').click(); });
+    expect(promised).toBeGreaterThan(0);
+    expect(state.energy - before).toBe(promised);
+  });
+
+  it('goes on to the next wave by taking a mutation, and not without one', async () => {
+    await renderFight();
+    const { state } = captured;
+    if (state?.heat == null) throw new Error('forearm is played with a fever');
+    state.phase = 'built';
+    state.result = 'wave';
+    state.heat.offer = ['longArms', 'slowBurn', 'stemCells'];
+    tickFrame(1);
+    tickFrame(1.2);
+    expect(screen.queryByTestId('result-cta')).toBeNull();
+
+    act(() => { screen.getByTestId('mutation-longArms').click(); });
+    expect(state.heat.mutations).toEqual(['longArms']);
+    expect(state.phase).toBe('build');
+    expect(state.waveIndex).toBe(1);
   });
 
   it('toggles the pace', async () => {

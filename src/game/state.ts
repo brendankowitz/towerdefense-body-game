@@ -1,5 +1,5 @@
 import { CASE_BY_ID } from './content/cases';
-import { TISSUE_PIPS } from './content/rules';
+import { BODY_TEMPERATURE, TISSUE_PIPS } from './content/rules';
 import { compilePath } from './path';
 import type { CaseId, CaseRuleKind, DefenderKind, SimState, StrainId } from './types';
 
@@ -17,6 +17,11 @@ export interface SimInput {
    * fixture written before MMR existed keeps building the ordinary, un-blocked case it always did.
    */
   readonly blocksAmnesia?: boolean;
+  /**
+   * Plays the case with the temperature and the draft, dealt from this seed. Absent is the game
+   * without either, which is the one every sweep and the golden run measure.
+   */
+  readonly heat?: { readonly seed: number };
 }
 
 /**
@@ -79,6 +84,9 @@ export function createSimState(input: SimInput): SimState {
 
     fever: 0,
     feverUsed: false,
+    heat: input.heat === undefined ? null : {
+      temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, mutations: [], offer: [],
+    },
 
     queue: [],
     spawnTimer: 0,

@@ -1,3 +1,5 @@
+import type { CaseId } from '../types';
+
 /** Board coordinate space. Prototype line 910: viewBox "0 0 374 430". */
 export const BOARD_WIDTH = 374;
 export const BOARD_HEIGHT = 430;
@@ -658,3 +660,39 @@ export const KILLER_MIX_CHANCE: number = 0.25;
  * identical to the board, 4323 and 5157.
  */
 export const KILLER_DAMAGE = 58;
+
+/**
+ * Cases played with the temperature and the draft. One, on purpose: both change how hard a case is
+ * and the season was balanced without them, so they are proven on the opening case before any other
+ * is asked to be re-tuned around them.
+ */
+export const HEAT_CASES: readonly CaseId[] = ['forearm'];
+
+/** Degrees. Where the body rests, where a fever can first be broken, and where it starts to burn. */
+export const BODY_TEMPERATURE = 37;
+export const FEVER_BREAK_FROM = 38.5;
+export const FEVER_BURN_AT = 41;
+export const FEVER_MAX = 41.8;
+
+/** Degrees gained per kill, and lost per second. */
+export const FEVER_PER_KILL = 0.2;
+export const FEVER_COOLING = 0.07;
+
+/** How much faster every cell runs at `FEVER_BURN_AT`: 1.8 is 2.8 times the normal pace. */
+export const FEVER_PACE = 1.8;
+
+/** Energy per cubed degree over `BODY_TEMPERATURE`. */
+export const FEVER_PAYOUT = 2.4;
+
+/** Seconds of slowed bodies per squared degree when a fever is broken. */
+export const FEVER_BREAK_SLOW = 0.22;
+
+/** Seconds past `FEVER_BURN_AT` before a pip burns, and the temperature it falls back to. */
+export const FEVER_BURN_INTERVAL = 2.4;
+export const FEVER_AFTER_BURN = 40;
+
+/** Picks offered between waves. */
+export const MUTATION_CHOICES = 3;
+
+/** How close a body has to be to a bursting one to be hurt by it. */
+export const BURST_ON_DEATH_RADIUS = 42;
