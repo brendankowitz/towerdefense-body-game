@@ -68,8 +68,8 @@ npm run dev        # http://localhost:5173
 ```bash
 npm run verify     # lint, both typechecks, 1,109 unit tests, production build
 npm run test:e2e   # 37 Playwright specs against the built app
-npm run sweep      # plays every affordable board through the real simulation (~2 min)
-npm run sweep:maturation   # the same boards again under three maturation policies (~6 min)
+npm run sweep      # plays every affordable board through the real simulation (~15 min)
+npm run sweep:maturation   # the same boards again under three maturation policies (over an hour)
 
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
 npx vitest run --config tests/sweep/vitest.heat.config.ts
@@ -194,8 +194,8 @@ first seven boards had in common.
 
 - **Poison stacks per enemy in range**, and that was never a decision — it is emergent from a
   loop rather than chosen.
-- **Maturing is not measured on the cases where it is available.** The two forms open on days 5
-  and 7, and the main gate still measures a player who never grows.
+- **Maturing has not been measured with the fever on.** `npm run sweep:maturation` plays without it,
+  and the main gate still measures a player who never grows.
 - **Breaking a fever is not worth it on sinus and vesper.** Both players above clear them about as
   often.
 - **Late energy has too little to buy.** Once five junctions are full, winners of the virus cases
