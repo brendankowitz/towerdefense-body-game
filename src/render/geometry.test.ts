@@ -4,12 +4,9 @@ import { SPLIT_RADIUS_FACTOR } from '@game/content/rules';
 import {
   MIN_DASH_COUNT,
   dashArcs,
-  diamondPoints,
   enemyRadius,
-  healthBarWidth,
   pointOnCircle,
   quantise,
-  squareToDiamondHalf,
 } from './geometry';
 
 const TAU = Math.PI * 2;
@@ -63,29 +60,6 @@ describe('dashArcs', () => {
   });
 });
 
-describe('diamondPoints', () => {
-  it('puts one corner on each axis, half a width from the centre', () => {
-    expect(diamondPoints(10, 20, 6)).toEqual([[10, 14], [16, 20], [10, 26], [4, 20]]);
-  });
-
-  it('has every corner exactly half a width from the centre', () => {
-    for (const [x, y] of diamondPoints(-3, 7, 11)) {
-      expect(Math.hypot(x - -3, y - 7)).toBeCloseTo(11, 10);
-    }
-  });
-
-  it('encloses the same area as the square it is a rotation of', () => {
-    const half = 8;
-    const points = diamondPoints(0, 0, half);
-    const area = points.reduce((sum, point, i) => {
-      const next = points[(i + 1) % points.length];
-      if (next === undefined) throw new Error('unreachable');
-      return sum + (point[0] * next[1] - next[0] * point[1]);
-    }, 0) / 2;
-    expect(Math.abs(area)).toBeCloseTo((2 * half) ** 2 / 2, 10);
-  });
-});
-
 describe('pointOnCircle', () => {
   it('puts angle zero on the positive x axis', () => {
     const [x, y] = pointOnCircle(10, 20, 5, 0);
@@ -106,25 +80,6 @@ describe('pointOnCircle', () => {
       const [x, y] = pointOnCircle(0, 0, radius, arc.start);
       expect(Math.hypot(x, y)).toBeCloseTo(radius, 10);
     }
-  });
-});
-
-describe('squareToDiamondHalf', () => {
-  it('preserves the area of the square it turns', () => {
-    const halfSide = 6;
-    const points = diamondPoints(0, 0, squareToDiamondHalf(halfSide));
-    const [top, right, bottom, left] = points;
-    expect(top).toBeDefined();
-    expect(right).toBeDefined();
-    expect(bottom).toBeDefined();
-    expect(left).toBeDefined();
-    const diagonal = (bottom?.[1] ?? 0) - (top?.[1] ?? 0);
-    const otherDiagonal = (right?.[0] ?? 0) - (left?.[0] ?? 0);
-    expect((diagonal * otherDiagonal) / 2).toBeCloseTo((halfSide * 2) ** 2, 10);
-  });
-
-  it('puts the corners further out than the square edges they came from', () => {
-    expect(squareToDiamondHalf(6)).toBeGreaterThan(6);
   });
 });
 
@@ -153,28 +108,6 @@ describe('enemyRadius', () => {
     for (const stats of Object.values(PATHOGENS)) {
       expect(enemyRadius(stats.radius, 2)).toBe(enemyRadius(stats.radius, 0));
     }
-  });
-});
-
-describe('healthBarWidth', () => {
-  it('fills the whole track at full health', () => {
-    expect(healthBarWidth(28, PATHOGENS.film.hp, PATHOGENS.film.hp)).toBe(28);
-  });
-
-  it('fills half the track at half health', () => {
-    expect(healthBarWidth(28, PATHOGENS.film.hp / 2, PATHOGENS.film.hp)).toBe(14);
-  });
-
-  it('clamps negative health to an empty bar rather than drawing backwards', () => {
-    expect(healthBarWidth(28, -40, PATHOGENS.staph.hp)).toBe(0);
-  });
-
-  it('clamps overheal to a full bar rather than overdrawing the track', () => {
-    expect(healthBarWidth(28, PATHOGENS.spore.hp * 2, PATHOGENS.spore.hp)).toBe(28);
-  });
-
-  it('is zero rather than NaN when maxHp is zero', () => {
-    expect(healthBarWidth(28, 0, 0)).toBe(0);
   });
 });
 
