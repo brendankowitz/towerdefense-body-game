@@ -7,7 +7,7 @@
  * ellipse rather than hand-written so there is one statement of the shape, and it is a pure
  * function of a phase, which is the part worth testing.
  *
- * Radii are user units in the map's own viewBox — the smallest node is 15 across, so a 14 by
+ * Radii are user units in the map's own viewBox — the smallest region has a radius of 19, so a 14 by
  * 7 orbit reads as travel around a region rather than a wobble.
  */
 

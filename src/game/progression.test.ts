@@ -66,6 +66,10 @@ describe('createFreshProfile', () => {
     expect(createFreshProfile().immunity).not.toBe(createFreshProfile().immunity);
   });
 
+  it('opens a new body on the case the season is meant to open with', () => {
+    expect(hotCases(createFreshProfile().front)).toEqual([requireCase(0).id]);
+  });
+
   it('carries a front line from the first day of a new body', () => {
     const profile = createFreshProfile();
     expect(profile.front.day).toBe(1);
