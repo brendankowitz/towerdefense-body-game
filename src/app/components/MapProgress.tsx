@@ -11,8 +11,7 @@ interface MapProgressProps {
 /**
  * The map's only window onto permanent progress: regions held today, and how close each strain
  * is to a vaccine. Both are one tap from the same destination — regions held is one of the
- * "RUN SO FAR" stats on /immunity too — so the card and the screen it opens agree, and a second
- * floating card over the body graph is avoided.
+ * "RUN SO FAR" stats on /immunity too — so the strip and the screen it opens agree.
  */
 export function MapProgress({ regionsHeld, regionsTotal, strains, onClick }: MapProgressProps) {
   return (

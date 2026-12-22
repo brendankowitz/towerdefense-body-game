@@ -7,7 +7,7 @@ import { caseAt, heldRegionCount, hotCases, isRunLost, isRunWon, wallStatus } fr
 import { strainRows } from '@game/progression';
 import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
-import { BodyMap } from '@app/components/BodyMap';
+import { BodyMap, StateDot } from '@app/components/BodyMap';
 import { MapProgress } from '@app/components/MapProgress';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
@@ -77,9 +77,9 @@ export function MapPage() {
           <div className="map-field">
             <BodyMap front={front} onSelectCase={onSelectNode} canShoreUp={canAffordShoreUp} />
             <div className="map-legend">
-              <span><i style={{ background: palette.threat.css }} />UNDER ATTACK</span>
-              <span><i style={{ background: palette.frontline.css }} />HELD</span>
-              <span><i className="map-asleep" />NOT REACHED</span>
+              <span><StateDot state="hot" />UNDER ATTACK</span>
+              <span><StateDot state="held" />HELD</span>
+              <span><StateDot state="cold" />NOT REACHED</span>
             </div>
             <MapProgress
               regionsHeld={heldRegionCount(front)}

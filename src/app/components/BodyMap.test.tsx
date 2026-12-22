@@ -115,6 +115,13 @@ describe('BodyMap', () => {
     expect(screen.getByTestId(`map-node-${joint.id}`)).toHaveAttribute('data-state', 'hot');
   });
 
+  it('writes every word after it has drawn every region, so no region covers another one\'s', () => {
+    const front = fresh({ infected: ['lungR'], held: ['throat', 'heart'], siege: { throat: 1, heart: 2 } });
+    const { container } = render(<BodyMap front={front} onSelectCase={noop} canShoreUp />);
+    const drawn = [...container.querySelectorAll('circle, text')].map((element) => element.tagName);
+    expect(drawn.lastIndexOf('circle')).toBeLessThan(drawn.indexOf('text'));
+  });
+
   it('opens the brief for the node tapped', () => {
     const onSelectCase = vi.fn();
     render(<BodyMap front={fresh()} onSelectCase={onSelectCase} />);

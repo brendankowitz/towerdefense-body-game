@@ -95,11 +95,38 @@ function Mark({ x, y, r, state }: { readonly x: number; readonly y: number; read
   );
 }
 
-/** Which side of a region its name goes, so that no name crosses a vessel, a neighbour or the edge. */
+/** A state as the map draws it, for the legend: some of the colours are too close to tell apart alone. */
+export function StateDot({ state }: { readonly state: NodeState }) {
+  return (
+    <svg className="state-dot" viewBox="-20 -20 40 40" aria-hidden="true">
+      <circle r={20} fill={STATE_TOKEN[state]} />
+      <Mark x={0} y={0} r={22} state={state} />
+    </svg>
+  );
+}
+
+/** Which side of a region its name goes, so that no name crosses a vessel, a neighbour or the screen's edge. */
 const NAME_SIDE: Readonly<Partial<Record<BodyNodeId, 'left' | 'below'>>> = {
   lungL: 'left', footL: 'left', forearm: 'below', handR: 'below',
 };
 const LINE_HEIGHT = 13;
+
+/**
+ * Where a besieged region's days go: its upper left, unless a vessel or a neighbour is there. The
+ * heart's would land on the left lung and read as the lung's own.
+ */
+const DAYS_CORNER: Readonly<Partial<Record<BodyNodeId, readonly [x: -1 | 1, y: -1 | 1]>>> = {
+  lungR: [1, -1], handR: [1, -1], heart: [-1, 1],
+};
+
+function daysPlace(node: { readonly id: BodyNodeId; readonly x: number; readonly y: number; readonly r: number }): NamePlace {
+  const [dx, dy] = DAYS_CORNER[node.id] ?? [-1, -1];
+  return {
+    x: node.x + dx * (node.r * 0.8 + 5),
+    y: node.y + dy * node.r * 0.8 + (dy > 0 ? 12 : 0),
+    anchor: dx > 0 ? 'start' : 'end',
+  };
+}
 
 interface NamePlace {
   readonly x: number;
@@ -118,7 +145,7 @@ function namePlace(node: { readonly id: BodyNodeId; readonly x: number; readonly
  * The body graph: every node, every link, the core, and the case under attack circling.
  *
  * Most nodes are regions a case can be fought over; the rest are the heart and the joints the body
- * only routes through. A joint is drawn faintly and without the ring a region carries, because the
+ * only routes through. A joint is drawn as a bend in a vessel, without the ring a region carries, because the
  * legend beside this reads NOT REACHED and a joint is never going to be reached — it is not
  * somewhere the season is failing to take you. Which nodes those are is content's to say.
  *
@@ -197,12 +224,10 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
         );
       })}
 
+      {/* Three passes rather than one: a region drawn later must not cover the words of one drawn
+          earlier, and in a long siege most of them have a ring and something to say. */}
       {BODY_NODES.map((node) => {
         const state = stateOf(node.id);
-        const interactive = state === 'hot';
-        const shoreable = isHeld(state) && canShoreUp === true;
-        const name = namePlace(node);
-        const joint = joints.has(node.id);
         return (
           <g key={node.id}>
             {/* The sickness itself, circling the region it has taken. Still the only thing on
@@ -221,6 +246,16 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
                 opacity={0.4}
               />
             )}
+          </g>
+        );
+      })}
+
+      {BODY_NODES.map((node) => {
+        const state = stateOf(node.id);
+        const interactive = state === 'hot';
+        const joint = joints.has(node.id);
+        return (
+          <g key={node.id}>
             <circle
               data-testid={`map-node-${node.id}`}
               data-state={state}
@@ -235,13 +270,24 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
               onClick={interactive ? () => { onSelectCase(node.id); } : undefined}
             />
             {!joint && <Mark x={node.x} y={node.y} r={node.r} state={state} />}
+          </g>
+        );
+      })}
+
+      {BODY_NODES.map((node) => {
+        const state = stateOf(node.id);
+        const shoreable = isHeld(state) && canShoreUp === true;
+        const name = namePlace(node);
+        const days = daysPlace(node);
+        return (
+          <g key={node.id} pointerEvents="none">
             {state === 'besieged' && (
               <text
                 className="mono map-siege"
                 data-testid={`map-siege-${node.id}`}
-                x={node.x - node.r * 0.8 - 5}
-                y={node.y - node.r * 0.8}
-                textAnchor="end"
+                x={days.x}
+                y={days.y}
+                textAnchor={days.anchor}
               >
                 {String(front.siege[node.id] ?? 0)}
               </text>
