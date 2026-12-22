@@ -1,10 +1,10 @@
-import { Container, Text } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { BOARD_HEIGHT, BOARD_WIDTH } from '@game/content/rules';
 import type { SimState } from '@game/types';
 import { Counters, type Counter } from '../acting/Counters';
 import type { Director } from '../acting/Director';
-import { INK } from '../art/palette';
 import { clamp01 } from '../effects';
+import { Lettering } from '../figures/Lettering';
 import type { Motion } from '../motion';
 import { ViewPool } from '../pool';
 
@@ -13,41 +13,27 @@ const RANK_COLOR = 0xdccbff;
 const RELIEF_COLOR = 0x7ff5e4;
 const BURNED_COLOR = 0xff9a5c;
 
-/** Set once at the largest size anything is said in, and scaled down: text only ever shrinks. */
-const TYPE_SIZE = 40;
 const POP_SECONDS = 0.12;
 const FADE_SECONDS = 0.4;
-
-class WordView {
-  readonly text = new Text({
-    text: '',
-    style: {
-      fontFamily: 'Outfit Variable, system-ui, sans-serif', fontSize: TYPE_SIZE, fontWeight: '800',
-      fill: 0xffffff, stroke: { color: INK, width: 9, join: 'round' },
-    },
-  });
-  said = '';
-}
 
 /** Combo counts and the few things worth a word: a promotion, a fever broken, a burn. */
 export class WordLayer {
   readonly container = new Container();
   readonly #counters = new Counters();
-  readonly #pool: ViewPool<WordView>;
+  readonly #pool: ViewPool<Lettering>;
   #state: SimState | null = null;
 
   constructor() {
-    this.#pool = new ViewPool<WordView>({
+    this.#pool = new ViewPool<Lettering>({
       create: () => {
-        const view = new WordView();
-        view.text.anchor.set(0.5);
-        view.text.visible = false;
-        this.container.addChild(view.text);
+        const view = new Lettering();
+        view.visible = false;
+        this.container.addChild(view);
         return view;
       },
-      attach: (view) => { view.text.visible = true; },
-      detach: (view) => { view.text.visible = false; },
-      destroy: (view) => { view.text.destroy(); },
+      attach: (view) => { view.visible = true; },
+      detach: (view) => { view.visible = false; },
+      destroy: (view) => { view.destroy({ children: true }); },
     });
   }
 
@@ -88,15 +74,10 @@ export class WordLayer {
 
   #show(counter: Counter, motion: Motion): void {
     const view = this.#pool.acquire(counter.id);
-    if (view.said !== counter.text) {
-      view.text.text = counter.text;
-      view.said = counter.text;
-    }
     const pop = motion === 'reduced' ? 1 : 0.7 + 0.3 * clamp01(counter.age / POP_SECONDS);
-    view.text.tint = counter.color;
-    view.text.scale.set((counter.size / TYPE_SIZE) * pop);
-    view.text.position.set(counter.x, counter.y);
-    view.text.alpha = clamp01((counter.life - counter.age) / FADE_SECONDS);
+    view.say(counter.text, counter.size * pop, counter.color);
+    view.position.set(counter.x, counter.y);
+    view.alpha = clamp01((counter.life - counter.age) / FADE_SECONDS);
   }
 
   destroy(): void {

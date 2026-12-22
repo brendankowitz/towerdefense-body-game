@@ -1,11 +1,11 @@
-import { Container, Graphics, Text, type Sprite } from 'pixi.js';
+import { Container, Graphics, type Sprite } from 'pixi.js';
 import { BODY_TEMPERATURE, FEVER_BURN_AT, TOWER_MAX_HP } from '@game/content/rules';
 import { boardStats } from '@game/systems/stats';
 import type { DefenderKind, SimState, Tower } from '@game/types';
 import { learnedShare, memoryStage, type Director } from '../acting/Director';
 import { CELL_RADIUS } from '../acting/muzzle';
 import type { Art } from '../art/ArtSheet';
-import { CELL_RAMPS, INK, hex } from '../art/palette';
+import { CELL_RAMPS, hex } from '../art/palette';
 import { UNIT } from '../art/stencils';
 import {
   clamp01, growthRingAlpha, growthRingRadius, isGrowthAlive, phagocyteFullness,
@@ -13,13 +13,14 @@ import {
 import { CellFigure, type CellPose } from '../figures/CellFigure';
 import { centred } from '../figures/Face';
 import { HealthBar } from '../figures/HealthBar';
+import { Lettering } from '../figures/Lettering';
 import type { Motion } from '../motion';
 import { ViewPool } from '../pool';
 import { dashedRing, filledCircle, ring } from '../shapes';
 
 const HEALTH_OFFSET = 25;
 const XP_LABEL_OFFSET = 35;
-const XP_LABEL_SIZE = 11;
+const XP_LABEL_SIZE = 13;
 
 /** A grown cell is bigger than the one it grew from, and wears a gold collar besides. */
 const MATURED_SIZE = 1.14;
@@ -83,16 +84,9 @@ class TowerView {
   readonly #collar: Sprite;
   readonly #growth: Sprite;
   readonly #bar: HealthBar;
-  readonly #label = new Text({
-    text: '',
-    style: {
-      fontFamily: 'DM Mono, monospace', fontSize: XP_LABEL_SIZE, fontWeight: '500',
-      fill: CELL_RAMPS.mem.lit, stroke: { color: INK, width: 4, join: 'round' },
-    },
-  });
+  readonly #label = new Lettering();
   /** What the range was last painted for. Empty means never, so a recycled view always repaints. */
   #rangeSignature = '';
-  #labelled = Number.NaN;
 
   constructor(art: Art) {
     this.#art = art;
@@ -100,7 +94,6 @@ class TowerView {
     this.#growth = centred(art, 'collar');
     this.#bar = new HealthBar(art);
     this.#bar.position.y = HEALTH_OFFSET;
-    this.#label.anchor.set(0.5);
     this.#label.position.y = XP_LABEL_OFFSET;
     const shadow = centred(art, 'shadow');
     shadow.position.y = CELL_RADIUS;
@@ -116,7 +109,6 @@ class TowerView {
     this.root.visible = false;
     this.range.visible = false;
     this.#rangeSignature = '';
-    this.#labelled = Number.NaN;
   }
 
   destroy(): void {
@@ -174,9 +166,7 @@ class TowerView {
   /** A memory cell prints what it has learned. Nothing else standing on the board has a number. */
   showLearned(bonus: number | null): void {
     this.#label.visible = bonus !== null && bonus > 0;
-    if (!this.#label.visible || bonus === null || bonus === this.#labelled) return;
-    this.#label.text = `+${String(bonus)}`;
-    this.#labelled = bonus;
+    if (bonus !== null) this.#label.say(`+${String(bonus)}`, XP_LABEL_SIZE, hex(CELL_RAMPS.mem.lit));
   }
 }
 

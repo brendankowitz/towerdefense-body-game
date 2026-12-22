@@ -5,8 +5,8 @@ import { BODY_INTERIOR } from '@theme/tokens';
  * The colours the characters are modelled in.
  *
  * Three stops each — lit, own colour, shaded — because a character here is a lump with a light on
- * it, and one role token cannot say that. The role tokens still colour everything outside the
- * board (dock, brief, immunity), so a cell keeps its family: teal eats, blue executes.
+ * it, and one role token cannot say that. The dock
+ * and everything else on the fight screen take their cell colours from here too.
  */
 export interface Ramp {
   readonly lit: string;

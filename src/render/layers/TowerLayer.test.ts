@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { Graphics, Text, type Container, type Sprite } from 'pixi.js';
+import { Graphics, type Container, type Sprite } from 'pixi.js';
 import { DEFENDERS } from '@game/content/defenders';
 import { maturedFormOf } from '@game/content/maturation';
 import { TOWER_MAX_HP } from '@game/content/rules';
@@ -10,6 +10,7 @@ import type { MemoryTower, PhagocyteTower, SimState, Tower } from '@game/types';
 import { Director } from '../acting/Director';
 import { blankArt, shown, shownNames } from '../art/testing';
 import { GROWTH_SECONDS } from '../effects';
+import { Lettering } from '../figures/Lettering';
 import type { Motion } from '../motion';
 import { TowerLayer } from './TowerLayer';
 
@@ -54,7 +55,7 @@ function visibleLabels(layer: TowerLayer): string[] {
   const labels: string[] = [];
   const walk = (node: Container): void => {
     if (!node.visible) return;
-    if (node instanceof Text) labels.push(node.text);
+    if (node instanceof Lettering) labels.push(node.said);
     for (const child of node.children) walk(child);
   };
   walk(layer.container);

@@ -151,5 +151,13 @@ for (const definition of CASES) {
     await expect(onScreen(page, 'board-modifier'))
       .toContainText(ruleLabels(definition).toUpperCase());
     await expect(onScreen(page, 'board-hint')).toContainText(/INCOMING|IN THE VESSEL/);
+
+    // Every corner of the board is a build spot in some case, so its words stay off it altogether.
+    const board = await onScreen(page, 'board-canvas').boundingBox();
+    for (const words of ['board-hint', 'board-modifier']) {
+      const box = await onScreen(page, words).boundingBox();
+      if (board === null || box === null) throw new Error(`${words} or the board is not on screen`);
+      expect(box.y, `${words} is over the board`).toBeGreaterThanOrEqual(board.y + board.height);
+    }
   });
 }
