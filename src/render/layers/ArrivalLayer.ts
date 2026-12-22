@@ -2,29 +2,38 @@ import { Container, Graphics } from 'pixi.js';
 import { CASE_BY_ID } from '@game/content/cases';
 import { ARRIVAL_USES } from '@game/content/rules';
 import type { Arrival, CaseId, Point, SimState } from '@game/types';
-import { defenderHex } from '../colors';
+import { arrivalKey, type Director } from '../acting/Director';
+import type { Art } from '../art/ArtSheet';
+import { CELL_RAMPS, INK, hex } from '../art/palette';
+import { UNIT } from '../art/stencils';
 import { GROWTH_SECONDS, growthRingAlpha, growthRingRadius, isGrowthAlive } from '../effects';
+import { CellFigure } from '../figures/CellFigure';
 import { pointOnCircle, quantise } from '../geometry';
 import type { Motion } from '../motion';
 import { ViewPool } from '../pool';
 import { dashedRing, filledCircle, ring } from '../shapes';
 
 /**
- * Help standing on a case's own mount points — drawn from `state.arrivals` alone, the same
- * arm's-length relationship `PuffLayer` keeps with the population it watches: nothing here
+ * Help standing on a case's own mount points — drawn from `state.arrivals` alone. Nothing here
  * changes what `callArrivals` or `stepArrivals` decided, and removing this file changes no
  * simulation outcome.
  */
 
 /** Radius of the dashed ring every arrival stands inside. The entrance closes onto this. */
-const SOCKET_RADIUS = 10;
-const SOCKET_WIDTH = 2.5;
+const SOCKET_RADIUS = 15;
+const SOCKET_WIDTH = 2;
 const SOCKET_DASH = 4;
 const SOCKET_GAP = 3;
 
-/** How far a use's mark sits from the mount's centre, and how big one mark is drawn. */
-const PIP_LAYOUT_RADIUS = 6;
-const PIP_RADIUS = 3;
+/** The helper itself: a cell like the ones the player builds, and plainly a smaller one. */
+const HELPER_RADIUS = 9.5;
+
+/**
+ * Marks left sit along the bottom of the ring, clear of the face, this far apart in radians and
+ * this big. A bead each, because a use is counted rather than read off a level.
+ */
+const PIP_SPACING = 0.62;
+const PIP_RADIUS = 3.4;
 
 const ENTRANCE_RING_WIDTH = 2.5;
 
@@ -37,21 +46,16 @@ function entranceStep(age: number, motion: Motion): number {
   return 1 + quantise(age / GROWTH_SECONDS, ENTRANCE_STEPS);
 }
 
-/**
- * One mark per use left, laid out on a circle rather than a row: a single use sits dead centre
- * rather than at one end of a bar, so the arrangement never borrows the vocabulary of a gauge —
- * ammunition is counted, not read off a fill level.
- */
+/** One bead per use left, centred on the bottom of the ring however many there are. */
 function pipPositions(count: number): readonly Point[] {
-  if (count <= 0) return [];
-  if (count === 1) return [[0, 0]];
+  return Array.from({ length: count }, (_, index) => pointOnCircle(
+    0, 0, SOCKET_RADIUS, Math.PI / 2 + (index - (count - 1) / 2) * PIP_SPACING,
+  ));
+}
 
-  const positions: Point[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const angle = -Math.PI / 2 + (index * Math.PI * 2) / count;
-    positions.push(pointOnCircle(0, 0, PIP_LAYOUT_RADIUS, angle));
-  }
-  return positions;
+/** The cell an arrival is one of. */
+function cellOf(arrival: Arrival): 'anti' | 'nk' {
+  return arrival.kind === 'antibody' ? 'anti' : 'nk';
 }
 
 /**
@@ -87,19 +91,36 @@ function paintEntrance(g: Graphics, age: number, color: number): void {
 
 function paintArrival(g: Graphics, arrival: Arrival, entranceAge: number, motion: Motion): void {
   g.clear();
-  const color = defenderHex(arrival.kind === 'antibody' ? 'anti' : 'nk');
+  const color = hex(CELL_RAMPS[cellOf(arrival)].lit);
 
   // The socket is what stays: it is what says "help is here" for as long as the arrival is,
   // and it is what the entrance ring closes onto rather than onto empty space.
   dashedRing(g, 0, 0, SOCKET_RADIUS, color, SOCKET_WIDTH, SOCKET_DASH, SOCKET_GAP);
-  for (const [x, y] of pipPositions(arrival.uses)) filledCircle(g, x, y, PIP_RADIUS, color);
+  for (const [x, y] of pipPositions(arrival.uses)) {
+    filledCircle(g, x, y, PIP_RADIUS, color);
+    ring(g, x, y, PIP_RADIUS, INK, 1.5);
+  }
   if (motion === 'full') paintEntrance(g, entranceAge, color);
 }
 
 class ArrivalView {
   readonly body = new Graphics();
+  readonly helper = new Container();
+  readonly #figures: Partial<Record<'anti' | 'nk', CellFigure>> = {};
   /** Last painted appearance. See `TowerLayer`'s `TowerView.signature` for why empty repaints. */
   signature = '';
+
+  figure(art: Art, kind: 'anti' | 'nk'): CellFigure {
+    let figure = this.#figures[kind];
+    if (figure === undefined) {
+      figure = new CellFigure(art, kind);
+      figure.scale.set(HELPER_RADIUS / UNIT);
+      this.#figures[kind] = figure;
+      this.helper.addChild(figure);
+    }
+    for (const other of this.helper.children) other.visible = other === figure;
+    return figure;
+  }
 }
 
 /**
@@ -112,6 +133,7 @@ class ArrivalView {
  */
 export class ArrivalLayer {
   readonly container = new Container();
+  readonly #art: Art;
   readonly #caseId: CaseId;
   readonly #pool: ViewPool<ArrivalView>;
   /**
@@ -124,21 +146,30 @@ export class ArrivalLayer {
   readonly #entranceAges = new Map<number, number>();
   readonly #wasPresent = new Map<number, boolean>();
 
-  constructor(caseId: CaseId) {
+  constructor(art: Art, caseId: CaseId) {
+    this.#art = art;
     this.#caseId = caseId;
     this.#pool = new ViewPool<ArrivalView>({
       create: () => {
         const view = new ArrivalView();
         view.body.visible = false;
-        this.container.addChild(view.body);
+        view.helper.visible = false;
+        this.container.addChild(view.body, view.helper);
         return view;
       },
-      attach: (view) => { view.body.visible = true; },
+      attach: (view) => {
+        view.body.visible = true;
+        view.helper.visible = true;
+      },
       detach: (view) => {
         view.body.visible = false;
+        view.helper.visible = false;
         view.signature = '';
       },
-      destroy: (view) => { view.body.destroy(); },
+      destroy: (view) => {
+        view.body.destroy();
+        view.helper.destroy({ children: true });
+      },
     });
   }
 
@@ -146,7 +177,7 @@ export class ArrivalLayer {
    * `elapsedSeconds` is presentational time, the same frame `BoardRenderer` hands every other
    * layer — required rather than defaulted for the reason `TowerLayer.draw` gives.
    */
-  draw(state: SimState, elapsedSeconds: number, motion: Motion): void {
+  draw(state: SimState, director: Director, elapsedSeconds: number, motion: Motion): void {
     this.#ageEntrances(state, elapsedSeconds);
 
     this.#pool.beginFrame();
@@ -163,8 +194,21 @@ export class ArrivalLayer {
         view.signature = signature;
       }
       view.body.position.set(mount[0], mount[1]);
+      view.helper.position.set(mount[0], mount[1]);
+      this.#pose(view, arrival, director);
     }
     this.#pool.endFrame();
+  }
+
+  /** A helper has no cooldown to wind up on. It looks about until something comes into reach. */
+  #pose(view: ArrivalView, arrival: Arrival, director: Director): void {
+    const kind = cellOf(arrival);
+    const key = arrivalKey(arrival.mountIndex);
+    view.figure(this.#art, kind).pose({
+      kind, look: director.look(key), act: director.moveProgress(key), charge: 0, stunned: false,
+      holding: false, resting: false, full: 0, stage: 0, snapping: false, flash: 0, strain: 0,
+      hurt: 0, heat: 0, relief: director.relief, clock: director.clock, seed: key,
+    });
   }
 
   /**

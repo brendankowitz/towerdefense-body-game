@@ -30,8 +30,8 @@ const OKLCH: Record<PaletteToken, string> = {
   unknown: 'oklch(0.38 0.07 285)',
   fever: 'oklch(0.58 0.16 15)',
   notReached: 'oklch(0.9 0.014 60)',
-  vesselCasing: 'oklch(0.87 0.05 20)',
-  vesselLumen: 'oklch(0.93 0.03 20)',
+  vesselCasing: 'oklch(0.54 0.19 12)',
+  vesselLumen: 'oklch(0.46 0.16 10)',
   tissueField: 'oklch(0.95 0.012 40)',
   core: 'oklch(0.78 0.13 80)',
 };
@@ -40,6 +40,26 @@ export const NEUTRALS = {
   deskPaper: '#F4EFE6',
   screenPaper: '#FBF7F0',
   ink: '#2C2A28',
+} as const;
+
+/**
+ * The inside of the body, which only the fight board shows. Not role tokens: a role is a colour a
+ * player learns, and these are what the roles are read against. `tissueField` is not one of them
+ * because the map stands on it too, and the map is still paper.
+ */
+export const BODY_INTERIOR = {
+  tissueLit: '#96204C',
+  tissueDeep: '#4A0A2A',
+  tissueCell: '#FF8296',
+  tissueNucleus: '#280018',
+  shade: '#1E0012',
+  wallLight: '#FF7F8F',
+  wallShine: '#FFB0AE',
+  lumenEdge: '#7A0F34',
+  bloodCell: '#D23A57',
+  bloodCellDip: '#A81F42',
+  ink: '#2B0618',
+  bone: '#FFE9E4',
 } as const;
 
 /** Reserved for the Lymph Lines direction. Defined so nobody reinvents it; used nowhere. */

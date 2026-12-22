@@ -17,8 +17,8 @@
   --unknown: oklch(0.38 0.07 285);
   --fever: oklch(0.58 0.16 15);
   --not-reached: oklch(0.9 0.014 60);
-  --vessel-casing: oklch(0.87 0.05 20);
-  --vessel-lumen: oklch(0.93 0.03 20);
+  --vessel-casing: oklch(0.54 0.19 12);
+  --vessel-lumen: oklch(0.46 0.16 10);
   --tissue-field: oklch(0.95 0.012 40);
   --core: oklch(0.78 0.13 80);
 

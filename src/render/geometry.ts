@@ -31,33 +31,11 @@ export function dashArcs(radius: number, dash: number, gap: number): readonly Da
   return arcs;
 }
 
-/**
- * A square standing on its corner. Drawn from its own points rather than by rotating a
- * rect, so the shape is a plain filled polygon with no transform to keep in sync.
- */
-export function diamondPoints(cx: number, cy: number, half: number): readonly Point[] {
-  return [
-    [cx, cy - half],
-    [cx + half, cy],
-    [cx, cy + half],
-    [cx - half, cy],
-  ];
-}
-
 /** A point on a circle at the given angle. */
 export function pointOnCircle(
   cx: number, cy: number, radius: number, angle: number,
 ): Point {
   return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-}
-
-/**
- * Half-diagonal of a square standing on its corner. The reference draws its diamonds as
- * squares with a 45° transform; `diamond` draws the polygon directly, so callers convert
- * the half-side they would have given a square into the corner distance a diamond takes.
- */
-export function squareToDiamondHalf(halfSide: number): number {
-  return halfSide * Math.SQRT2;
 }
 
 /**
@@ -72,12 +50,6 @@ export function squareToDiamondHalf(halfSide: number): number {
  */
 export function enemyRadius(baseRadius: number, generation: Enemy['generation']): number {
   return generation === 1 ? baseRadius * SPLIT_RADIUS_FACTOR : baseRadius;
-}
-
-/** Filled width of a health bar. Clamped so a dying or overhealed body never overdraws. */
-export function healthBarWidth(trackWidth: number, hp: number, maxHp: number): number {
-  if (maxHp <= 0) return 0;
-  return trackWidth * Math.min(1, Math.max(0, hp / maxHp));
 }
 
 /**
