@@ -77,6 +77,22 @@ describe('the fever', () => {
     expect(feverPayout(41)).toBeGreaterThan(2 * feverPayout(39));
   });
 
+  it('buries what Cold sweat kills on the spot, and is left cold by it', () => {
+    const state = hot();
+    state.heat.mutations = ['coldSweat'];
+    state.heat.temperature = FEVER_BURN_AT;
+    // One that heals and one a step from the way out: either would get away if it had to wait.
+    addEnemy(state, 'spore', { hp: 1 });
+    addEnemy(state, 'staph', { hp: 1, distance: state.path.total - 0.01 });
+
+    breakFever(state);
+    expect(state.enemies).toHaveLength(0);
+    expect(state.waveKills).toBe(2);
+    expect(state.heat.temperature).toBe(BODY_TEMPERATURE);
+    step(state, STEP_SECONDS);
+    expect(state.tissue).toBe(TISSUE_PIPS);
+  });
+
   it('replaces the one-use button', () => {
     const state = hot();
     triggerFever(state);

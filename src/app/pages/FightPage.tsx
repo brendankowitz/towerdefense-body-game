@@ -274,8 +274,10 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
             </div>
             <div className="action-row">
               {hud.temperature !== null && hud.phase === 'wave' ? (
-                // The one decision a wave asks for takes the one big button, under the same thumb.
+                // The one decision a wave asks for takes the one big button, under the same thumb. Keyed so
+                // it is a new element, which is what lets `arm` in fight.css run on it.
                 <button
+                  key="break-fever"
                   type="button"
                   className="fight-primary"
                   data-testid="break-fever"
@@ -287,6 +289,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 </button>
               ) : (
                 <button
+                  key="start-wave"
                   type="button"
                   className="fight-primary"
                   data-testid="start-wave"

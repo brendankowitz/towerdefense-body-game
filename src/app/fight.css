@@ -344,6 +344,9 @@
   padding: 24px 26px calc(var(--safe-bottom) + 16px);
   border-radius: var(--radius-sheet) var(--radius-sheet) 38px 38px;
   background: var(--screen-paper);
+  /* Three mutations are taller than the smallest phones, and taller again in larger text. */
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .result-head {
@@ -468,8 +471,6 @@
   color: var(--fever);
 }
 
-.heat-note:empty { display: none; }
-
 .fight .fight-primary[data-fever='true'] {
   background: var(--fever);
 }
@@ -512,4 +513,18 @@
 .pick-text {
   font-size: 13px;
   color: var(--muted);
+}
+
+/*
+ * A control that appears under a thumb already on its way down. The sheet's "Leave the region"
+ * lands exactly where "Break the fever" was, and a tap meant for the fever would otherwise spend
+ * the day. Not decoration, so reduced motion does not turn it off.
+ */
+@keyframes arm {
+  from, to { pointer-events: none; }
+}
+
+.result-actions,
+.fight .fight-primary[data-fever] {
+  animation: arm 500ms;
 }

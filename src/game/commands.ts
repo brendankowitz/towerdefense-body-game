@@ -7,6 +7,7 @@ import {
   TOWER_MAX_HP,
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
+import { resolveDeaths } from './systems/deaths';
 import { canBreakFever, feverPayout, sweatOut } from './systems/heat';
 import { buildQueue } from './systems/spawn';
 import { maturationOffer } from './systems/stats';
@@ -186,7 +187,11 @@ export function breakFever(state: SimState): number {
 
   const over = state.heat.temperature - BODY_TEMPERATURE;
   const payout = feverPayout(state.heat.temperature);
+  // Settled here rather than left for the next step, which moves bodies before it buries them: a
+  // spore would regenerate out of its own death and a body near the end would still leak. Done
+  // while the fever is still up, so what these kills are worth in warmth goes with it.
   sweatOut(state);
+  resolveDeaths(state, new Set());
   state.energy += payout;
   state.fever = FEVER_BREAK_SLOW * over * over;
   state.heat.temperature = BODY_TEMPERATURE;
