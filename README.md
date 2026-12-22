@@ -14,7 +14,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 <div align="center">
 <img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows orange, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
-<img src="docs/screenshots/map.png" width="24%" alt="The body map, showing the region currently under attack" />
+<img src="docs/screenshots/map.png" width="24%" alt="The body map: a figure with a face on every region, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
 </div>
 
@@ -66,7 +66,7 @@ npm run dev        # http://localhost:5173
 ```
 
 ```bash
-npm run verify     # lint, both typechecks, 1,107 unit tests, production build
+npm run verify     # lint, both typechecks, 1,108 unit tests, production build
 npm run test:e2e   # 37 Playwright specs against the built app
 npm run sweep      # plays every affordable board through the real simulation (~2 min)
 npm run sweep:maturation   # the same boards again under three maturation policies (~6 min)

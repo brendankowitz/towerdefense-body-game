@@ -67,27 +67,44 @@
 .map-field {
   flex: 1;
   position: relative;
-  background: var(--tissue-field);
+  /* `BODY_INTERIOR`'s own colours, held to it by a test: the body is the same place as the board. */
+  --tissue-deep: #4A0A2A;
+  --bone: #FFE9E4;
+  background: var(--tissue-deep);
   min-height: 0;
 }
 
+/* Out of the flow, so the picture takes the room it is given. In it, the picture's own height
+   pushed the day's choices off the bottom of a short phone. */
 .body-map {
   position: absolute;
-  inset: 0;
+  inset: 8px 0 56px;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 64px);
+}
+
+/* The dark edge keeps a name readable where it crosses from the figure to the ground behind it. */
+.map-label,
+.map-siege,
+.map-shoreup {
+  paint-order: stroke;
+  stroke: var(--tissue-deep);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .map-label {
+  fill: var(--bone);
   font-size: 10px;
   letter-spacing: 0.06em;
   pointer-events: none;
 }
 
 .map-siege {
-  font-size: 10px;
+  font-size: 17px;
   letter-spacing: 0.04em;
-  fill: var(--threat);
+  fill: var(--bone);
+  font-weight: 700;
   pointer-events: none;
 }
 
@@ -114,7 +131,7 @@
   font-family: var(--font-numbers);
   font-size: 10px;
   letter-spacing: 0.05em;
-  color: var(--label);
+  color: var(--bone);
 }
 
 .map-legend i {
@@ -124,18 +141,22 @@
   border-radius: 50%;
 }
 
+.map-legend .map-asleep {
+  background: #C4718A;
+}
+
+/* A strip under the body rather than a card on it: a card in any corner covered a foot. */
 .map-progress {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  background: var(--screen-paper);
-  border-radius: var(--radius-tile);
-  padding: 9px 12px;
+  inset: auto 0 0;
+  height: 48px;
+  padding: 0 18px;
+  background: color-mix(in oklch, var(--tissue-deep) 82%, black);
+  color: var(--bone);
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  box-shadow: 0 4px 12px -4px oklch(0.3 0.02 60 / 0.2);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
   user-select: none;
   text-align: left;
@@ -147,13 +168,17 @@
 
 .map-progress-regions {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.map-progress .kicker {
+  color: inherit;
 }
 
 .map-held-count {
-  font-size: 18px;
-  color: var(--ink);
+  font-size: 16px;
 }
 
 .map-progress-strains {
@@ -163,7 +188,7 @@
 }
 
 /* No background of its own — a chip fill here would be a third surface on a screen that is
-   already tissue field plus screen paper. Held is carried by the ring around the dot instead. */
+   already tissue plus screen paper. Held is carried by the ring around the dot instead. */
 .map-progress-chip {
   display: flex;
   align-items: center;
@@ -178,16 +203,11 @@
 }
 
 .map-progress-chip[data-held='true'] .map-progress-dot {
-  box-shadow: 0 0 0 2px var(--screen-paper), 0 0 0 3.5px var(--support);
+  box-shadow: 0 0 0 2px var(--tissue-deep), 0 0 0 3.5px var(--support);
 }
 
 .map-progress-value {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.map-progress-chip[data-held='true'] .map-progress-value {
-  color: var(--support);
+  font-size: 11px;
 }
 
 .screen-footer {
@@ -221,6 +241,17 @@
 
 .pick-choice:active {
   opacity: 0.85;
+}
+
+/* Says the row is the way in. The row itself is the button. */
+.pick-go {
+  flex: none;
+  padding: 12px 20px;
+  border-radius: var(--radius-control);
+  background: var(--threat);
+  color: var(--screen-paper);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .wall-list {

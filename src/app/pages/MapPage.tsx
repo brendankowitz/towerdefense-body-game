@@ -79,7 +79,7 @@ export function MapPage() {
             <div className="map-legend">
               <span><i style={{ background: palette.threat.css }} />UNDER ATTACK</span>
               <span><i style={{ background: palette.frontline.css }} />HELD</span>
-              <span><i style={{ background: palette.notReached.css }} />NOT REACHED</span>
+              <span><i className="map-asleep" />NOT REACHED</span>
             </div>
             <MapProgress
               regionsHeld={heldRegionCount(front)}
@@ -151,6 +151,7 @@ export function MapPage() {
                                 {`${region.charAt(0).toUpperCase()}${region.slice(1)} · ${ruleLabels(definition).toLowerCase()} · ${String(definition.waves.length)} waves`}
                               </span>
                             </div>
+                            <span className="pick-go">Fight</span>
                           </button>
                         );
                       })}
