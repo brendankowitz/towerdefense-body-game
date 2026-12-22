@@ -132,44 +132,55 @@
 /* ── Board ──────────────────────────────────────────────── */
 
 /*
- * The canvas letterboxes INSIDE this region (contain fit) — the bands show tissue field and
- * are invisible by design. Never reintroduce a fit that can crop: a hidden build spot is an
- * unplayable case. HUD chrome lives in the header and footer, never in the letterbox.
+ * The canvas letterboxes INSIDE this region (contain fit) — the bands show tissue and are
+ * invisible by design. Never reintroduce a fit that can crop: a hidden build spot is an unplayable
+ * case.
+ *
+ * What the board has to say goes in a strip under it and never on it. Every corner of the board is
+ * a build spot in one case or another, so there is nowhere on it that words could not cover one.
+ * The strip is there whatever it says, because a canvas that changed size would be repainted.
  */
+/* The board's own colours for the frame around it, held to `BODY_INTERIOR` by a test. */
 .board {
+  --tissue-deep: #4A0A2A;
+  --bone: #FFE9E4;
   flex: 1;
   min-height: 0;
   position: relative;
   overflow: hidden;
-  background: var(--tissue-field);
+  display: grid;
+  grid-template: minmax(0, 1fr) 28px / auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  background: var(--tissue-deep);
+}
+
+.board > [data-testid='board-canvas'] {
+  grid-column: 1 / -1;
+  align-self: stretch;
 }
 
 .board-hint {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  pointer-events: none;
-  border-radius: 10px;
-  padding: 7px 11px;
-  background: oklch(0.98 0.005 70 / 0.94);
+  padding-left: 18px;
   font-size: 11px;
   letter-spacing: 0.05em;
-  color: var(--muted);
+  white-space: nowrap;
+  color: var(--bone);
 }
 
 .board-modifier {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  pointer-events: none;
+  justify-self: end;
+  min-width: 0;
+  margin-right: 14px;
   display: flex;
   align-items: center;
   gap: 7px;
-  border-radius: 10px;
-  padding: 7px 11px;
+  border-radius: 9px;
+  padding: 3px 9px;
   background: var(--threat);
   font-size: 10px;
   letter-spacing: 0.1em;
+  white-space: nowrap;
   color: var(--screen-paper);
 }
 
@@ -498,13 +509,6 @@
   text-align: left;
   border-radius: var(--radius-control);
   background: var(--surface);
-}
-
-.pick-swatch {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
 }
 
 .pick-words {
