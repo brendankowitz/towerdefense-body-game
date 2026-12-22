@@ -217,8 +217,7 @@
   gap: 5px;
 }
 
-.fight .dock-card,
-.fight .fever {
+.fight .dock-card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -229,44 +228,6 @@
   border: 2px solid transparent;
   border-radius: var(--radius-chip);
   background: var(--surface);
-}
-
-.fight .fever {
-  width: 54px;
-  flex: none;
-  border-color: color-mix(in oklch, var(--fever) 35%, transparent);
-}
-
-.fight .fever[data-active='true'] {
-  background: color-mix(in oklch, var(--fever) 20%, transparent);
-}
-
-.dock-glyph,
-.fever-glyph {
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fever-glyph {
-  background: var(--fever);
-}
-
-.dock-mark,
-.fever-mark {
-  display: block;
-  box-sizing: border-box;
-}
-
-.fever-mark {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 3px solid var(--screen-paper);
 }
 
 .dock-label {
@@ -288,12 +249,6 @@
 
 .fight .dock-card[data-locked='true'] .dock-cost {
   color: var(--label);
-}
-
-/* Fever costs no energy, so its label is not an energy figure. */
-.fight .fever .dock-cost {
-  letter-spacing: 0.02em;
-  color: var(--muted);
 }
 
 .action-row {

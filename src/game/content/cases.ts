@@ -138,6 +138,26 @@ const NOVEL: CaseRule = {
  *
  * ---
  *
+ * **2026-12-22: every rate below this note was measured without the fever and the draft, and the
+ * game is now played with both in every case.** What it clears as shipped, from 1,000 random boards
+ * a case on `tests/sweep/heat.sweep.ts` (standard error about a point), each board with its own
+ * draft and picks taken at random. `breaks` ends every fever at 40.5 degrees; `never` ends none.
+ *
+ *     case         breaks    never      case         breaks    never
+ *     forearm       20.0%     6.6%      sinus         11.3%    11.6%
+ *     throat        15.8%     1.3%      bronchitis     9.9%     1.5%
+ *     stomach        9.4%     0.0%      relapse       11.6%     1.4%
+ *     hand           7.9%     0.6%      vesper         7.7%     8.9%
+ *     blister        5.6%     0.5%      heart         17.6%    13.5%
+ *     measles        5.9%     0.5%
+ *
+ * Forearm is left over the ceiling on purpose: it is where a player learns the gauge, and one who
+ * has not yet clears it on 6.6%. The heart is entered here at full memory, which no run brings to it
+ * (`band.ts`). The records below still say why each table is shaped as it is; their rates and their
+ * prices per lever belong to the game without a fever.
+ *
+ * ---
+ *
  * **THE MEMORY-RESPONSE RE-MEASUREMENT, after `8e4a966`.**
  *
  * `ARRIVALS_ENABLED` went true and every rate below it was measured before that, so every one of
@@ -325,7 +345,7 @@ export const CASES: readonly CaseDefinition[] = [
     // of where it was, and no case needed a wave table touched.
     path: [[186, -24], [178, 68], [96, 110], [104, 196], [212, 226], [268, 300], [186, 356], [86, 330], [-24, 356]],
     spots: [[138, 126], [150, 246], [300, 320], [292, 268], [210, 144]],
-    mounts: [[114, 126], [240, 320]],
+    mounts: [[104, 134], [240, 320]],
   },
   {
     id: 'stomach', node: 'stomach', region: 'STOMACH · CASE 06', title: 'Food poisoning', credits: 'film', tier: 1,
@@ -577,7 +597,12 @@ export const CASES: readonly CaseDefinition[] = [
       label: 'Overreaction',
       sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip`,
     }],
-    startingEnergy: 300,
+    //
+    // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this
+    // case could say: it buys the cells that overreact. Smaller bounties had left players too poor to
+    // overbuild, and the case cleared 18% of boards at 300 against 11% here. Twenty-two more pollen
+    // across three waves moved it by nothing.
+    startingEnergy: 380,
     waves: [
       [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 1 }],
       [{ kind: 'pollen', count: 36 }, { kind: 'staph', count: 2 }],
@@ -772,7 +797,7 @@ export const CASES: readonly CaseDefinition[] = [
     ],
     path: [[214, 454], [206, 366], [96, 330], [78, 236], [166, 196], [180, 108], [292, 74], [300, -24]],
     spots: [[142, 396], [40, 296], [148, 262], [100, 154], [252, 148]],
-    mounts: [[162, 400], [120, 206]],
+    mounts: [[176, 388], [120, 206]],
   },
   {
     // The last stand, fought once, at the end. The map only ever opens this case by spreading

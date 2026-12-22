@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useHistory, useLocation } from 'react-router-dom';
-import { CASE_BY_ID, ruleLabels } from '@game/content/cases';
+import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
 import { endDay as gameEndDay } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
-import { FEVER_DURATION, TISSUE_PIPS } from '@game/content/rules';
+import { TISSUE_PIPS } from '@game/content/rules';
 import type { SimState } from '@game/types';
 import { STORAGE_KEY } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
@@ -52,9 +52,6 @@ vi.mock('@game/state', async (importOriginal) => {
 
 const CASE = CASE_BY_ID.forearm;
 const PROFILE = createFreshProfile();
-
-/** A case still played with the one-use fever button and no draft. */
-const PLAIN = '/play/throat';
 
 /** Hand-driven animation frames, so a test decides how much time passes. */
 const frames: ((timestamp: number) => void)[] = [];
@@ -331,52 +328,20 @@ describe('FightPage', () => {
     expect(modifier.querySelectorAll('.pulse')).toHaveLength(1);
   });
 
-  it('stops offering the start control once the wave is running', async () => {
-    await renderFight(PLAIN);
+  it.each(CASES.map((definition) => definition.id))('plays %s with a fever, and nothing left to start a second wave with', async (caseId) => {
+    await renderFight(`/play/${caseId}`);
     const start = screen.getByTestId('start-wave');
     expect(start.textContent).toBe('Start wave 1');
     expect(start).toHaveAttribute('data-enabled', 'true');
 
     act(() => { start.click(); });
 
-    expect(screen.getByTestId('start-wave').textContent).toBe('Wave in progress');
-    expect(screen.getByTestId('start-wave')).toHaveAttribute('data-enabled', 'false');
-  });
-
-  it('cannot restart a wave that is already running', async () => {
-    await renderFight(PLAIN);
-    act(() => { screen.getByTestId('start-wave').click(); });
-    act(() => { screen.getByTestId('fever').click(); });
-    expect(screen.getByTestId('fever-label').textContent).toBe(`${String(FEVER_DURATION)}S`);
-
-    // Starting a wave gives the fever back, so a fever still spent is proof nothing restarted.
-    act(() => { screen.getByTestId('start-wave').click(); });
-
-    expect(screen.getByTestId('fever-label').textContent).toBe(`${String(FEVER_DURATION)}S`);
-    expect(screen.getByTestId('fever')).toHaveAttribute('data-available', 'false');
-  });
-
-  it('offers fever only during a wave, and only once', async () => {
-    await renderFight(PLAIN);
-    expect(screen.getByTestId('fever')).toHaveAttribute('data-available', 'false');
-
-    act(() => { screen.getByTestId('start-wave').click(); });
-    expect(screen.getByTestId('fever')).toHaveAttribute('data-available', 'true');
-
-    act(() => { screen.getByTestId('fever').click(); });
-    expect(screen.getByTestId('fever')).toHaveAttribute('data-active', 'true');
-    expect(screen.getByTestId('fever')).toHaveAttribute('data-available', 'false');
-  });
-
-  it('does not spend fever outside a wave', async () => {
-    await renderFight(PLAIN);
-    act(() => { screen.getByTestId('fever').click(); });
-    expect(screen.getByTestId('fever-label').textContent).toBe('1 USE');
+    expect(screen.queryByTestId('start-wave')).toBeNull();
+    expect(screen.getByTestId('break-fever')).toBeInTheDocument();
   });
 
   it('trades the start control for breaking the fever, which pays what it says', async () => {
     await renderFight();
-    expect(screen.queryByTestId('fever')).toBeNull();
     act(() => { screen.getByTestId('start-wave').click(); });
     expect(screen.getByTestId('break-fever')).toHaveAttribute('data-enabled', 'false');
 

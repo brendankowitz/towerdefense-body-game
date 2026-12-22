@@ -1,5 +1,5 @@
 import { PATHOGENS } from '../content/pathogens';
-import { TAG_REWARD_MULTIPLIER } from '../content/rules';
+import { FEVER_BOUNTY, TAG_REWARD_MULTIPLIER } from '../content/rules';
 import { distance } from '../state';
 import type { Enemy, SimState } from '../types';
 import { boardStats } from './stats';
@@ -8,7 +8,7 @@ import { isTagged } from './targeting';
 /** Energy for a kill, raised while the target was tagged. Rounded so the HUD reads a whole number. */
 export function awardKill(state: SimState, enemy: Enemy): void {
   const reward = PATHOGENS[enemy.kind].reward;
-  state.energy += Math.round(reward * (isTagged(enemy) ? TAG_REWARD_MULTIPLIER : 1));
+  state.energy += Math.round(reward * (state.heat === null ? 1 : FEVER_BOUNTY) * (isTagged(enemy) ? TAG_REWARD_MULTIPLIER : 1));
   state.waveKills += 1;
   state.totalKills += 1;
 }

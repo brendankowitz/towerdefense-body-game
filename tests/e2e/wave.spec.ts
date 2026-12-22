@@ -60,6 +60,9 @@ test('wave 1 of the first case is held by starter cells alone', async ({ page })
  * the policy the sweep measured: the board is an intent the economy fills in over the first three
  * waves, not a starting position.
  *
+ * 2026-12-22: 34 of 243 was counted without the fever. This test never breaks one, so it also holds
+ * that the board survives a player who has not understood the gauge.
+ *
  * Every cell here is one the *opening* dock offers, and that is now a constraint rather than a
  * coincidence: day one carries three cells, and this board was rewritten when the mast cell moved
  * to day 3. `placeCell` would sit there tapping a locked card until it timed out.

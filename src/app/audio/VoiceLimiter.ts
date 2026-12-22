@@ -10,7 +10,7 @@ export const MAX_VOICES = 6;
 export const MAX_VOICES_WITH_ALERTS = 9;
 
 const ALERTS: ReadonlySet<CueName> = new Set<CueName>([
-  'leak', 'burn', 'feverOn', 'feverBreak', 'mutation', 'waveHeld', 'caseWon', 'caseLost',
+  'leak', 'burn', 'feverBreak', 'mutation', 'waveHeld', 'caseWon', 'caseLost',
 ]);
 
 /** Seconds before the same cue may sound again. Longest for the ones a busy board repeats most. */

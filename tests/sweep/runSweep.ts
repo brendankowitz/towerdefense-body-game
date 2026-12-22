@@ -323,6 +323,7 @@ function heartReport(groups: readonly RunGroup[]): string {
       // The memory the run turned up with, which is the whole point of enumerating at a real
       // arrival rather than at full everything. See `ArrivalPolicy`.
       arrivals: 'earned',
+      heat: 'none',
     });
     return `  day ${String(arrival.day).padStart(3)}  ${String(arrival.cleared).padStart(2)} cleared  immunity ${String(arrival.immunity.staph)}/${String(arrival.immunity.film)}/${String(arrival.immunity.virus)}  ${String(clears)}/${String(boards)} clear (${((clears / boards) * 100).toFixed(1)}%)`;
   });

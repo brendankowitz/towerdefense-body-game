@@ -18,8 +18,8 @@ export interface SimInput {
    */
   readonly blocksAmnesia?: boolean;
   /**
-   * Plays the case with the temperature and the draft, dealt from this seed. Absent is the game
-   * without either, which is the one every sweep and the golden run measure.
+   * Plays the case with the temperature and the draft, dealt from this seed. The app always
+   * passes it. Absent is the game without either, which the golden run and the older sweeps measure.
    */
   readonly heat?: { readonly seed: number };
 }
@@ -83,7 +83,6 @@ export function createSimState(input: SimInput): SimState {
     fast: false,
 
     fever: 0,
-    feverUsed: false,
     heat: input.heat === undefined ? null : {
       temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, mutations: [], offer: [],
     },

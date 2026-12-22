@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { Redirect, useHistory, useLocation, useParams } from 'react-router-dom';
 import {
   advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
-  triggerFever,
 } from '@game/commands';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
-import { HEAT_CASES } from '@game/content/rules';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
 import { blocksAmnesia, type Profile } from '@game/progression';
@@ -20,7 +18,6 @@ import { BoardCanvas } from '@app/components/BoardCanvas';
 import { DefenderDock } from '@app/components/DefenderDock';
 import { PlacedCells } from '@app/components/PlacedCells';
 import { EnergyPill } from '@app/components/EnergyPill';
-import { FeverButton } from '@app/components/FeverButton';
 import { HeatGauge } from '@app/components/HeatGauge';
 import { ResultSheet } from '@app/components/ResultSheet';
 import { TissuePips } from '@app/components/TissuePips';
@@ -42,7 +39,7 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
     blocksAmnesia: blocksAmnesia(profile),
     // The run's own generator and the day, so the draft differs between bodies and between days but
     // backing out of the opening build cannot be used to shop for a better one.
-    ...(HEAT_CASES.includes(caseId) ? { heat: { seed: mixSeed(profile.front.rngState, profile.front.day) } } : {}),
+    heat: { seed: mixSeed(profile.front.rngState, profile.front.day) },
   }));
 }
 
@@ -270,17 +267,9 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 buildPhase={buildPhase}
                 onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
               />
-              {hud.temperature === null && (
-                <FeverButton
-                  seconds={hud.feverSeconds}
-                  used={hud.feverUsed}
-                  available={hud.phase === 'wave' && !hud.feverUsed}
-                  onUse={() => { run(() => { triggerFever(loop.state); }); }}
-                />
-              )}
             </div>
             <div className="action-row">
-              {hud.temperature !== null && hud.phase === 'wave' ? (
+              {hud.phase === 'wave' ? (
                 // The one decision a wave asks for takes the one big button, under the same thumb. Keyed so
                 // it is a new element, which is what lets `arm` in fight.css run on it.
                 <button

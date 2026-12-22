@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakFever, placeDefender, startWave, takeMutation, triggerFever } from '@game/commands';
+import { breakFever, placeDefender, startWave, takeMutation } from '@game/commands';
 import { BODY_TEMPERATURE, FEVER_BURN_AT, STEP_SECONDS } from '@game/content/rules';
 import { createSimState } from '@game/state';
 import { step } from '@game/step';
@@ -148,7 +148,7 @@ describe('listen', () => {
     }
   });
 
-  it('tells breaking a fever apart from burning, and from the one-use fever button', () => {
+  it('tells breaking a fever apart from burning', () => {
     const hot = board('forearm', true);
     startWave(hot);
     if (hot.heat === null) throw new Error('no heat');
@@ -157,12 +157,6 @@ describe('listen', () => {
     const broken = ear(hot);
     breakFever(hot);
     expect(broken.names()).toEqual(['feverBreak']);
-
-    const plain = board('throat');
-    startWave(plain);
-    const pressed = ear(plain);
-    triggerFever(plain);
-    expect(pressed.names()).toEqual(['feverOn']);
   });
 
   it('hears a mutation being taken', () => {

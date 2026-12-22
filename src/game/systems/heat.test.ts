@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceToNextWave, breakFever, placeDefender, startWave, takeMutation, triggerFever,
+  advanceToNextWave, breakFever, placeDefender, startWave, takeMutation,
 } from '../commands';
 import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
+import { PATHOGENS } from '../content/pathogens';
 import {
   BODY_TEMPERATURE, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL,
-  MUTATION_CHOICES, STEP_SECONDS, TISSUE_PIPS,
+  MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
 } from '../content/rules';
 import { hashState } from '../hash';
 import { createSimState } from '../state';
 import { step } from '../step';
 import { addEnemy } from '../testing';
-import type { DefenderKind, Heat, MutationId, SimState } from '../types';
+import type { DefenderKind, Heat, MutationId, PathogenKind, SimState } from '../types';
 import { resolveDeaths } from './deaths';
-import { applyFever, dealMutations, feverPace, feverPayout } from './heat';
+import { awardKill } from './economy';
+import { applyFever, bodyHealth, dealMutations, feverPace, feverPayout } from './heat';
 import { boardStats, statsFor } from './stats';
 
 function hot(options: { day?: number; seed?: number } = {}): SimState & { heat: Heat } {
@@ -92,11 +94,46 @@ describe('the fever', () => {
     step(state, STEP_SECONDS);
     expect(state.tissue).toBe(TISSUE_PIPS);
   });
+});
 
-  it('replaces the one-use button', () => {
+describe('what a fever costs in return', () => {
+  it('sends tougher bodies every wave, and leaves the first wave and a case without one alone', () => {
     const state = hot();
-    triggerFever(state);
-    expect(state.fever).toBe(0);
+    const plain = createSimState({ caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 3, totalKills: 0 });
+    expect(bodyHealth(state, 'staph')).toBe(PATHOGENS.staph.hp);
+
+    const healths = Array.from({ length: state.waveCount }, (_, wave) => {
+      state.waveIndex = wave;
+      plain.waveIndex = wave;
+      expect(bodyHealth(plain, 'staph')).toBe(PATHOGENS.staph.hp);
+      return bodyHealth(state, 'staph');
+    });
+    for (let wave = 1; wave < healths.length; wave += 1) {
+      expect(healths[wave]).toBeGreaterThan(healths[wave - 1] ?? Infinity);
+    }
+  });
+
+  it('prices what a body leaves behind on the same scale as the body', () => {
+    const state = hot();
+    state.waveIndex = state.waveCount - 1;
+    addEnemy(state, 'virus', { hp: 0 });
+    resolveDeaths(state, new Set());
+    expect(state.enemies).toHaveLength(SPLIT_COUNT);
+    for (const child of state.enemies) expect(child.maxHp).toBe(bodyHealth(state, 'virus') * SPLIT_HP_FRACTION);
+  });
+
+  it('pays less for a kill than a case without one, and never nothing', () => {
+    const state = hot();
+    const plain = createSimState({ caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 3, totalKills: 0 });
+    for (const kind of Object.keys(PATHOGENS) as PathogenKind[]) {
+      const earned = [state, plain].map((s) => {
+        const before = s.energy;
+        awardKill(s, addEnemy(s, kind, { hp: 0 }));
+        return s.energy - before;
+      });
+      expect(earned[0], kind).toBeGreaterThan(0);
+      expect(earned[0], kind).toBeLessThan(earned[1] ?? 0);
+    }
   });
 });
 

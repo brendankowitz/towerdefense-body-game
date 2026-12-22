@@ -12,7 +12,7 @@ import type { ResultKind, SimState, Tower } from '@game/types';
 
 export type CueName =
   | 'phago' | 'gulp' | 'anti' | 'nk' | 'mast' | 'mem' | 'snap'
-  | 'pop' | 'leak' | 'place' | 'heartbeat' | 'feverOn' | 'burn' | 'feverBreak'
+  | 'pop' | 'leak' | 'place' | 'heartbeat' | 'burn' | 'feverBreak'
   | 'mutation' | 'waveHeld' | 'caseWon' | 'caseLost';
 
 export interface Cue {
@@ -134,11 +134,11 @@ export function listen(
 
   // Tissue lost with nothing getting through was burnt: a fever, or an allergy's own response. A
   // fever that burns a body already on its last pip takes none, and shows only in its timer.
-  const feverBroke = state.heat !== null && next.fever > previous.fever;
+  const feverBroke = next.fever > previous.fever;
   const feverBurnt = !feverBroke && next.burnTimer < previous.burnTimer;
   if (feverBurnt || (!leaked && next.tissue < previous.tissue)) say('burn');
 
-  if (next.fever > previous.fever) say(state.heat === null ? 'feverOn' : 'feverBreak');
+  if (feverBroke) say('feverBreak');
   if (next.mutations > previous.mutations) say('mutation');
 
   let beatIn = 0;

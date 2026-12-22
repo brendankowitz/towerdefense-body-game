@@ -11,6 +11,9 @@ import type { CaseId } from '../../src/game/types';
  * is a different question with the same number behind it: growing a cell may make a case harder,
  * and may not make it a case nobody can win. Written twice, those two floors would drift, and the
  * day they did the second one would be measuring nothing in particular.
+ *
+ * 2026-12-22: both of those sweeps, and every rate quoted in this file, play without the fever and the
+ * draft. `heat.sweep.ts` plays the game as shipped and reports against the same band.
  */
 export const CLEAR_RATE_FLOOR = 0.05;
 export const CLEAR_RATE_CEILING = 0.15;

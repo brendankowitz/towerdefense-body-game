@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matureDefender, placeDefender, startWave, triggerFever } from './commands';
+import { matureDefender, placeDefender, startWave } from './commands';
 import { CASES } from './content/cases';
 import { DEFENDERS } from './content/defenders';
 import { maturedFormOf } from './content/maturation';
@@ -32,6 +32,8 @@ import type { CaseId, DefenderKind, SimState, StrainId } from './types';
 
 const GOLDEN_STEPS = 1800;
 const SAMPLE_EVERY = 120;
+/** Written straight onto the state: these boards have no fever to break, and the slow still needs pinning. */
+const SLOW_SECONDS = 5;
 
 interface Scenario {
   readonly caseId: CaseId;
@@ -45,7 +47,7 @@ interface Scenario {
    * stops being honoured cannot hide behind a single board's noise.
    */
   readonly matureKind?: DefenderKind;
-  /** Step at which fever is called, for the scenario that covers the slow. */
+  /** Step at which bodies are slowed, for the scenario that covers the slow. */
   readonly feverAtStep?: number;
 }
 
@@ -198,7 +200,7 @@ function trajectory(scenario: Scenario): readonly string[] {
   const samples: string[] = [];
 
   for (let taken = 1; taken <= GOLDEN_STEPS; taken += 1) {
-    if (taken === scenario.feverAtStep) triggerFever(state);
+    if (taken === scenario.feverAtStep) state.fever = SLOW_SECONDS;
     step(state, STEP_SECONDS);
     if (taken % SAMPLE_EVERY === 0) samples.push(hashState(state));
   }

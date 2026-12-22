@@ -296,6 +296,7 @@ function contextFor(profile: Profile, caseId: CaseId): BoardContext {
     // `'none'` is the arrivals sweep's control arm and means "no memory of anything" — see
     // `ArrivalPolicy` — so it is not a thing a run is ever in.
     arrivals: 'earned',
+    heat: 'none',
   };
 }
 
