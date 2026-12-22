@@ -39,7 +39,7 @@
     "react-router-dom": "^5.3.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.8",
+    "@capacitor/cli": "^9.2.1",
     "@capacitor/ios": "^7.6.9",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.0",
