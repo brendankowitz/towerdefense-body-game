@@ -1,5 +1,3 @@
-import type { CaseId } from '../types';
-
 /** Board coordinate space. Prototype line 910: viewBox "0 0 374 430". */
 export const BOARD_WIDTH = 374;
 export const BOARD_HEIGHT = 430;
@@ -37,7 +35,7 @@ export const CASE_CLEAR_BANK = 180;
  */
 export const REABSORB_REFUND = 0.6;
 
-export const FEVER_DURATION = 5;
+/** How fast bodies move while a broken fever is slowing them. */
 export const FEVER_SLOW = 0.4;
 
 export const SPAWN_FIRST_DELAY = 0.3;
@@ -660,13 +658,6 @@ export const KILLER_MIX_CHANCE: number = 0.25;
  * identical to the board, 4323 and 5157.
  */
 export const KILLER_DAMAGE = 58;
-
-/**
- * Cases played with the temperature and the draft. One, on purpose: both change how hard a case is
- * and the season was balanced without them, so they are proven on the opening case before any other
- * is asked to be re-tuned around them.
- */
-export const HEAT_CASES: readonly CaseId[] = ['forearm'];
 
 /** Degrees. Where the body rests, where a fever can first be broken, and where it starts to burn. */
 export const BODY_TEMPERATURE = 37;

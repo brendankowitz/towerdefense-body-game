@@ -17,7 +17,6 @@ const IDLE: HudSnapshot = {
   selected: null,
   fast: false,
   feverSeconds: 0,
-  feverUsed: false,
   temperature: null,
   feverPayout: 0,
   offer: [],

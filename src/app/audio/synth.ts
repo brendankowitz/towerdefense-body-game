@@ -71,10 +71,6 @@ export const RECIPES: Readonly<Record<CueName, readonly Layer[]>> = {
     { wave: 'sine', at: 0.16, from: 80, to: 45, seconds: 0.12, level: 0.2 },
     { wave: 'triangle', at: 0.16, from: 160, to: 80, seconds: 0.1, level: 0.11 },
   ],
-  feverOn: [
-    { wave: 'triangle', from: 220, to: 660, seconds: 0.5, attack: 0.12, level: 0.12 },
-    { wave: 'sine', from: 110, to: 330, seconds: 0.5, attack: 0.12, level: 0.08 },
-  ],
   burn: [
     { wave: 'noise', filter: 'highpass', q: 1, from: 1200, to: 4500, seconds: 0.45, level: 0.3 },
     { wave: 'sawtooth', from: 160, to: 60, seconds: 0.4, level: 0.16 },

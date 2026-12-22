@@ -3,7 +3,7 @@ import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
 import { MUTATIONS } from './content/mutations';
 import {
-  BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_DURATION, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
+  BODY_TEMPERATURE, FEVER_BREAK_SLOW, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
   TOWER_MAX_HP,
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
@@ -139,7 +139,6 @@ export function startWave(state: SimState): void {
   state.phase = 'wave';
   state.selected = null;
   state.fever = 0;
-  state.feverUsed = false;
   state.waveKills = 0;
   state.waveLeaks = 0;
   state.result = null;
@@ -168,14 +167,6 @@ export function restartCase(state: SimState): SimState {
     totalKills: state.totalKills,
     ...(state.heat === null ? {} : { heat: { seed: state.heat.seed } }),
   });
-}
-
-/** Named triggerFever, not useFever: a `use` prefix reads as a React hook to eslint. */
-export function triggerFever(state: SimState): void {
-  if (state.heat !== null) return;
-  if (state.feverUsed || state.phase !== 'wave') return;
-  state.fever = FEVER_DURATION;
-  state.feverUsed = true;
 }
 
 /**

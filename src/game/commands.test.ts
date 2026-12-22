@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isUnlocked, matureDefender, placeDefender, reabsorbDefender, reabsorbValue, refundOf,
-  selectDefender, startWave, toggleSpeed, towerAt, triggerFever, unlockedDefenders,
+  selectDefender, startWave, toggleSpeed, towerAt, unlockedDefenders,
 } from './commands';
 import { createSimState } from './state';
 import { statsFor } from './systems/stats';
@@ -9,7 +9,7 @@ import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf } from './content/maturation';
 import {
-  FEVER_DURATION, REABSORB_REFUND, SPAWN_FIRST_DELAY, TOWER_MAX_HP,
+  REABSORB_REFUND, SPAWN_FIRST_DELAY, TOWER_MAX_HP,
 } from './content/rules';
 import type { DefenderKind, SimState } from './types';
 
@@ -500,11 +500,10 @@ describe('startWave', () => {
     expect(state.spawnTimer).toBeCloseTo(SPAWN_FIRST_DELAY, 9);
   });
 
-  it('resets the per-wave counters and the fever charge', () => {
+  it('resets the per-wave counters and any slow left over', () => {
     const state = fresh();
     state.waveKills = 7;
     state.waveLeaks = 2;
-    state.feverUsed = true;
     state.fever = 3;
     state.result = 'wave';
 
@@ -512,7 +511,6 @@ describe('startWave', () => {
 
     expect(state.waveKills).toBe(0);
     expect(state.waveLeaks).toBe(0);
-    expect(state.feverUsed).toBe(false);
     expect(state.fever).toBe(0);
     expect(state.result).toBeNull();
   });
@@ -527,36 +525,6 @@ describe('startWave', () => {
 
     expect(state.queue).toHaveLength(0);
     expect(queued.length).toBeGreaterThan(0);
-  });
-});
-
-describe('triggerFever', () => {
-  it('is available once per wave and only during a wave', () => {
-    const state = fresh();
-
-    triggerFever(state);
-    expect(state.fever).toBe(0);
-
-    startWave(state);
-    triggerFever(state);
-    expect(state.fever).toBe(FEVER_DURATION);
-    expect(state.feverUsed).toBe(true);
-
-    state.fever = 0;
-    triggerFever(state);
-    expect(state.fever).toBe(0);
-  });
-
-  it('is charged again by the next wave', () => {
-    const state = fresh();
-    startWave(state);
-    triggerFever(state);
-    state.phase = 'built';
-
-    startWave(state);
-    triggerFever(state);
-
-    expect(state.fever).toBe(FEVER_DURATION);
   });
 });
 

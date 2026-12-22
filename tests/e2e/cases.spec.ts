@@ -82,7 +82,7 @@ test('leaving through the header after a wave has started still spends the day',
   await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached();
 
   await onScreen(page, 'start-wave').click();
-  await expectWaveRunning(page, 'forearm');
+  await expectWaveRunning(page);
 
   await onScreen(page, 'leave').click();
   await expect(page).toHaveURL('/');
@@ -147,7 +147,7 @@ for (const definition of CASES) {
     await expect(onScreen(page, 'start-wave')).toHaveText('Start wave 1');
 
     await onScreen(page, 'start-wave').click();
-    await expectWaveRunning(page, definition.id);
+    await expectWaveRunning(page);
     await expect(onScreen(page, 'board-modifier'))
       .toContainText(ruleLabels(definition).toUpperCase());
     await expect(onScreen(page, 'board-hint')).toContainText(/INCOMING|IN THE VESSEL/);

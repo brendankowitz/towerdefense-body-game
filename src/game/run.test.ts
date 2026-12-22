@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { advanceToNextWave, restartCase, startWave, triggerFever } from './commands';
+import { advanceToNextWave, restartCase, startWave } from './commands';
 import { CASE_BY_ID } from './content/cases';
 import {
-  FEVER_DURATION, IMMUNITY_MAX, STEP_SECONDS, TISSUE_PIPS, WAVE_CLEAR_ENERGY,
+  IMMUNITY_MAX, STEP_SECONDS, TISSUE_PIPS, WAVE_CLEAR_ENERGY,
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
 import { step } from './step';
@@ -204,11 +204,10 @@ describe('tissue', () => {
 });
 
 describe('fever', () => {
-  it('is recharged, with the wave counters, at the start of every wave', () => {
+  it('stops slowing anything, and the wave counters clear, at the start of every wave', () => {
     const state = runFor();
     startWave(state);
-    state.fever = FEVER_DURATION;
-    state.feverUsed = true;
+    state.fever = 5;
     state.waveKills = 9;
     state.waveLeaks = 2;
 
@@ -217,30 +216,25 @@ describe('fever', () => {
     startWave(state);
 
     expect(state.fever).toBe(0);
-    expect(state.feverUsed).toBe(false);
     expect(state.waveKills).toBe(0);
     expect(state.waveLeaks).toBe(0);
   });
 
-  it('can be used once per wave and expires after its duration', () => {
+  it('slows bodies for its duration and then expires', () => {
     const state = runFor();
     startWave(state);
+    const seconds = 5;
     // One queued spawn held back past the fever's lifetime keeps the wave open while it runs down.
     state.queue = ['staph'];
-    state.spawnTimer = FEVER_DURATION * 2;
+    state.spawnTimer = seconds * 2;
 
-    triggerFever(state);
-    expect(state.fever).toBe(FEVER_DURATION);
-
-    advance(state, FEVER_DURATION / 2);
+    state.fever = seconds;
+    advance(state, seconds / 2);
     expect(state.fever).toBeGreaterThan(0);
+    expect(state.fever).toBeLessThan(seconds);
 
-    triggerFever(state);
-    expect(state.fever).toBeLessThan(FEVER_DURATION);
-
-    advance(state, FEVER_DURATION / 2 + 1);
+    advance(state, seconds / 2 + 1);
     expect(state.fever).toBe(0);
-    expect(state.feverUsed).toBe(true);
     // The wave never ended, so the timer really was what ran the fever out.
     expect(state.phase).toBe('wave');
   });
