@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openCase } from './helpers';
 
 /**
@@ -19,6 +19,24 @@ const MIN_TAP_TARGET = 44;
  */
 const VISIBLE_BUTTON = '.ion-page:not(.ion-page-hidden) button';
 
+/**
+ * Float error and nothing more. While a page transition is moving a button,
+ * `getBoundingClientRect` can report a 44px control as 43.99993896484375, which failed the run at
+ * random. Not `offsetHeight`, which rounds and would let a 43.6px control through.
+ */
+const FLOAT_TOLERANCE = 0.01;
+
+async function undersizedControls(page: Page): Promise<string[]> {
+  return page.locator(VISIBLE_BUTTON).evaluateAll(
+    (nodes, min) => nodes
+      .map((node) => ({ node, box: node.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 || box.height > 0)
+      .filter(({ box }) => box.height < min)
+      .map(({ node, box }) => `${node.textContent.trim().slice(0, 24)} — ${String(Math.round(box.height))}px`),
+    MIN_TAP_TARGET - FLOAT_TOLERANCE,
+  );
+}
+
 const SCREENS: readonly (readonly [string, string])[] = [
   ['the map', '/'],
   ['the brief', '/brief/forearm'],
@@ -31,14 +49,7 @@ for (const [name, path] of SCREENS) {
     await page.goto(path);
     await expect(page.locator(VISIBLE_BUTTON).first()).toBeVisible();
 
-    const undersized = await page.locator(VISIBLE_BUTTON).evaluateAll(
-      (nodes, min) => nodes
-        .map((node) => ({ node, box: node.getBoundingClientRect() }))
-        .filter(({ box }) => box.width > 0 || box.height > 0)
-        .filter(({ box }) => box.height < min)
-        .map(({ node, box }) => `${node.textContent.trim().slice(0, 24)} — ${String(Math.round(box.height))}px`),
-      MIN_TAP_TARGET,
-    );
+    const undersized = await undersizedControls(page);
 
     expect(undersized, `controls under ${String(MIN_TAP_TARGET)}px tall`).toEqual([]);
   });
@@ -47,14 +58,7 @@ for (const [name, path] of SCREENS) {
 test('every control on the fight screen is big enough to tap', async ({ page }) => {
   await openCase(page, 'forearm');
 
-  const undersized = await page.locator(VISIBLE_BUTTON).evaluateAll(
-    (nodes, min) => nodes
-      .map((node) => ({ node, box: node.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0 || box.height > 0)
-      .filter(({ box }) => box.height < min)
-      .map(({ node, box }) => `${node.textContent.trim().slice(0, 24)} — ${String(Math.round(box.height))}px`),
-    MIN_TAP_TARGET,
-  );
+  const undersized = await undersizedControls(page);
 
   expect(undersized, `controls under ${String(MIN_TAP_TARGET)}px tall`).toEqual([]);
 });
