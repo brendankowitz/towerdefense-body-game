@@ -56,7 +56,13 @@ npm run verify     # lint, both typechecks, 726 unit tests, production build
 npm run test:e2e   # 26 Playwright specs against the built app
 npm run sweep      # plays every affordable board through the real simulation (~2 min)
 npm run sweep:maturation   # the same boards again under three maturation policies (~6 min)
+
+# the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
+npx vitest run --config tests/sweep/vitest.heat.config.ts
 ```
+
+The last one is the one that says how hard the game is now. The `npm run sweep` scripts play without
+the fever and the draft, so use them to compare boards and cases with each other.
 
 ## How it is built
 
@@ -79,7 +85,7 @@ A dev-only panel edits them against the *running* simulation and exports a diff 
 move everything without turning the suite red.
 
 **Balance is measured, not felt.** `npm run sweep` plays every affordable board of every case
-through the real simulation and reports the clear rate:
+through the real simulation, without the fever and the draft, and reports the clear rate:
 
 ```
 forearm  5 cells  |  414/3125 clear (13.2%)  |  best: anti,mast,phago,phago,phago

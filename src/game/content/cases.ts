@@ -145,15 +145,15 @@ const NOVEL: CaseRule = {
  *
  *     case         breaks    never      case         breaks    never
  *     forearm       20.0%     6.6%      sinus         11.3%    11.6%
- *     throat        15.8%     1.3%      bronchitis     9.9%     1.5%
+ *     throat        15.8%     1.3%      bronchitis     9.7%     1.6%
  *     stomach        9.4%     0.0%      relapse       11.6%     1.4%
  *     hand           7.9%     0.6%      vesper         7.7%     8.9%
- *     blister        5.6%     0.5%      heart         17.6%    13.5%
+ *     blister        5.6%     0.5%      heart         11.9%    10.1%
  *     measles        5.9%     0.5%
  *
  * Forearm is left over the ceiling on purpose: it is where a player learns the gauge, and one who
  * has not yet clears it on 6.6%. The heart is entered here at full memory, which no run brings to it
- * (`band.ts`). The records below still say why each table is shaped as it is; their rates and their
+ * (`band.ts`); on day 14 with no memory at all, the player who breaks fevers clears 10.5%. The records below still say why each table is shaped as it is; their rates and their
  * prices per lever belong to the game without a fever.
  *
  * ---
@@ -667,7 +667,7 @@ export const CASES: readonly CaseDefinition[] = [
     ],
     path: [[150, -24], [158, 96], [92, 168], [200, 240], [96, 312], [186, 372], [176, 454]],
     spots: [[192, 66], [62, 172], [236, 240], [60, 306], [140, 406]],
-    mounts: [[102, 128], [124, 402]],
+    mounts: [[102, 128], [164, 383]],
   },
   {
     // The compound case: two rules at once, and the first case in the season that asks the player
@@ -975,7 +975,10 @@ export const CASES: readonly CaseDefinition[] = [
     // coil down to spot 4's glance is the same shape it was authored with — and every one of the
     // five still holds all six cells for over a second, so nothing here became a reach demand. What
     // changed is only how much vessel the board sees at once.
-    spots: [[279, 207], [95, 144], [302, 180], [351, 258], [73, 319]],
+    //
+    // 2026-12-22: spot 2 moved from [302, 180], where it stood 35 units from spot 0 and the two cells
+    // overlapped. It is across the vessel now, with nearly the same coverage at every cell's range.
+    spots: [[279, 207], [95, 144], [278, 145], [351, 258], [73, 319]],
     mounts: [[331, 314], [119, 192]],
   },
 ];

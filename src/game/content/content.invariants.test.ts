@@ -753,12 +753,11 @@ const MIN_SPOT_GAP = 50;
 /** Smaller than the gap between spots: an arrival is drawn smaller than a placed cell and is never tapped. */
 const MIN_MOUNT_CLEARANCE = 32;
 
-/** The heart is named for the reason bronchitis is below: its golden board stands on both spots. */
 it('keeps every two build spots of a case apart', () => {
   const crowded = CASES.flatMap((c) => c.spots.flatMap((a, i) => c.spots.slice(i + 1)
     .filter((b) => distance(a[0], a[1], b[0], b[1]) < MIN_SPOT_GAP)
     .map(() => c.id)));
-  expect(crowded).toEqual(['heart']);
+  expect(crowded).toEqual([]);
 });
 
 describe('mount points', () => {
@@ -793,16 +792,12 @@ describe('mount points', () => {
     }
   });
 
-  /**
-   * An arrival standing on top of a placed cell hides both. Bronchitis is over the line and named
-   * here rather than let through by a lower minimum: every position tried for its second mount moves
-   * the golden run, so it waits for a change that re-blesses the snapshot anyway.
-   */
+  /** An arrival standing on top of a placed cell hides both. */
   it('stands every mount point clear of the build spots', () => {
     const close = CASES.flatMap((c) => c.mounts
       .filter((mount) => c.spots.some(([x, y]) => distance(x, y, mount[0], mount[1]) < MIN_MOUNT_CLEARANCE))
       .map(() => c.id));
-    expect(close).toEqual(['bronchitis']);
+    expect(close).toEqual([]);
   });
 
   it('gives every case at least one', () => {
