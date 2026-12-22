@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advanceToNextWave, breakFever, placeDefender, startWave, takeMutation, triggerFever,
+} from '../commands';
+import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
+import {
+  BODY_TEMPERATURE, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL,
+  MUTATION_CHOICES, STEP_SECONDS, TISSUE_PIPS,
+} from '../content/rules';
+import { hashState } from '../hash';
+import { createSimState } from '../state';
+import { step } from '../step';
+import { addEnemy } from '../testing';
+import type { DefenderKind, Heat, MutationId, SimState } from '../types';
+import { resolveDeaths } from './deaths';
+import { applyFever, dealMutations, feverPace, feverPayout } from './heat';
+import { boardStats, statsFor } from './stats';
+
+function hot(options: { day?: number; seed?: number } = {}): SimState & { heat: Heat } {
+  const state = createSimState({
+    caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: options.day ?? 3, totalKills: 0,
+    heat: { seed: options.seed ?? 1 },
+  });
+  state.phase = 'wave';
+  return state as SimState & { heat: Heat };
+}
+
+describe('the fever', () => {
+  it('is warmed by a kill and not by a leak', () => {
+    const state = hot();
+    const leaked = addEnemy(state, 'staph', { hp: 0 });
+    resolveDeaths(state, new Set([leaked.id]));
+    expect(state.heat.temperature).toBe(BODY_TEMPERATURE);
+
+    addEnemy(state, 'staph', { hp: 0 });
+    resolveDeaths(state, new Set());
+    expect(state.heat.temperature).toBeGreaterThan(BODY_TEMPERATURE);
+  });
+
+  it('speeds cells up, and most of it comes late', () => {
+    const state = hot();
+    expect(feverPace(state)).toBe(1);
+    const at = (temperature: number): number => { state.heat.temperature = temperature; return feverPace(state); };
+    const middle = (BODY_TEMPERATURE + FEVER_BURN_AT) / 2;
+    expect(at(FEVER_BURN_AT) - at(middle)).toBeGreaterThan(at(middle) - at(BODY_TEMPERATURE));
+  });
+
+  it('burns one pip and falls back under the line, rather than burning the case down', () => {
+    const state = hot();
+    state.heat.temperature = FEVER_BURN_AT + 0.5;
+    for (let t = 0; t < FEVER_BURN_INTERVAL + STEP_SECONDS; t += STEP_SECONDS) applyFever(state, STEP_SECONDS);
+    expect(state.tissue).toBe(TISSUE_PIPS - 1);
+    expect(state.heat.temperature).toBeLessThanOrEqual(FEVER_AFTER_BURN);
+  });
+
+  it('never takes the last pip, so only germs end a case', () => {
+    const state = hot();
+    state.tissue = 1;
+    state.heat.temperature = FEVER_BURN_AT + 0.5;
+    for (let t = 0; t < FEVER_BURN_INTERVAL + STEP_SECONDS; t += STEP_SECONDS) applyFever(state, STEP_SECONDS);
+    expect(state.tissue).toBe(1);
+    expect(state.heat.temperature).toBeLessThanOrEqual(FEVER_AFTER_BURN);
+  });
+
+  it('pays for being broken, more than proportionally for waiting, and only once', () => {
+    const state = hot();
+    state.heat.temperature = FEVER_BREAK_FROM - 0.1;
+    expect(breakFever(state)).toBe(0);
+
+    state.heat.temperature = 40;
+    const before = state.energy;
+    const paid = breakFever(state);
+    expect(paid).toBe(feverPayout(40));
+    expect(state.energy).toBe(before + paid);
+    expect(state.fever).toBeGreaterThan(0);
+    expect(breakFever(state)).toBe(0);
+    expect(feverPayout(41)).toBeGreaterThan(2 * feverPayout(39));
+  });
+
+  it('replaces the one-use button', () => {
+    const state = hot();
+    triggerFever(state);
+    expect(state.fever).toBe(0);
+  });
+});
+
+describe('the draft', () => {
+  const dealt = (state: SimState & { heat: Heat }): readonly MutationId[] => {
+    dealMutations(state);
+    return state.heat.offer;
+  };
+
+  it('deals distinct picks that differ between seeds and repeat within one', () => {
+    const offers = [1, 2, 3, 4, 5, 6].map((seed) => dealt(hot({ seed })).join());
+    expect(new Set(offers).size).toBeGreaterThan(1);
+    expect(dealt(hot({ seed: 2 })).join()).toBe(offers[1]);
+    expect(new Set(dealt(hot())).size).toBe(MUTATION_CHOICES);
+  });
+
+  it('never offers a pick for cells the dock has not opened, or one already taken', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const state = hot({ day: 1, seed });
+      state.heat.mutations = ['longArms'];
+      expect(dealt(state)).not.toContain('triggerHappy');
+      expect(state.heat.offer).not.toContain('longArms');
+    }
+  });
+
+  it('holds the next wave until one is taken, and refuses one that was not offered', () => {
+    const state = hot();
+    state.phase = 'built';
+    state.heat.offer = ['stemCells', 'slowBurn'];
+    advanceToNextWave(state);
+    expect(state.phase).toBe('built');
+    expect(takeMutation(state, 'longArms')).toBe(false);
+
+    const before = state.energy;
+    expect(takeMutation(state, 'stemCells')).toBe(true);
+    expect(state.energy).toBeGreaterThan(before);
+    advanceToNextWave(state);
+    expect(state.phase).toBe('build');
+  });
+
+  it('changes the cells it names on this board and never the tables', () => {
+    const state = hot();
+    const cell = { kind: 'phago', matured: false } as const;
+    const base = { ...statsFor(cell) };
+    expect(boardStats(state, cell)).toBe(statsFor(cell));
+    state.heat.mutations = ['bottomless'];
+    expect(boardStats(state, cell).capacity).toBeGreaterThan(base.capacity);
+    expect(statsFor(cell)).toEqual(base);
+  });
+
+  it('names only stats the cell has, so no card is a silent dud', () => {
+    for (const id of MUTATION_ORDER) {
+      for (const [kind, factors] of Object.entries(MUTATIONS[id].stats ?? {})) {
+        for (const field of Object.keys(factors)) {
+          expect(statsFor({ kind: kind as DefenderKind, matured: false }), `${id}: ${kind}.${field}`).toHaveProperty(field);
+        }
+      }
+    }
+  });
+
+  it('finishes a chain of bursts in one pass, and only through tagged bodies', () => {
+    const state = hot();
+    state.heat.mutations = ['kissOfDeath'];
+    addEnemy(state, 'staph', { x: 0, y: 0, hp: 0, tag: 1 });
+    addEnemy(state, 'staph', { x: 60, y: 0, hp: 1, tag: 0 });
+    addEnemy(state, 'staph', { x: 30, y: 0, hp: 1, tag: 1 });
+    resolveDeaths(state, new Set());
+    expect(state.enemies).toHaveLength(0);
+    expect(state.waveKills).toBe(3);
+  });
+});
+
+it('replays a whole feverish case from its seed and the same decisions', () => {
+  const play = (): SimState => {
+    const state = hot({ seed: 9 });
+    state.phase = 'build';
+    for (let wave = 0; wave < 5 && (state.phase as string) === 'build'; wave += 1) {
+      (['anti', 'phago', 'phago', 'phago', 'phago'] as const).forEach((kind, spot) => {
+        state.selected = kind;
+        placeDefender(state, spot);
+      });
+      startWave(state);
+      for (let n = 0; n < 60_000 && (state.phase as string) === 'wave'; n += 1) {
+        step(state, STEP_SECONDS);
+        if (state.heat.temperature > 40.5) breakFever(state);
+      }
+      const [first] = state.heat.offer;
+      if (first !== undefined) takeMutation(state, first);
+      advanceToNextWave(state);
+    }
+    return state;
+  };
+  const run = play();
+  expect(run.waveKills).toBeGreaterThan(0);
+  expect(hashState(run)).toBe(hashState(play()));
+});

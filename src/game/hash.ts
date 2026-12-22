@@ -36,6 +36,14 @@ export function hashState(state: SimState): string {
   mix(state.recognition.virus ?? 0);
   mix(state.recognition.film ?? 0);
   mix(state.fever);
+  // Only when the case has it, so a run without a fever hashes exactly as it did before fevers.
+  if (state.heat !== null) {
+    mix(state.heat.temperature);
+    mix(state.heat.burnTimer);
+    mix(state.heat.seed);
+    mixText(state.heat.mutations.join());
+    mixText(state.heat.offer.join());
+  }
   mix(state.waveKills);
   mix(state.waveLeaks);
   mix(state.totalKills);

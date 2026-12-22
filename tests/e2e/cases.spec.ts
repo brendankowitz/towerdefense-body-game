@@ -4,7 +4,7 @@ import { CASES, ruleLabels } from '../../src/game/content/cases';
 import { isLastStand, nodeOf } from '../../src/game/front';
 import { createFreshProfile, type Profile } from '../../src/game/progression';
 import type { CaseId } from '../../src/game/types';
-import { onScreen, openCase, placeCell, screen, seedProfile } from './helpers';
+import { expectWaveRunning, onScreen, openCase, placeCell, screen, seedProfile } from './helpers';
 
 /**
  * Spec §13.1 — every case is playable, and progression opens them in order.
@@ -82,7 +82,7 @@ test('leaving through the header after a wave has started still spends the day',
   await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached();
 
   await onScreen(page, 'start-wave').click();
-  await expect(onScreen(page, 'start-wave')).toHaveText('Wave in progress');
+  await expectWaveRunning(page, 'forearm');
 
   await onScreen(page, 'leave').click();
   await expect(page).toHaveURL('/');
@@ -147,8 +147,7 @@ for (const definition of CASES) {
     await expect(onScreen(page, 'start-wave')).toHaveText('Start wave 1');
 
     await onScreen(page, 'start-wave').click();
-    await expect(onScreen(page, 'start-wave')).toHaveText('Wave in progress');
-    await expect(onScreen(page, 'start-wave')).toHaveAttribute('data-enabled', 'false');
+    await expectWaveRunning(page, definition.id);
     await expect(onScreen(page, 'board-modifier'))
       .toContainText(ruleLabels(definition).toUpperCase());
     await expect(onScreen(page, 'board-hint')).toContainText(/INCOMING|IN THE VESSEL/);

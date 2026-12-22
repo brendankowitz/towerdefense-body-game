@@ -1,13 +1,16 @@
 import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
+import { MUTATIONS } from './content/mutations';
 import {
-  FEVER_DURATION, REABSORB_REFUND, SPAWN_FIRST_DELAY, TOWER_MAX_HP,
+  BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_DURATION, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
+  TOWER_MAX_HP,
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
+import { canBreakFever, feverPayout, sweatOut } from './systems/heat';
 import { buildQueue } from './systems/spawn';
 import { maturationOffer } from './systems/stats';
-import type { DefenderKind, Phase, SimState, Tower } from './types';
+import type { DefenderKind, MutationId, Phase, SimState, Tower } from './types';
 
 /**
  * When the board may be rearranged. Placing, reabsorbing and maturing all answer to this, and
@@ -147,6 +150,7 @@ export function startWave(state: SimState): void {
  */
 export function advanceToNextWave(state: SimState): void {
   if (state.phase !== 'built') return;
+  if (state.heat !== null && state.heat.offer.length > 0) return;
 
   state.waveIndex += 1;
   state.phase = 'build';
@@ -161,14 +165,46 @@ export function restartCase(state: SimState): SimState {
     immunity: state.immunity,
     day: state.day,
     totalKills: state.totalKills,
+    ...(state.heat === null ? {} : { heat: { seed: state.heat.seed } }),
   });
 }
 
 /** Named triggerFever, not useFever: a `use` prefix reads as a React hook to eslint. */
 export function triggerFever(state: SimState): void {
+  if (state.heat !== null) return;
   if (state.feverUsed || state.phase !== 'wave') return;
   state.fever = FEVER_DURATION;
   state.feverUsed = true;
+}
+
+/**
+ * Cashes the fever in: energy and a few seconds of slowed bodies, for the speed it was giving.
+ * Returns what it paid, zero when there was no fever worth breaking.
+ */
+export function breakFever(state: SimState): number {
+  if (state.heat === null || !canBreakFever(state)) return 0;
+
+  const over = state.heat.temperature - BODY_TEMPERATURE;
+  const payout = feverPayout(state.heat.temperature);
+  sweatOut(state);
+  state.energy += payout;
+  state.fever = FEVER_BREAK_SLOW * over * over;
+  state.heat.temperature = BODY_TEMPERATURE;
+  state.heat.burnTimer = 0;
+  return payout;
+}
+
+/** Takes one of the picks on offer and discards the rest. The next wave waits on this. */
+export function takeMutation(state: SimState, id: MutationId): boolean {
+  const { heat } = state;
+  if (heat === null || !heat.offer.includes(id)) return false;
+
+  const mutation = MUTATIONS[id];
+  heat.mutations = [...heat.mutations, id];
+  heat.offer = [];
+  state.energy += mutation.energy ?? 0;
+  state.tissue = Math.min(TISSUE_PIPS, state.tissue + (mutation.tissue ?? 0));
+  return true;
 }
 
 export function toggleSpeed(state: SimState): void {

@@ -1,6 +1,7 @@
 import { CASE_CLEAR_BANK, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
 import { palette } from '@theme/tokens';
-import type { ResultKind } from '@game/types';
+import type { MutationId, ResultKind } from '@game/types';
+import { MutationPicks } from './MutationPicks';
 import { RiseSheet } from './RiseSheet';
 
 interface ResultSheetProps {
@@ -14,6 +15,9 @@ interface ResultSheetProps {
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;
+  /** Mutations to choose from. While there are any, choosing one is how the player goes on. */
+  readonly offer: readonly MutationId[];
+  readonly onTake: (id: MutationId) => void;
   readonly onPrimary: () => void;
   readonly onLeave: () => void;
 }
@@ -90,7 +94,8 @@ function copyFor(props: ResultSheetProps): Copy {
         // four earlier waves reported "1 got through", which reads as one leak ending the run.
         // The case total is the number that explains the loss.
         leaks: TISSUE_PIPS - Math.max(0, props.tissue),
-        leaksCaption: 'Got through in all',
+        // Not "got through": a fever and an allergy both take pips that nothing leaked for.
+        leaksCaption: 'Tissue lost',
       };
   }
 }
@@ -134,15 +139,17 @@ export function ResultSheet(props: ResultSheetProps) {
       </div>
 
       <div className="result-actions">
-        <button
-          type="button"
-          className="fight-primary"
-          data-testid="result-cta"
-          style={{ background: copy.accent }}
-          onClick={props.onPrimary}
-        >
-          {copy.cta}
-        </button>
+        {props.offer.length > 0 ? <MutationPicks offer={props.offer} onTake={props.onTake} /> : (
+          <button
+            type="button"
+            className="fight-primary"
+            data-testid="result-cta"
+            style={{ background: copy.accent }}
+            onClick={props.onPrimary}
+          >
+            {copy.cta}
+          </button>
+        )}
         {copy.canLeave && (
           <button
             type="button"

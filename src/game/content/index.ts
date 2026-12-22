@@ -1,5 +1,6 @@
 export * from './defenders';
 export * from './maturation';
+export * from './mutations';
 export * from './pathogens';
 export * from './cases';
 export * from './vaccines';

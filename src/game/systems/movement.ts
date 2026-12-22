@@ -1,11 +1,10 @@
-import { DEFENDERS } from '../content/defenders';
 import { PATHOGENS } from '../content/pathogens';
 import { FEVER_SLOW, SPLIT_SPEED_FACTOR } from '../content/rules';
 import { positionAt } from '../path';
 import { distance } from '../state';
 import type { ClotTower, SimState } from '../types';
 import { applyPoison, applyToxinStun } from './hazards';
-import { statsFor } from './stats';
+import { boardStats } from './stats';
 
 interface ClotZone {
   readonly tower: ClotTower;
@@ -22,7 +21,7 @@ function clotZones(state: SimState): readonly ClotZone[] {
   const zones: ClotZone[] = [];
   for (const tower of state.towers) {
     if (tower.kind !== 'clot') continue;
-    const stats = statsFor(tower);
+    const stats = boardStats(state, tower);
     zones.push({ tower, range: stats.range, slow: stats.slow, wear: stats.wear });
   }
   return zones;
@@ -36,6 +35,7 @@ export function applyMovement(
 ): void {
   const globalSlow = state.fever > 0 ? FEVER_SLOW : 1;
   const clots = clotZones(state);
+  const burn = boardStats(state, { kind: 'anti', matured: false }).dot;
 
   for (const enemy of state.enemies) {
     const stats = PATHOGENS[enemy.kind];
@@ -43,7 +43,7 @@ export function applyMovement(
 
     if (enemy.tag > 0) {
       enemy.tag -= dt;
-      enemy.hp -= DEFENDERS.anti.dot * dt;
+      enemy.hp -= burn * dt;
     }
     if (stats.regen !== undefined && enemy.tag <= 0) {
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + stats.regen * dt);

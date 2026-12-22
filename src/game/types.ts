@@ -167,6 +167,24 @@ export interface Arrival {
   readonly uses: number;
 }
 
+export type MutationId =
+  | 'bottomless' | 'longArms' | 'kissOfDeath' | 'hotBlooded' | 'coldSweat'
+  | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells';
+
+/** The fever and the draft: everything a case carries only when it is played under both. */
+export interface Heat {
+  /** Degrees. Rests at `BODY_TEMPERATURE`. */
+  temperature: number;
+  /** Seconds spent burning toward the next pip. */
+  burnTimer: number;
+  /** What this case's drafts are dealt from. */
+  readonly seed: number;
+  /** Taken so far, in order. */
+  mutations: readonly MutationId[];
+  /** Waiting to be chosen from. Empty except between a held wave and the pick. */
+  offer: readonly MutationId[];
+}
+
 export interface SimState {
   readonly caseId: CaseId;
   /**
@@ -204,8 +222,11 @@ export interface SimState {
   selected: DefenderKind | null;
   fast: boolean;
 
+  /** Seconds of slowed bodies left. Bought by either fever: the one-use button or a broken one. */
   fever: number;
   feverUsed: boolean;
+  /** Null on a case played without the temperature and the draft. See `HEAT_CASES`. */
+  heat: Heat | null;
 
   queue: PathogenKind[];
   spawnTimer: number;

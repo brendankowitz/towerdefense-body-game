@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { CASE_BY_ID } from '../../src/game/content/cases';
-import { BOARD_HEIGHT, BOARD_WIDTH } from '../../src/game/content/rules';
+import { BOARD_HEIGHT, BOARD_WIDTH, HEAT_CASES } from '../../src/game/content/rules';
 import type { CaseId, DefenderKind } from '../../src/game/types';
 import type { Profile } from '../../src/game/progression';
 import { STORAGE_KEY, encode } from '../../src/progress/ProgressRepository';
@@ -82,6 +82,25 @@ export async function placeCell(
     await tapSpot(page, caseId, spotIndex);
     await expect(chip).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 20_000 });
+}
+
+/**
+ * Asserts a wave is running, whichever control the case replaces the start button with: a case with
+ * a fever hands it over to breaking one, and any other leaves it there dimmed.
+ */
+export async function expectWaveRunning(page: Page, caseId: CaseId): Promise<void> {
+  if (HEAT_CASES.includes(caseId)) {
+    await expect(onScreen(page, 'break-fever')).toBeVisible();
+    await expect(onScreen(page, 'start-wave')).toHaveCount(0);
+    return;
+  }
+  await expect(onScreen(page, 'start-wave')).toHaveText('Wave in progress');
+  await expect(onScreen(page, 'start-wave')).toHaveAttribute('data-enabled', 'false');
+}
+
+/** Takes the first mutation on offer, which is what goes on to the next wave of a drafted case. */
+export async function takeFirstMutation(page: Page): Promise<void> {
+  await screen(page).locator('[data-testid^="mutation-"]').first().click();
 }
 
 /** Writes a saved run the way the application would have, then loads the app against it. */

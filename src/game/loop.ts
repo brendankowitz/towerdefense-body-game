@@ -1,6 +1,7 @@
 import { FAST_MULTIPLIER, STEP_SECONDS } from './content/rules';
 import { step } from './step';
-import type { DefenderKind, Phase, ResultKind, SimState } from './types';
+import { canBreakFever, feverPayout } from './systems/heat';
+import type { DefenderKind, MutationId, Phase, ResultKind, SimState } from './types';
 
 /** Longer than this and the tab was backgrounded or the device stalled — the time is dropped. */
 export const MAX_FRAME_SECONDS = 0.25;
@@ -27,6 +28,12 @@ export interface HudSnapshot {
   readonly fast: boolean;
   readonly feverSeconds: number;
   readonly feverUsed: boolean;
+  /** Degrees to one decimal, or null on a case played without a fever. */
+  readonly temperature: number | null;
+  /** Energy for breaking the fever now. Zero while there is not one worth breaking. */
+  readonly feverPayout: number;
+  /** Mutations waiting to be picked from. */
+  readonly offer: readonly MutationId[];
   readonly enemyCount: number;
   /** Bit i is set when build spot i is occupied. Five spots, so no allocation. */
   readonly occupiedMask: number;
@@ -37,6 +44,9 @@ export interface HudSnapshot {
 function isRunning(state: SimState): boolean {
   return state.phase === 'wave';
 }
+
+/** One array for every case without a draft: snapshots compare it by identity. */
+const NO_OFFER: readonly MutationId[] = [];
 
 function readSnapshot(state: SimState): HudSnapshot {
   let occupiedMask = 0;
@@ -53,6 +63,9 @@ function readSnapshot(state: SimState): HudSnapshot {
     fast: state.fast,
     feverSeconds: state.fever,
     feverUsed: state.feverUsed,
+    temperature: state.heat === null ? null : Math.round(state.heat.temperature * 10) / 10,
+    feverPayout: state.heat !== null && canBreakFever(state) ? feverPayout(state.heat.temperature) : 0,
+    offer: state.heat?.offer ?? NO_OFFER,
     enemyCount: state.enemies.length,
     occupiedMask,
     waveKills: state.waveKills,
@@ -67,6 +80,7 @@ function sameSnapshot(a: HudSnapshot, b: HudSnapshot): boolean {
     a.tissue === b.tissue && a.waveIndex === b.waveIndex && a.waveCount === b.waveCount &&
     a.selected === b.selected && a.fast === b.fast &&
     Math.ceil(a.feverSeconds) === Math.ceil(b.feverSeconds) && a.feverUsed === b.feverUsed &&
+    a.temperature === b.temperature && a.feverPayout === b.feverPayout && a.offer === b.offer &&
     a.enemyCount === b.enemyCount && a.occupiedMask === b.occupiedMask &&
     a.waveKills === b.waveKills && a.waveLeaks === b.waveLeaks
   );

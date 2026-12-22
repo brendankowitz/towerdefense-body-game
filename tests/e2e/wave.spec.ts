@@ -3,7 +3,7 @@ import { CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS } from '../../src/game/content/defenders';
 import { TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '../../src/game/content/rules';
 import type { DefenderKind } from '../../src/game/types';
-import { onScreen, openCase, placeCell } from './helpers';
+import { onScreen, openCase, placeCell, takeFirstMutation } from './helpers';
 
 /**
  * THE ONLY TWO BALANCE-COUPLED TESTS IN THIS SUITE.
@@ -41,8 +41,7 @@ test('wave 1 of the first case is held by starter cells alone', async ({ page })
   await expect(onScreen(page, 'pip')).toHaveCount(TISSUE_PIPS);
   await expect(onScreen(page, 'pip').and(page.locator('[data-lit="false"]'))).toHaveCount(0);
 
-  await expect(onScreen(page, 'result-cta')).toHaveText('Build for wave 2');
-  await onScreen(page, 'result-cta').click();
+  await takeFirstMutation(page);
   await expect(onScreen(page, 'result-kicker')).toHaveCount(0);
   await expect(onScreen(page, 'start-wave')).toHaveText('Start wave 2');
   await expect(onScreen(page, 'fight-wave'))
@@ -87,7 +86,8 @@ test('clearing a case banks the reward and the clear survives a reload', async (
     await onScreen(page, 'start-wave').click();
     await expect(onScreen(page, 'result-kicker')).toBeVisible({ timeout: 120_000 });
     await expect(onScreen(page, 'result-leaks')).toHaveText('0');
-    await onScreen(page, 'result-cta').click();
+    if (wave < FOREARM.waves.length) await takeFirstMutation(page);
+    else await onScreen(page, 'result-cta').click();
   }
 
   await expect(page).toHaveURL('/');
