@@ -678,14 +678,39 @@ export const FEVER_MAX = 41.8;
 export const FEVER_PER_KILL = 0.2;
 export const FEVER_COOLING = 0.07;
 
-/** How much faster every cell runs at `FEVER_BURN_AT`: 1.8 is 2.8 times the normal pace. */
-export const FEVER_PACE = 1.8;
+/** How much faster every cell runs at `FEVER_BURN_AT`: 1.2 is 2.2 times the normal pace. */
+export const FEVER_PACE = 1.2;
+
+/**
+ * What a case played with a fever asks for in return. The fever makes every board faster and breaking
+ * one pays, so on the numbers the season was first tuned on 40 to 64 per cent of boards cleared most
+ * cases, and a winner finished with 1,000 to 3,700 energy and nothing to buy with it.
+ *
+ * `FEVER_HEALTH_PER_WAVE` is how much of its own health a body gains for every wave already held. It
+ * climbs rather than scaling flat because five junctions fill by the third wave: what wins or loses
+ * the first two is whether a board exists yet, and a flat factor only took more boards there.
+ *
+ * `FEVER_BOUNTY` is the share of a kill's energy that is still paid. Cutting it to a third cost the
+ * clear rate almost nothing and took a winner's idle energy down with it, and it is what makes
+ * breaking a fever worth about as much as everything killed to raise one.
+ *
+ * Chosen together with the pace, the payout and the slow below, on `tests/sweep/heat.sweep.ts`. The
+ * rates are recorded on `CASES`.
+ */
+export const FEVER_HEALTH_PER_WAVE = 0.25;
+export const FEVER_BOUNTY = 1 / 3;
 
 /** Energy per cubed degree over `BODY_TEMPERATURE`. */
-export const FEVER_PAYOUT = 2.4;
+export const FEVER_PAYOUT = 1.2;
 
-/** Seconds of slowed bodies per squared degree when a fever is broken. */
-export const FEVER_BREAK_SLOW = 0.22;
+/**
+ * Seconds of slowed bodies per squared degree when a fever is broken.
+ *
+ * This is what breaking is worth once nothing is left to buy. At 0.22, with a pace of 1.8, a player
+ * who never broke a fever beat one who did on the last two cases, 15 per cent of boards to 4 on
+ * vesper: the speed given up was worth more than energy that had nowhere to go.
+ */
+export const FEVER_BREAK_SLOW = 0.6;
 
 /** Seconds past `FEVER_BURN_AT` before a pip burns, and the temperature it falls back to. */
 export const FEVER_BURN_INTERVAL = 2.4;

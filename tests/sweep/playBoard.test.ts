@@ -196,8 +196,8 @@ describe('playBoard', () => {
   it('carries the policy through a whole run', () => {
     const board = boardOf('phago');
 
-    const never = playBoard(LATE_CASE, LATE_CLEARS, board, 'never', EVERY_GROWABLE, 'earned');
-    const surplus = playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', EVERY_GROWABLE, 'earned');
+    const never = playBoard(LATE_CASE, LATE_CLEARS, board, 'never', EVERY_GROWABLE, 'earned', 'none');
+    const surplus = playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', EVERY_GROWABLE, 'earned', 'none');
 
     expect(never.grown).toBe(0);
     // Surplus only ever grows on a standing board, so this also says the board was built.
@@ -212,9 +212,9 @@ describe('playBoard', () => {
   it('carries the growable set through a whole run', () => {
     const board = boardOf('phago');
 
-    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['phago'], 'earned').grown)
+    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['phago'], 'earned', 'none').grown)
       .toBeGreaterThan(0);
-    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['anti'], 'earned').grown).toBe(0);
+    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['anti'], 'earned', 'none').grown).toBe(0);
   });
 });
 
@@ -262,14 +262,15 @@ describe('the arrivals axis', () => {
       day: MEMORISED + 1,
       blocksAmnesia: false,
       arrivals,
+      heat: 'none',
     }, MARKING_BOARD, 'never', EVERY_GROWABLE);
   }
 
   it('plays a different game under none when the profile has memory to lose', () => {
     const board = boardOf('phago');
 
-    expect(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'none'))
-      .not.toEqual(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'earned'));
+    expect(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'none', 'none'))
+      .not.toEqual(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'earned', 'none'));
   });
 
   it('under none plays the game a profile with no memory plays, on the same day', () => {

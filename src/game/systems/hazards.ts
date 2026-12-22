@@ -15,6 +15,7 @@ import { positionAt } from '../path';
 import { createRng } from '../rng';
 import { distance, hasRule } from '../state';
 import type { Dormant, Enemy, SimState } from '../types';
+import { bodyHealth } from './heat';
 
 /**
  * Wound cases bleed energy every second until a clot exists. Clamped here rather than in the
@@ -143,7 +144,7 @@ export function scheduleDormancy(state: SimState, enemy: Enemy): void {
   state.dormant.push({
     kind: enemy.kind,
     distance: enemy.distance,
-    hp: PATHOGENS[enemy.kind].hp * DORMANT_HP_FRACTION,
+    hp: bodyHealth(state, enemy.kind) * DORMANT_HP_FRACTION,
     delay: DORMANT_DELAY,
   });
 }

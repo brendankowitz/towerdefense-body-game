@@ -110,7 +110,7 @@ function sweepCase({ caseId, daysElapsed }: SweepCase): SweepResult {
     // `'earned'` is the game: the season-order immunity this harness has always handed the board,
     // now stated rather than defaulted. `'none'` is the arrivals sweep's control and would take
     // the three vaccines off every late case here. See `ArrivalPolicy` in `playBoard.ts`.
-    const outcome = playBoard(caseId, daysElapsed, board, 'never', EVERY_GROWABLE, 'earned');
+    const outcome = playBoard(caseId, daysElapsed, board, 'never', EVERY_GROWABLE, 'earned', 'none');
     boards += 1;
     if (outcome.stalled) stalls += 1;
 

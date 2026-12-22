@@ -170,6 +170,7 @@ function compareCase({ caseId, daysElapsed }: SweepCase): CaseComparison {
       day: daysElapsed + 1,
       blocksAmnesia: false,
       arrivals: arm.policy,
+      heat: 'none',
     }, board, 'never', EVERY_GROWABLE));
 
     const baseline = outcomes[BASELINE];
