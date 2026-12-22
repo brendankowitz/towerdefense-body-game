@@ -74,9 +74,10 @@ export function BoardCanvas({ caseId, onRendererReady, onSpotTap }: BoardCanvasP
       data-testid="board-canvas"
       onPointerDown={handlePointerDown}
       style={{
-        position: 'absolute',
-        inset: 0,
-        background: 'var(--tissue-field)',
+        position: 'relative',
+        minHeight: 0,
+        // What shows until the canvas arrives, so the way into a dark board is not a pale flash.
+        background: 'var(--tissue-deep)',
         touchAction: 'none',
       }}
     />

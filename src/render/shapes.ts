@@ -1,11 +1,10 @@
 import { Graphics } from 'pixi.js';
 import type { Point } from '@game/types';
-import { dashArcs, diamondPoints, pointOnCircle } from './geometry';
+import { dashArcs, pointOnCircle } from './geometry';
 
 /**
- * The whole art vocabulary. Shapes are flat and filled, and never outlined except to show
- * a range or an empty slot — so `ring` and `dashedRing` are the only strokes here that are
- * not a line, and every one of their callers is a range, a tag, a spot or a state.
+ * The few shapes drawn straight onto the board rather than stamped from the art sheet: rings and
+ * lines whose size is a rule of the game, so there is no one picture of them to print.
  */
 
 export function filledCircle(
@@ -32,39 +31,6 @@ export function dashedRing(
       .arc(x, y, radius, arc.start, arc.end)
       .stroke({ color, width, alpha });
   }
-}
-
-export function roundedSquare(
-  g: Graphics, cx: number, cy: number, half: number, radius: number, color: number, alpha = 1,
-): void {
-  g.roundRect(cx - half, cy - half, half * 2, half * 2, radius).fill({ color, alpha });
-}
-
-export function diamond(
-  g: Graphics, cx: number, cy: number, half: number, color: number, alpha = 1,
-): void {
-  polygon(g, diamondPoints(cx, cy, half), color, alpha);
-}
-
-export function polygon(
-  g: Graphics, points: readonly Point[], color: number, alpha = 1,
-): void {
-  if (!trace(g, points)) return;
-  g.closePath().fill({ color, alpha });
-}
-
-export function bar(
-  g: Graphics, x: number, y: number, width: number, height: number, radius: number,
-  color: number, alpha = 1,
-): void {
-  g.roundRect(x, y, width, height, radius).fill({ color, alpha });
-}
-
-export function thickLine(
-  g: Graphics, x1: number, y1: number, x2: number, y2: number, color: number, width: number,
-  alpha = 1,
-): void {
-  g.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, width, alpha, cap: 'round' });
 }
 
 export function polyline(

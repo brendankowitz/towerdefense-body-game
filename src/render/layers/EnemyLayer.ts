@@ -1,139 +1,151 @@
-import { Container, Graphics } from 'pixi.js';
-import { PATHOGENS, type PathogenStats } from '@game/content/pathogens';
-import type { Enemy, SimState } from '@game/types';
-import {
-  ENEMY_CORE, ENEMY_HEALTH_FILL, ENEMY_HEALTH_TRACK, defenderHex, pathogenHex,
-} from '../colors';
-import { assertNever } from '../exhaustive';
-import { enemyRadius, healthBarWidth, quantise, squareToDiamondHalf } from '../geometry';
+import { Container } from 'pixi.js';
+import { PATHOGENS } from '@game/content/pathogens';
+import { DEFENDERS } from '@game/content/defenders';
+import { positionAt } from '@game/path';
+import type { Enemy, PathogenKind, SimState } from '@game/types';
+import type { Director } from '../acting/Director';
+import { CELL_RADIUS, mouthOf } from '../acting/muzzle';
+import type { Art } from '../art/ArtSheet';
+import { UNIT } from '../art/stencils';
+import { clamp01 } from '../effects';
+import { centred } from '../figures/Face';
+import { GermFigure } from '../figures/GermFigure';
+import { HealthBar } from '../figures/HealthBar';
+import { enemyRadius } from '../geometry';
+import type { Motion } from '../motion';
 import { ViewPool } from '../pool';
-import { bar, dashedRing, diamond, filledCircle, ring, roundedSquare } from '../shapes';
 
-/** Prototype line 906: a 22-wide bar 9 above the body, and a core at 35% of the radius. */
-const HEALTH_TRACK_WIDTH = 22;
-const HEALTH_BAR_HEIGHT = 4;
-const HEALTH_BAR_GAP = 9;
-const CORE_FRACTION = 0.35;
+/** Drawn a little over the size they are hit at: a face needs the room, and the vessel has it. */
+const GERM_SIZE = 1.2;
 
-const TAG_RING_OFFSET = 6;
-const NO_TAG_RING_OFFSET = 5;
-const REGEN_HALO_OFFSET = 4;
+/** How far ahead a germ looks down the vessel. */
+const LOOK_AHEAD = 6;
 
-/** A repaint is worth doing once per drawn pixel of the health bar, and no sooner. */
-const HEALTH_STEPS = HEALTH_TRACK_WIDTH;
+/** How much of the way into the mouth a germ goes before it is swallowed outright. */
+const SWALLOW_REACH = 0.92;
+/** Share of the remaining distance covered per second, so a grab is a pull and never a jump. */
+const SWALLOW_RATE = 10;
+
+const POP_IN_SECONDS = 0.25;
+/** Bands germs are sorted into from back to front. Coarse, so the order is seldom redone. */
+const DEPTH_BAND = 8;
 
 class EnemyView {
-  readonly graphics = new Graphics();
-  /**
-   * Packed appearance. NaN means "never painted" — it compares unequal to every signature
-   * whatever the packing does next, so a recycled view always repaints for its new enemy.
-   */
-  signature = Number.NaN;
-}
+  readonly root = new Container();
+  readonly figure: GermFigure;
+  readonly shadow;
+  readonly bar: HealthBar;
+  kind: PathogenKind | null = null;
+  /** How far down a throat it is drawn, which follows how far it has really been digested. */
+  swallowed = 0;
+  age = 0;
 
-/**
- * Everything that changes the drawing rather than the position, packed into one number so
- * comparing frames costs no allocation. Position is not in here: an enemy that only moves
- * is repositioned, never repainted.
- */
-function signatureOf(enemy: Enemy, stats: PathogenStats): number {
-  const health = quantise(enemy.hp / enemy.maxHp, HEALTH_STEPS);
-  const tagged = enemy.tag > 0 ? 1 : 0;
-  const halo = hasRegenHalo(enemy, stats) ? 1 : 0;
-  return (health * 2 + tagged) * 2 + halo;
-}
-
-/** A spore at full health and untagged is about to heal past anything you do to it. */
-function hasRegenHalo(enemy: Enemy, stats: PathogenStats): boolean {
-  return stats.regen !== undefined && enemy.hp >= enemy.maxHp && enemy.tag <= 0;
-}
-
-function paintBody(g: Graphics, radius: number, stats: PathogenStats, color: number): void {
-  switch (stats.shape) {
-    case 'circle':
-      filledCircle(g, 0, 0, radius, color);
-      return;
-    case 'square':
-      roundedSquare(g, 0, 0, radius, 3, color);
-      return;
-    case 'diamond':
-      diamond(g, 0, 0, squareToDiamondHalf(radius), color);
-      return;
-    default:
-      assertNever(stats.shape);
-  }
-}
-
-function paint(g: Graphics, enemy: Enemy): void {
-  g.clear();
-  const stats = PATHOGENS[enemy.kind];
-  const radius = enemyRadius(stats.radius, enemy.generation);
-  const color = pathogenHex(enemy.kind);
-
-  if (enemy.tag > 0) {
-    dashedRing(g, 0, 0, radius + TAG_RING_OFFSET, defenderHex('anti'), 3, 3, 4);
-  }
-  if (stats.noTag === true) {
-    ring(g, 0, 0, radius + NO_TAG_RING_OFFSET, color, 2.5);
-  }
-
-  paintBody(g, radius, stats, color);
-  filledCircle(g, 0, 0, radius * CORE_FRACTION, ENEMY_CORE);
-
-  if (hasRegenHalo(enemy, stats)) {
-    ring(g, 0, 0, radius + REGEN_HALO_OFFSET, color, 2, 0.5);
-  }
-
-  if (enemy.hp < enemy.maxHp) {
-    const left = -HEALTH_TRACK_WIDTH / 2;
-    const top = -radius - HEALTH_BAR_GAP;
-    bar(g, left, top, HEALTH_TRACK_WIDTH, HEALTH_BAR_HEIGHT, 2, ENEMY_HEALTH_TRACK, 0.8);
-    bar(
-      g, left, top, healthBarWidth(HEALTH_TRACK_WIDTH, enemy.hp, enemy.maxHp),
-      HEALTH_BAR_HEIGHT, 2, ENEMY_HEALTH_FILL,
-    );
+  constructor(art: Art) {
+    this.shadow = centred(art, 'shadow');
+    this.figure = new GermFigure(art);
+    this.bar = new HealthBar(art);
+    this.root.visible = false;
+    this.root.addChild(this.shadow, this.figure, this.bar);
   }
 }
 
 /**
- * Kills are instant, so there is nowhere in here for a death animation to live: the frame
- * an enemy leaves sim state its view is detached, and the next enemy to spawn gets it back.
+ * The germs. Kills are instant, so there is nowhere in here for a death to be played: the frame a
+ * germ leaves the state its view is put away, and what is drawn in its place belongs to
+ * `SplatLayer` or to the cell that swallowed it.
  */
 export class EnemyLayer {
-  readonly container = new Container();
+  readonly container = new Container({ sortableChildren: true });
   readonly #pool: ViewPool<EnemyView>;
 
-  constructor() {
+  constructor(art: Art) {
     this.#pool = new ViewPool<EnemyView>({
       create: () => {
-        const view = new EnemyView();
-        view.graphics.visible = false;
-        this.container.addChild(view.graphics);
+        const view = new EnemyView(art);
+        this.container.addChild(view.root);
         return view;
       },
-      attach: (view) => { view.graphics.visible = true; },
-      detach: (view) => {
-        view.graphics.visible = false;
-        view.signature = Number.NaN;
+      attach: (view) => {
+        view.root.visible = true;
+        view.kind = null;
+        view.swallowed = 0;
+        view.age = 0;
       },
-      destroy: (view) => { view.graphics.destroy(); },
+      detach: (view) => { view.root.visible = false; },
+      destroy: (view) => { view.root.destroy({ children: true }); },
     });
   }
 
-  draw(state: SimState): void {
+  draw(state: SimState, director: Director, elapsedSeconds: number, motion: Motion): void {
     this.#pool.beginFrame();
-
     for (const enemy of state.enemies) {
       const view = this.#pool.acquire(enemy.id);
-      const signature = signatureOf(enemy, PATHOGENS[enemy.kind]);
-      if (signature !== view.signature) {
-        paint(view.graphics, enemy);
-        view.signature = signature;
+      if (view.kind !== enemy.kind) {
+        view.kind = enemy.kind;
+        view.figure.cast(enemy.kind);
       }
-      view.graphics.position.set(enemy.x, enemy.y);
+      view.age += elapsedSeconds;
+      this.#place(state, director, enemy, view, elapsedSeconds, motion);
+    }
+    this.#pool.endFrame();
+  }
+
+  #place(
+    state: SimState, director: Director, enemy: Enemy, view: EnemyView, seconds: number, motion: Motion,
+  ): void {
+    const stats = PATHOGENS[enemy.kind];
+    const radius = enemyRadius(stats.radius, enemy.generation) * GERM_SIZE;
+    const health = clamp01(enemy.hp / enemy.maxHp);
+    const eater = state.towers.find((tower) => tower.spotIndex === director.eaterOf(enemy.id));
+    const [aheadX, aheadY] = positionAt(state.path, enemy.distance + LOOK_AHEAD);
+
+    let x = enemy.x;
+    let y = enemy.y;
+    let look = Math.atan2(aheadY - y, aheadX - x);
+    let towardsMouth = 0;
+    if (eater === undefined) {
+      view.swallowed = 0;
+    } else {
+      const [mouthX, mouthY] = mouthOf(CELL_RADIUS, director.look(eater.spotIndex));
+      const goalX = eater.x + mouthX;
+      const goalY = eater.y + mouthY;
+      towardsMouth = Math.atan2(goalY - y, goalX - x);
+      look = towardsMouth + Math.PI;
+      // With motion reduced it is held where it was caught. The draught to the mouth still says
+      // whose it is, and the bar under it still says how much of it is left.
+      if (motion === 'full') {
+        const wanted = (1 - health) ** 1.4 * SWALLOW_REACH;
+        view.swallowed += (wanted - view.swallowed) * Math.min(1, seconds * SWALLOW_RATE);
+      }
+      x += (goalX - x) * view.swallowed;
+      y += (goalY - y) * view.swallowed;
     }
 
-    this.#pool.endFrame();
+    // Children and revenants appear in the middle of the vessel, out of nothing. Popping up is
+    // what says so; one that walks in from the edge does it off the screen.
+    const arrived = motion === 'reduced' ? 1 : 0.3 + 0.7 * clamp01(view.age / POP_IN_SECONDS);
+    const scale = (radius / UNIT) * arrived;
+    const held = eater !== undefined;
+
+    view.root.position.set(x, y);
+    view.root.zIndex = Math.round(y / DEPTH_BAND) + (held ? 1000 : 0);
+    view.figure.pose({
+      kind: enemy.kind, look, held, size: scale,
+      zapped: director.isZapped(enemy.id),
+      low: enemy.hp < enemy.maxHp * DEFENDERS.nk.execute,
+      stuck: director.isStuck(enemy.id),
+      mending: stats.regen !== undefined && enemy.tag <= 0 && !held,
+      tagged: enemy.tag > 0,
+      swallowed: view.swallowed,
+      towardsMouth,
+      clock: director.clock + enemy.id,
+    });
+
+    view.shadow.visible = !held;
+    view.shadow.position.y = radius * 0.95;
+    view.shadow.scale.set(scale);
+    view.bar.show(held && motion === 'full' ? 1 : enemy.hp / enemy.maxHp);
+    view.bar.position.y = radius * 1.25 + 3;
   }
 
   destroy(): void {

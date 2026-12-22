@@ -1,15 +1,29 @@
 import { Application, Container } from 'pixi.js';
-import { FAST_MULTIPLIER } from '@game/content/rules';
+import { BODY_TEMPERATURE, FAST_MULTIPLIER, FEVER_BURN_AT } from '@game/content/rules';
 import { MAX_FRAME_SECONDS } from '@game/loop';
 import type { CaseId, SimState } from '@game/types';
+import { BODY_INTERIOR } from '@theme/tokens';
+import type { Box } from './acting/Counters';
+import { Director } from './acting/Director';
+import { ArtSheet } from './art/ArtSheet';
+import { portraitStrip, publishPortraits } from './portraits';
+import { castLettering, warmLettering } from './figures/Lettering';
+import { printPortraits } from './figures/printPortraits';
 import { ArrivalLayer } from './layers/ArrivalLayer';
-import { BeamLayer } from './layers/BeamLayer';
 import { EnemyLayer } from './layers/EnemyLayer';
-import { PathLayer } from './layers/PathLayer';
-import { PuffLayer } from './layers/PuffLayer';
+import { ShotLayer } from './layers/ShotLayer';
+import { SplatLayer } from './layers/SplatLayer';
+import { SpotLayer } from './layers/SpotLayer';
+import { TetherLayer } from './layers/TetherLayer';
+import { TissueLayer } from './layers/TissueLayer';
 import { TowerLayer } from './layers/TowerLayer';
+import { WeatherLayer } from './layers/WeatherLayer';
+import { WordLayer } from './layers/WordLayer';
 import { motionOf, reducedMotionQuery } from './motion';
 import { IDENTITY_VIEWPORT, fitViewport, type Viewport } from './viewport';
+
+/** How far a jolt throws the board, at its hardest, in world units. */
+const JOLT_REACH = 4;
 
 /**
  * The board, drawn imperatively from sim state.
@@ -19,47 +33,72 @@ import { IDENTITY_VIEWPORT, fitViewport, type Viewport } from './viewport';
  * animation frame decides when that happens. That is what makes "the simulation pauses when
  * the page is hidden" true of the picture as well as the rules — a hidden page simply stops
  * calling `draw`, and the effects freeze with everything else.
+ *
+ * Each frame the `Director` looks at the state first and works out what everybody is in the middle
+ * of doing; the layers then draw that. No layer watches the simulation for itself.
  */
 export class BoardRenderer {
   readonly #app: Application;
   readonly #host: HTMLElement;
+  readonly #art: ArtSheet;
   readonly #world = new Container();
-  readonly #path: PathLayer;
+  readonly #director = new Director();
+  readonly #tissue: TissueLayer;
+  readonly #spots: SpotLayer;
+  readonly #tethers: TetherLayer;
   readonly #towers: TowerLayer;
   readonly #arrivals: ArrivalLayer;
-  readonly #beams = new BeamLayer();
-  readonly #puffs = new PuffLayer();
-  readonly #enemies = new EnemyLayer();
+  readonly #enemies: EnemyLayer;
+  readonly #shots: ShotLayer;
+  readonly #splats: SplatLayer;
+  readonly #words = new WordLayer();
+  readonly #weather: WeatherLayer;
   readonly #reducedMotion = reducedMotionQuery();
   #viewport: Viewport = IDENTITY_VIEWPORT;
 
   private constructor(app: Application, host: HTMLElement, caseId: CaseId) {
     this.#app = app;
     this.#host = host;
-    this.#path = new PathLayer(caseId);
-    this.#towers = new TowerLayer(caseId);
-    this.#arrivals = new ArrivalLayer(caseId);
+    const { scale } = fitViewport(host.clientWidth, host.clientHeight);
+    this.#art = new ArtSheet(app.renderer, app.renderer.resolution * Math.max(1, scale));
+    this.#tissue = new TissueLayer(this.#art, caseId);
+    this.#spots = new SpotLayer(this.#art, caseId);
+    this.#tethers = new TetherLayer(this.#art);
+    this.#towers = new TowerLayer(this.#art);
+    this.#arrivals = new ArrivalLayer(this.#art, caseId);
+    this.#enemies = new EnemyLayer(this.#art);
+    this.#shots = new ShotLayer(this.#art);
+    this.#splats = new SplatLayer(this.#art);
+    this.#weather = new WeatherLayer(this.#art);
 
-    // Draw order, from the reference: vessel, then cells and the ranges they claim — arrivals
-    // among them, since a mount is answered the same way a build spot is — then what they fire,
-    // then what is coming. Threats are never hidden behind anything — which is also why puffs
-    // go under the enemies rather than over them.
+    // Draw order: the body and any fever it is running, which colours the ground and
+    // never the characters, then the places a cell can stand and the cells and help standing on
+    // it, then what has hold of a germ, then the germs, then what is being thrown at them. A germ
+    // is never hidden behind anything that lasts — only a moment's light goes over the top of one,
+    // and the words over everything, because they are gone soonest.
     this.#world.addChild(
-      this.#path.container,
-      this.#towers.container,
+      this.#tissue.container,
+      this.#weather.container,
+      this.#spots.container,
       this.#arrivals.container,
-      this.#beams.container,
-      this.#puffs.container,
+      this.#towers.container,
+      this.#tethers.container,
       this.#enemies.container,
+      this.#shots.container,
+      this.#splats.container,
+      this.#words.container,
     );
     this.#app.stage.addChild(this.#world);
     this.resize();
+    app.renderer.runners.contextChange.add(this);
+    warmLettering(app.renderer);
+    if (portraitStrip() === null) publishPortraits(printPortraits(app.renderer, this.#art));
   }
 
   static async create(host: HTMLElement, caseId: CaseId): Promise<BoardRenderer> {
     const app = new Application();
     await app.init({
-      backgroundAlpha: 0,
+      background: BODY_INTERIOR.tissueDeep,
       antialias: true,
       autoDensity: true,
       // Pixi must not own a frame loop or listen for resizes. There is one animation frame
@@ -70,6 +109,7 @@ export class BoardRenderer {
       width: host.clientWidth,
       height: host.clientHeight,
     });
+    await castLettering();
     host.appendChild(app.canvas);
     return new BoardRenderer(app, host, caseId);
   }
@@ -82,16 +122,46 @@ export class BoardRenderer {
     return this.#viewport;
   }
 
-  /** Re-fits the board to the host element. Cheap enough to call from a ResizeObserver. */
+  /** Re-fits the board to the host element. Reprints the ground, so only for a real change of size. */
   resize(): void {
     const width = this.#host.clientWidth;
     const height = this.#host.clientHeight;
     if (width <= 0 || height <= 0) return;
 
-    this.#app.renderer.resize(width, height);
+    const { renderer } = this.#app;
+    renderer.resize(width, height);
     this.#viewport = fitViewport(width, height);
     this.#world.scale.set(this.#viewport.scale);
     this.#world.position.set(this.#viewport.offsetX, this.#viewport.offsetY);
+    this.#paintGround();
+  }
+
+  /**
+   * Pixi's own notice that the GPU context is new — which on a phone is what coming back from
+   * another app can mean. Pictures that were only ever rendered are gone with the old one.
+   */
+  contextChange(): void {
+    this.#art.reprint();
+    this.#paintGround();
+  }
+
+  #paintGround(): void {
+    const seen = this.#seen();
+    this.#tissue.fit(this.#app.renderer, seen, this.#app.renderer.resolution * this.#viewport.scale);
+    this.#weather.fit(seen);
+  }
+
+  /**
+   * The part of the world on screen, which is the board and whatever is left over round it, plus
+   * the little more that a jolt can swing into view.
+   */
+  #seen(): Box {
+    const { scale, offsetX, offsetY } = this.#viewport;
+    const { width, height } = this.#app.screen;
+    return {
+      left: -offsetX / scale - JOLT_REACH, right: (width - offsetX) / scale + JOLT_REACH,
+      top: -offsetY / scale - JOLT_REACH, bottom: (height - offsetY) / scale + JOLT_REACH,
+    };
   }
 
   /**
@@ -102,24 +172,48 @@ export class BoardRenderer {
    */
   draw(state: SimState, elapsedSeconds: number): void {
     const motion = motionOf(this.#reducedMotion);
-    const effectSeconds =
-      Math.min(elapsedSeconds, MAX_FRAME_SECONDS) * (state.fast ? FAST_MULTIPLIER : 1);
+    const seconds = Math.min(elapsedSeconds, MAX_FRAME_SECONDS) * (state.fast ? FAST_MULTIPLIER : 1);
+    const director = this.#director;
+    director.observe(state, seconds, motion);
 
-    this.#towers.draw(state, effectSeconds, motion);
-    this.#arrivals.draw(state, effectSeconds, motion);
-    this.#beams.draw(state);
-    this.#puffs.draw(state, effectSeconds, motion);
-    this.#enemies.draw(state);
+    const temperature = state.heat?.temperature ?? BODY_TEMPERATURE;
+    this.#tissue.draw(director.clock, (temperature - BODY_TEMPERATURE) / (FEVER_BURN_AT - BODY_TEMPERATURE));
+    this.#spots.draw(state, director.clock);
+    this.#arrivals.draw(state, director, seconds, motion);
+    this.#towers.draw(state, director, seconds, motion);
+    this.#tethers.draw(state, director);
+    this.#enemies.draw(state, director, seconds, motion);
+    this.#shots.draw(director, motion);
+    this.#splats.draw(state, director, seconds, motion);
+    this.#weather.draw(state);
+    this.#words.draw(state, director, seconds, motion);
+    this.#shake(motion === 'full' ? director.jolt : 0, director.clock);
     this.#app.render();
   }
 
+  #shake(jolt: number, clock: number): void {
+    const { offsetX, offsetY, scale } = this.#viewport;
+    const reach = jolt * JOLT_REACH * scale;
+    this.#world.position.set(
+      offsetX + Math.sin(clock * 91) * reach, offsetY + Math.sin(clock * 73 + 1) * reach,
+    );
+  }
+
   destroy(): void {
-    this.#path.destroy();
-    this.#towers.destroy();
+    this.#app.renderer.runners.contextChange.remove(this);
+    this.#tissue.destroy();
+    this.#spots.destroy();
     this.#arrivals.destroy();
-    this.#beams.destroy();
-    this.#puffs.destroy();
+    this.#towers.destroy();
+    this.#tethers.destroy();
     this.#enemies.destroy();
-    this.#app.destroy(true, { children: true, texture: true });
+    this.#shots.destroy();
+    this.#splats.destroy();
+    this.#weather.destroy();
+    this.#words.destroy();
+    this.#art.destroy();
+    // Not `texture: true`: the layers have let go of what was theirs, and what is left over is
+    // Pixi's own shared white pixel, which the next board is going to want.
+    this.#app.destroy(true, { children: true });
   }
 }
