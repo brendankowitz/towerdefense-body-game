@@ -14,7 +14,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 <div align="center">
 <img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows orange, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
-<img src="docs/screenshots/map.png" width="24%" alt="The body map: a figure with a face on every region, and the forearm under attack" />
+<img src="docs/screenshots/map.png" width="24%" alt="The body map: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
 </div>
 
@@ -27,10 +27,10 @@ things, and five pips of tissue between the infection and the heart.
 
 **Every kill raises the fever.** A hotter body fights faster, and past 41° it starts to burn its own
 tissue. Break the fever and it pays you energy and slows every germ for a few seconds, more the
-longer you dared to hold it, but your cells go back to their normal pace. When to let go is the
+hotter you let it get, but your cells go back to their normal pace. When to let go is the
 decision each wave asks for.
 
-**Every wave you hold offers three mutations, and you keep one** for the rest of the case: phagocytes
+**Every wave you hold but the last offers three mutations, and you keep one** for the rest of the case: phagocytes
 that hold twice as much, tagged germs that burst when they die, a broken fever that hurts everything
 on the board. The germs get tougher each wave too.
 
@@ -50,7 +50,7 @@ mouth and doze off when they are full, antibodies shut one eye to aim and zap fr
 killer cells grit their teeth and fire from their eyes. The germs react to being tagged, caught and
 eaten.
 
-Three of them can be **grown** into a named form — a phagocyte into a macrophage — and every one
+Two of them can be **grown** into a named form — a phagocyte into a macrophage — and each
 is a trade rather than an upgrade. The macrophage bites harder, reaches further and has twice the
 appetite, but rests more than twice as long and costs more than twice as much — so per energy
 the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
@@ -105,13 +105,12 @@ A dev-only panel edits them against the *running* simulation and exports a diff 
 move everything without turning the suite red.
 
 **Balance is measured, not felt.** `npm run sweep` plays every affordable board of every case
-through the real simulation, without the fever and the draft, and reports the clear rate:
+through the real simulation, without the fever and the draft, and reports the clear rate. The first
+two cases:
 
 ```
-forearm  5 cells  |  414/3125 clear (13.2%)  |  best: anti,mast,phago,phago,phago
-throat   6 cells  |  486/7776 clear (6.3%)   |  best: anti,anti,anti,phago,phago
-stomach  6 cells  |  424/7776 clear (5.5%)   |  best: anti,phago,anti,phago,anti
-hand     6 cells  |  411/7776 clear (5.3%)   |  best: anti,mast,mem,phago,phago
+forearm  3 cells  |   34/243 clear (14.0%)  |  best: anti,anti,phago,phago,phago
+throat   4 cells  |  88/1024 clear (8.6%)   |  best: anti,phago,anti,phago,phago
 ```
 
 It fails if a tuning makes a case unwinnable, if a later case becomes easier than the one the
@@ -120,13 +119,10 @@ a hard case followed by a breather is pacing, and one body moved between waves w
 be worth 0.8 points, so a staircase would have been asserting past the instrument's resolution.
 `tests/sweep/curve.ts` has the arithmetic and the measurement behind it.
 
-That player buys cells and never grows one. `npm run sweep:maturation` plays the same boards
-again under policies that do, and the answer is not the one the harness used to assume. Growing
-every cell you can afford once the board is standing takes forearm from 13.2% to **21.8%** and
-stomach from 5.5% to **14.0%** — and takes throat *down*, from 6.3% to 5.9%, winning 42 boards
-and losing 69. A matured form is a trade, the trade is case-shaped, and there is no policy here
-that is simply "playing better". The gate on that run is the band floor, not the ceiling:
-growing may make a case harder, and may not make it a case nobody can win.
+That player buys cells and never grows one. `npm run sweep:maturation` plays the same boards again
+under policies that do. A matured form is a trade, not simply "playing better", so the gate on that
+run is the band floor and not the ceiling: growing may make a case harder, and may not make it a
+case nobody can win.
 
 The heat sweep above plays the game as shipped, for a player who breaks every fever at 40.5° and one
 who never breaks any. The share of 1,000 random boards that clear each case:
@@ -197,11 +193,9 @@ first seven boards had in common.
 ## Known and open
 
 - **Poison stacks per enemy in range**, and that was never a decision — it is emergent from a
-  loop rather than chosen. Stomach sits at the bottom of the band largely because of it.
-- **Maturing is worth measuring per case, and nobody has.** `npm run sweep:maturation` says
-  growing everything wins on forearm and loses on throat and stomach, which is a trade working as
-  designed — but it does not say which of the three forms is carrying that, and the gate still
-  measures a player who never grows.
+  loop rather than chosen.
+- **Maturing is not measured on the cases where it is available.** The two forms open on days 5
+  and 7, and the main gate still measures a player who never grows.
 - **Breaking a fever is not worth it on sinus and vesper.** Both players above clear them about as
   often.
 - **Late energy has too little to buy.** Once five junctions are full, winners of the virus cases

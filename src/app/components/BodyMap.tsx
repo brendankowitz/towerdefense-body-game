@@ -69,32 +69,29 @@ function Figure() {
   );
 }
 
-/** How a region feels about its state: asleep, pleased, alarmed or under strain. */
-function Face({ x, y, r, state }: { readonly x: number; readonly y: number; readonly r: number; readonly state: NodeState }) {
-  const mouths: Record<NodeState, string> = {
-    held: 'M-5 4 Q0 10 5 4',
-    core: 'M-5 4 Q0 9 5 4',
-    hot: 'M-5 8 Q0 2 5 8',
-    besieged: 'M-5 6 L-2.5 4 L0 6 L2.5 4 L5 6',
-    cold: 'M-2.5 6 L2.5 6',
-    link: '',
-  };
-  const line = {
-    stroke: BODY_INTERIOR.ink, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none',
-  } as const;
+/**
+ * What a region's state is, said in a shape as well as a colour: a shield on ground that is held, a
+ * warning on ground that is not, a heart on the core. Ground nobody has reached has nothing to say.
+ *
+ * Not faces. Faces belong to the cells and germs in a fight; a whole body of them is unsettling.
+ */
+const MARKS: Readonly<Partial<Record<NodeState, string>>> = {
+  held: 'M0 -9 L8 -6 V0 Q8 6 0 10 Q-8 6 -8 0 V-6 Z',
+  besieged: 'M0 -9 L8 -6 V0 Q8 6 0 10 Q-8 6 -8 0 V-6 Z',
+  hot: 'M-2.2 -10 H2.2 L1.4 3 H-1.4 Z M-2.2 7.5 A2.2 2.2 0 1 0 2.2 7.5 A2.2 2.2 0 1 0 -2.2 7.5 Z',
+  core: 'M0 9 C-14 0 -9 -10 -4 -8.5 Q-1 -8 0 -4.5 Q1 -8 4 -8.5 C9 -10 14 0 0 9 Z',
+};
+
+function Mark({ x, y, r, state }: { readonly x: number; readonly y: number; readonly r: number; readonly state: NodeState }) {
+  const d = MARKS[state];
+  if (d === undefined) return null;
   return (
-    <g transform={`translate(${String(x)} ${String(y)}) scale(${String(r / 20)})`} pointerEvents="none">
-      {state === 'cold'
-        ? <path d="M-9 -2 Q-6 1 -3 -2 M3 -2 Q6 1 9 -2" {...line} />
-        : [-6, 6].map((eye) => (
-          <g key={eye}>
-            <ellipse cx={eye} cy={-3} rx={4.2} ry={4.8} fill="#FFFFFF" />
-            <ellipse cx={eye} cy={-2.4} rx={2} ry={2.4} fill={BODY_INTERIOR.ink} />
-          </g>
-        ))}
-      {state === 'hot' && <path d="M-11 -11 L-3 -8 M11 -11 L3 -8" {...line} />}
-      <path d={mouths[state]} {...line} />
-    </g>
+    <path
+      d={d}
+      transform={`translate(${String(x)} ${String(y)}) scale(${String(r / 20)})`}
+      fill={BODY_INTERIOR.bone}
+      pointerEvents="none"
+    />
   );
 }
 
@@ -237,7 +234,7 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
               style={{ cursor: interactive ? 'pointer' : 'default' }}
               onClick={interactive ? () => { onSelectCase(node.id); } : undefined}
             />
-            {!joint && <Face x={node.x} y={node.y} r={node.r} state={state} />}
+            {!joint && <Mark x={node.x} y={node.y} r={node.r} state={state} />}
             {state === 'besieged' && (
               <text
                 className="mono map-siege"
