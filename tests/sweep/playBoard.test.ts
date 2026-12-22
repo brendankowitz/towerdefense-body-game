@@ -7,7 +7,7 @@ import { createSimState } from '../../src/game/state';
 import type { DefenderKind, SimState, StrainId } from '../../src/game/types';
 import {
   EVERY_GROWABLE, growCheapestFirst, immunityAfter, playBoard, playBoardIn, runBuildPhase,
-  type ArrivalPolicy, type BoardOutcome, type GrowableSet, type MaturationPolicy,
+  type ArrivalPolicy, type BoardOutcome, type GrowableSet, type HeatPolicy, type MaturationPolicy,
 } from './playBoard';
 
 /**
@@ -215,6 +215,37 @@ describe('playBoard', () => {
     expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['phago'], 'earned', 'none').grown)
       .toBeGreaterThan(0);
     expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['anti'], 'earned', 'none').grown).toBe(0);
+  });
+});
+
+describe('the heat axis', () => {
+  const board: readonly DefenderKind[] = ['anti', 'anti', 'phago', 'phago', 'phago'];
+  const play = (heat: HeatPolicy): BoardOutcome =>
+    playBoard(CASE_ID, 0, board, 'never', EVERY_GROWABLE, 'earned', heat);
+
+  it('under none has neither a fever nor a draft', () => {
+    expect(play('none')).toMatchObject({ breaks: 0, feverEnergy: 0, burns: 0, mutations: [] });
+  });
+
+  it('separates a player who breaks fevers from one who is burnt by them, on the same draft', () => {
+    const competent = play({ player: 'competent', seed: 1 });
+    const newcomer = play({ player: 'newcomer', seed: 1 });
+
+    expect(competent.breaks).toBeGreaterThan(0);
+    expect(competent.feverEnergy).toBeGreaterThan(0);
+    expect(competent.burns).toBe(0);
+    expect(newcomer.breaks).toBe(0);
+    expect(newcomer.burns).toBeGreaterThan(0);
+
+    const shared = Math.min(competent.mutations.length, newcomer.mutations.length);
+    expect(shared).toBeGreaterThan(0);
+    expect(newcomer.mutations.slice(0, shared)).toEqual(competent.mutations.slice(0, shared));
+  });
+
+  it('replays from its seed, and drafts differently from another', () => {
+    const drafts = [1, 2, 3, 4].map((seed) => play({ player: 'competent', seed }).mutations.join());
+    expect(play({ player: 'competent', seed: 1 })).toEqual(play({ player: 'competent', seed: 1 }));
+    expect(new Set(drafts).size).toBeGreaterThan(1);
   });
 });
 

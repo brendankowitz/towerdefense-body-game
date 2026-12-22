@@ -17,6 +17,7 @@ import {
  * `balance.sweep.ts` plays every board, without either rule, and takes a quarter of an hour. This
  * plays `SWEEP_BOARDS` boards a case (200 unless told otherwise, about a minute) so a dial can be
  * moved and read again while the reason for moving it is still in mind.
+ * `SWEEP_CASES=forearm,throat` narrows it, which is also how to spread it over several processes.
  *
  * It is a sample and carries sampling error: at 200 boards and a tenth of them clearing, one
  * standard error is two points; at 1,000 it is one. Both players meet the same boards and the same

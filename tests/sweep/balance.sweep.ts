@@ -32,6 +32,9 @@ import { EVERY_GROWABLE, everyBoard, playBoard, unlockedKinds } from './playBoar
  * That one plays the same board space under three maturation policies and takes three times as
  * long, which is why it is not this gate.
  *
+ * 2026-12-22: this plays without the fever and the draft, which every case now has, so it says how the
+ * boards compare and no longer how hard the shipped game is. `heat.sweep.ts` says that.
+ *
  * When a tuning changes, re-run this and put the numbers in the commit message. That is the whole
  * reason it is committed rather than living in a scratch directory: the next balance pass starts
  * from evidence instead of re-deriving it.
