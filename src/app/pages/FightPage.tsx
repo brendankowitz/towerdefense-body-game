@@ -1,6 +1,6 @@
 import { IonContent, IonPage } from '@ionic/react';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
-import { Redirect, useHistory, useParams } from 'react-router-dom';
+import { Redirect, useHistory, useLocation, useParams } from 'react-router-dom';
 import {
   advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
   triggerFever,
@@ -14,6 +14,8 @@ import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import type { CaseId, SimState } from '@game/types';
 import type { BoardRenderer } from '@render/BoardRenderer';
+import { MuteButton } from '@app/audio/MuteButton';
+import { useFightAudio } from '@app/audio/useFightAudio';
 import { BoardCanvas } from '@app/components/BoardCanvas';
 import { DefenderDock } from '@app/components/DefenderDock';
 import { PlacedCells } from '@app/components/PlacedCells';
@@ -82,9 +84,13 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
     rendererRef.current = renderer;
   }, []);
 
+  const { pathname } = useLocation();
+  const { hear, muted, toggleMuted } = useFightAudio(pathname === `/play/${caseId}`);
+
   const onFrame = useCallback((state: SimState, elapsedSeconds: number) => {
     rendererRef.current?.draw(state, elapsedSeconds);
-  }, []);
+    hear(state, elapsedSeconds);
+  }, [hear]);
 
   useGameLoop(loop, onFrame);
 
@@ -207,6 +213,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               </span>
             </div>
             <EnergyPill energy={hud.energy} />
+            <MuteButton muted={muted} onToggle={toggleMuted} />
             {hud.result === null && (
               // Hidden rather than disabled once a result is on screen — the sheet is the only
               // way off the page from there, never a second, cheaper door beside it.
