@@ -5,9 +5,11 @@ import { DEFENDERS, DEFENDER_BLURBS } from '@game/content/defenders';
 import { maturedChanges, maturedFormOf } from '@game/content/maturation';
 import type { GameLoop } from '@game/loop';
 import type { Tower } from '@game/types';
-import { palette } from '@theme/tokens';
 import { useHud } from '@app/state/useHud';
+import { CellPortrait, cellColor } from './CellPortrait';
 import './PlacedCells.css';
+
+const CHIP_PORTRAIT_SIZE = 24;
 
 /**
  * What a cell is called on this row. The brief already names every defender, so the base name
@@ -80,7 +82,7 @@ export function PlacedCells({ loop, chosenSpot, onChoose }: PlacedCellsProps) {
         <span className="mono cells-label">CELLS IN PLACE</span>
         {towers.length === 0 && <span className="mono cells-empty">NONE YET</span>}
         {towers.map((tower) => {
-          const color = palette[DEFENDERS[tower.kind].token].css;
+          const color = cellColor(tower.kind);
           const on = tower.spotIndex === chosenSpot;
           return (
             <button
@@ -95,11 +97,9 @@ export function PlacedCells({ loop, chosenSpot, onChoose }: PlacedCellsProps) {
               }}
               onClick={() => { onChoose(on ? null : tower.spotIndex); }}
             >
-              <span
-                className="cell-dot"
-                data-matured={String(tower.matured)}
-                style={{ color }}
-              />
+              <span className="cell-face" data-matured={String(tower.matured)}>
+                <CellPortrait kind={tower.kind} size={CHIP_PORTRAIT_SIZE} />
+              </span>
               <span className="cell-name">{cellName(tower)}</span>
             </button>
           );
@@ -108,7 +108,7 @@ export function PlacedCells({ loop, chosenSpot, onChoose }: PlacedCellsProps) {
 
       {chosen !== null && (
         <div className="cells-open" data-testid="cell-open">
-          <span className="cells-open-dot" style={{ color: palette[DEFENDERS[chosen.kind].token].css }} />
+          <CellPortrait kind={chosen.kind} size={CHIP_PORTRAIT_SIZE} />
           <span className="cells-open-name">{cellName(chosen)}</span>
           <span className="mono cells-open-hint">WHAT TO DO WITH IT</span>
         </div>

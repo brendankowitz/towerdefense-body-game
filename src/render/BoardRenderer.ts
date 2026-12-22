@@ -6,6 +6,9 @@ import { BODY_INTERIOR } from '@theme/tokens';
 import type { Box } from './acting/Counters';
 import { Director } from './acting/Director';
 import { ArtSheet } from './art/ArtSheet';
+import { portraitStrip, publishPortraits } from './portraits';
+import { castLettering, warmLettering } from './figures/Lettering';
+import { printPortraits } from './figures/printPortraits';
 import { ArrivalLayer } from './layers/ArrivalLayer';
 import { EnemyLayer } from './layers/EnemyLayer';
 import { ShotLayer } from './layers/ShotLayer';
@@ -88,13 +91,11 @@ export class BoardRenderer {
     this.#app.stage.addChild(this.#world);
     this.resize();
     app.renderer.runners.contextChange.add(this);
+    warmLettering(app.renderer);
+    if (portraitStrip() === null) publishPortraits(printPortraits(app.renderer, this.#art));
   }
 
   static async create(host: HTMLElement, caseId: CaseId): Promise<BoardRenderer> {
-    // The canvas takes a moment to arrive, and until it does the host is what shows. Paper there
-    // would be a white flash on the way into a dark board.
-    host.style.background = BODY_INTERIOR.tissueDeep;
-
     const app = new Application();
     await app.init({
       background: BODY_INTERIOR.tissueDeep,
@@ -108,6 +109,7 @@ export class BoardRenderer {
       width: host.clientWidth,
       height: host.clientHeight,
     });
+    await castLettering();
     host.appendChild(app.canvas);
     return new BoardRenderer(app, host, caseId);
   }
