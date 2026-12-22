@@ -1,6 +1,5 @@
-import { PATHOGENS } from '@game/content/pathogens';
-import { palette } from '@theme/tokens';
 import type { StrainRow } from '@game/progression';
+import { GERM_RAMPS } from '@render/art/palette';
 
 interface MapProgressProps {
   readonly regionsHeld: number;
@@ -36,7 +35,7 @@ export function MapProgress({ regionsHeld, regionsTotal, strains, onClick }: Map
                 the support-coloured ring, never by recolouring the dot. Same split as Immunity.tsx. */}
             <span
               className="map-progress-dot"
-              style={{ background: palette[PATHOGENS[strain.key].token].css }}
+              style={{ background: GERM_RAMPS[strain.key].base }}
             />
             <span className="mono map-progress-value">{strain.progress}</span>
           </span>
