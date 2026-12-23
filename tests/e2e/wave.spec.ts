@@ -117,15 +117,23 @@ test('clearing a case banks the reward and the clear survives a reload', async (
 const LAST_BOARD: readonly DefenderKind[] = ['mast', 'mast', 'phago', 'phago', 'phago'];
 
 test.describe('the end of a later body', () => {
-  // One pixel a point instead of three: the drawing is most of what this waits for.
-  test.use({ deviceScaleFactor: 1 });
-
   test('a vaccinated body makes a last stand at the heart and wins the run', async ({ page }) => {
-    // Every frame is told that fifteen times as long has passed. The game takes the same fixed steps
-    // either way, only more of them a frame, so a whole case takes about as long as one wave.
+    test.setTimeout(120_000);
+    // Nothing here looks at the board, so nothing is drawn and frames do not wait for the screen, which
+    // on CI refreshes slowly. Each is a quarter of a second, the most the game takes at once. It plays
+    // the same fixed steps either way.
     await page.addInitScript(() => {
-      const ask = window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame = (callback) => ask((now) => { callback(now * 15); });
+      const skip = (): void => undefined;
+      for (const context of [WebGLRenderingContext, WebGL2RenderingContext]) {
+        context.prototype.drawElements = skip;
+        context.prototype.drawArrays = skip;
+      }
+      WebGL2RenderingContext.prototype.drawElementsInstanced = skip;
+      WebGL2RenderingContext.prototype.drawArraysInstanced = skip;
+
+      let clock = 0;
+      window.requestAnimationFrame = (callback) => window.setTimeout(() => { clock += 250; callback(clock); }, 0);
+      window.cancelAnimationFrame = (handle) => { window.clearTimeout(handle); };
     });
     const body = bodyAtFinalStand();
     await seedProfile(page, {
