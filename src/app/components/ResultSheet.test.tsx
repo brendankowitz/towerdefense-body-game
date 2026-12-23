@@ -16,6 +16,8 @@ const base = {
   caseTitle: 'Deep cut',
   lastStand: false,
   offer: [],
+  keepable: [],
+  kept: [],
   onTake: () => undefined,
   onPrimary: () => undefined,
   onLeave: () => undefined,

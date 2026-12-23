@@ -1,6 +1,7 @@
 import { CASE_CLEAR_BANK, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
 import { palette } from '@theme/tokens';
 import type { MutationId, ResultKind } from '@game/types';
+import { KeepPicks, type KeepChoice } from './KeepPicks';
 import { MutationPicks } from './MutationPicks';
 import { RiseSheet } from './RiseSheet';
 
@@ -18,7 +19,11 @@ interface ResultSheetProps {
   /** Mutations to choose from. While there are any, choosing one is how the player goes on. */
   readonly offer: readonly MutationId[];
   readonly onTake: (id: MutationId) => void;
-  readonly onPrimary: () => void;
+  /** What was drafted in a case just won that this body could carry on. */
+  readonly keepable: readonly MutationId[];
+  readonly kept: readonly MutationId[];
+  /** The way on. Carries what the player chose to keep, when there was anything to choose. */
+  readonly onPrimary: (keep: KeepChoice | null) => void;
   readonly onLeave: () => void;
 }
 
@@ -139,13 +144,17 @@ export function ResultSheet(props: ResultSheetProps) {
       </div>
 
       <div className="result-actions">
-        {props.offer.length > 0 ? <MutationPicks offer={props.offer} onTake={props.onTake} /> : (
+        {props.offer.length > 0 && <MutationPicks offer={props.offer} onTake={props.onTake} />}
+        {props.keepable.length > 0 && (
+          <KeepPicks keepable={props.keepable} kept={props.kept} onDone={props.onPrimary} />
+        )}
+        {props.offer.length === 0 && props.keepable.length === 0 && (
           <button
             type="button"
             className="fight-primary"
             data-testid="result-cta"
             style={{ background: copy.accent }}
-            onClick={props.onPrimary}
+            onClick={() => { props.onPrimary(null); }}
           >
             {copy.cta}
           </button>

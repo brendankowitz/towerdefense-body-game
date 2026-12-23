@@ -12,6 +12,8 @@ const FightPage = lazy(() => import('./pages/FightPage').then((m) => ({ default:
 const ImmunityPage = lazy(() => import('./pages/ImmunityPage').then((m) => ({ default: m.ImmunityPage })));
 const SeasonPage = lazy(() => import('./pages/SeasonPage').then((m) => ({ default: m.SeasonPage })));
 
+const PatientPage = lazy(() => import('./pages/PatientPage').then((m) => ({ default: m.PatientPage })));
+
 setupIonicReact({ mode: 'ios' });
 
 /**
@@ -55,6 +57,7 @@ export function App() {
               path="/play/:caseId"
               render={() => <RequireLiveRun><FightPage /></RequireLiveRun>}
             />
+            <Route exact path="/new-body" component={PatientPage} />
             <Route exact path="/immunity" component={ImmunityPage} />
             <Route exact path="/season" component={SeasonPage} />
             <Route><Redirect to="/" /></Route>

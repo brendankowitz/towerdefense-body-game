@@ -5,11 +5,12 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useHistory, useLocation } from 'react-router-dom';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
+import { MUTATIONS } from '@game/content/mutations';
 import { endDay as gameEndDay } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { TISSUE_PIPS } from '@game/content/rules';
-import type { SimState } from '@game/types';
-import { STORAGE_KEY } from '@progress/ProgressRepository';
+import type { MutationId, SimState } from '@game/types';
+import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import { FightPage } from './FightPage';
 
@@ -37,13 +38,16 @@ vi.mock('@render/BoardRenderer', () => ({
  * state is captured as it is built, and the one test that needs a "case cleared" result sets
  * it by construction rather than by out-damaging the content.
  */
-const captured = vi.hoisted(() => ({ state: undefined as SimState | undefined }));
+const captured = vi.hoisted((): { state: SimState | undefined; heat: unknown } => (
+  { state: undefined, heat: undefined }
+));
 
 vi.mock('@game/state', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@game/state')>();
   return {
     ...actual,
     createSimState: (input: Parameters<typeof actual.createSimState>[0]): SimState => {
+      captured.heat = input.heat;
       captured.state = actual.createSimState(input);
       return captured.state;
     },
@@ -621,5 +625,66 @@ describe('FightPage', () => {
     const cleared = clearCase(PROFILE, CASE.id, 42);
     const expected: Profile = { ...cleared, front: gameEndDay(cleared.front, cleared.immunity) };
     expect(persistedProfile()).toEqual(expected);
+  });
+
+  /** Wins the case with these drafted in it, and leaves the sheet up. */
+  async function winWith(drafted: readonly MutationId[], profile: Profile = PROFILE): Promise<void> {
+    localStorage.setItem(STORAGE_KEY, encode(profile));
+    await renderFight();
+    const heat = captured.state?.heat;
+    if (captured.state === undefined || heat === null || heat === undefined) throw new Error('the case has no fever');
+    heat.mutations = [...profile.kept, ...drafted];
+    captured.state.result = 'case';
+    tickFrame(0);
+    tickFrame(0.2);
+  }
+
+  async function goOn(): Promise<Profile> {
+    act(() => { screen.getByTestId('result-cta').click(); });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    return persistedProfile();
+  }
+
+  it('hands the case its patient and what the body kept', async () => {
+    const profile: Profile = { ...PROFILE, patient: 'toddler', kept: ['longArms'] };
+    localStorage.setItem(STORAGE_KEY, encode(profile));
+    await renderFight();
+    expect(captured.heat).toMatchObject({ patient: 'toddler', kept: ['longArms'] });
+    expect(screen.getByTestId('fight-kept')).toHaveTextContent(MUTATIONS.longArms.name);
+  });
+
+  it('keeps the chosen mutation along with everything else a win records', async () => {
+    await winWith(['longArms', 'hotBlooded']);
+    act(() => { screen.getByTestId('keep-hotBlooded').click(); });
+    const profile = await goOn();
+    expect(profile.kept).toEqual(['hotBlooded']);
+    expect(profile.front.held).toContain(CASE.node);
+    expect(profile.front.day).toBe(PROFILE.front.day + 1);
+  });
+
+  it('lets a win keep nothing', async () => {
+    await winWith(['longArms']);
+    const profile = await goOn();
+    expect(profile.kept).toEqual([]);
+    expect(profile.front.held).toContain(CASE.node);
+  });
+
+  it('waits to be told which to give up when every slot is full', async () => {
+    const kept: readonly MutationId[] = ['bottomless', 'longArms', 'kissOfDeath'];
+    await winWith(['hotBlooded'], { ...PROFILE, kept });
+    act(() => { screen.getByTestId('keep-hotBlooded').click(); });
+    expect(screen.getByTestId('result-cta')).toBeDisabled();
+
+    act(() => { screen.getByTestId('replace-longArms').click(); });
+    expect((await goOn()).kept).toEqual(['bottomless', 'hotBlooded', 'kissOfDeath']);
+  });
+
+  it('offers nothing to keep when the case is lost', async () => {
+    await winWith(['longArms']);
+    if (captured.state === undefined) throw new Error('createSimState was never called');
+    captured.state.result = 'lost';
+    tickFrame(0.4);
+    tickFrame(0.6);
+    expect(screen.queryByTestId('keep-picks')).not.toBeInTheDocument();
   });
 });
