@@ -156,15 +156,20 @@ who never breaks any. The share of 1,000 random boards that clear each case:
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
-| forearm | 20.0% | 6.6% | sinus | 11.3% | 11.6% |
-| throat | 15.8% | 1.3% | bronchitis | 9.7% | 1.6% |
-| stomach | 9.4% | 0.0% | relapse | 11.6% | 1.4% |
-| hand | 7.9% | 0.6% | vesper | 7.7% | 8.9% |
-| blister | 5.6% | 0.5% | heart | 11.9% | 10.1% |
-| measles | 5.9% | 0.5% | | | |
+| forearm | 18.1% | 12.4% | sinus | 33.9% | 11.9% |
+| throat | 10.2% | 3.3% | bronchitis | 10.7% | 4.8% |
+| stomach | 6.5% | 1.8% | relapse | 15.8% | 8.5% |
+| hand | 11.6% | 6.1% | vesper | 14.0% | 19.8% |
+| blister | 4.7% | 3.4% | heart | 19.6% | 24.5% |
+| measles | 5.8% | 2.3% | | | |
 
 The target is 5–15%. The forearm is easier on purpose: a new body starts there, and it is where a
-player learns the fever.
+player learns the fever. Sinus is easier than it should be for a player who breaks fevers, because
+breaking one also calms its allergy.
+
+Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
+fevers wins every run, in 17 to 20 fights; one who places cells at random and never breaks a fever
+wins about a quarter of them.
 
 ## Layout
 
@@ -216,10 +221,11 @@ first seven boards had in common.
   loop rather than chosen.
 - **Maturing has not been measured with the fever on.** `npm run sweep:maturation` plays without it,
   and the main gate still measures a player who never grows.
-- **Breaking a fever is not worth it on sinus and vesper.** Both players above clear them about as
-  often.
+- **Breaking a fever is not worth it on vesper and heart.** The player above who never breaks one
+  clears both more often.
+- **Sinus is too easy for a player who breaks fevers**, at about twice the top of the target.
 - **Late energy has too little to buy.** Once five junctions are full, winners of the virus cases
-  finish with 1,300 to 1,500 unspent.
+  finish with 1,200 to 1,400 unspent.
 - **iOS is configured but unverified** — see below.
 
 ## Prerequisites
