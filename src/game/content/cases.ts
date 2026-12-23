@@ -423,13 +423,18 @@ export const CASES: readonly CaseDefinition[] = [
     // as an explanation, because the difference between those two is most of this file's
     // discipline. The case is inside the band and this is the direction that costs it nothing, so
     // nothing was moved.
-    startingEnergy: 400,
+    //
+    // **2026-12-23, when phagocytes began to prefer a tagged body: 400 → 420.** The case had slipped to
+    // 384 of 7776, five boards under the floor, and this makes it 390, one over. A staph fewer in waves
+    // 4 and 5 made it worse, 360, and 440 no better, 388. With the fever, which is how it is played, it
+    // is nowhere near too hard, so nothing more was given away.
+    startingEnergy: 420,
     waves: [
       [{ kind: 'staph', count: 10 }, { kind: 'spore', count: 3 }],
       [{ kind: 'staph', count: 13 }, { kind: 'spore', count: 4 }, { kind: 'film', count: 3 }],
       [{ kind: 'staph', count: 14 }, { kind: 'spore', count: 5 }, { kind: 'film', count: 4 }],
-      [{ kind: 'staph', count: 17 }, { kind: 'spore', count: 6 }, { kind: 'film', count: 5 }, { kind: 'mrsa', count: 2 }],
-      [{ kind: 'staph', count: 18 }, { kind: 'spore', count: 8 }, { kind: 'film', count: 6 }, { kind: 'mrsa', count: 3 }],
+      [{ kind: 'staph', count: 18 }, { kind: 'spore', count: 6 }, { kind: 'film', count: 5 }, { kind: 'mrsa', count: 2 }],
+      [{ kind: 'staph', count: 19 }, { kind: 'spore', count: 8 }, { kind: 'film', count: 6 }, { kind: 'mrsa', count: 3 }],
     ],
     // A splinter track: in at the fingers, folded back on itself twice, out through the wrist. It
     // is the season's one case that comes in from the right and leaves through the floor, and it
@@ -608,8 +613,7 @@ export const CASES: readonly CaseDefinition[] = [
     // **2026-12-23, when tags stopped taking on pollen and phagocytes began to prefer a tagged body:**
     // biofilm joined the waves. With staph alone one antibody won every fight without losing a pip,
     // because its burn finishes a staph by itself. A biofilm outlives the burn, so it has to be tagged
-    // and then eaten. The figures further up are
-    // from before it.
+    // and then eaten. The figures further up are from before it.
     //
     // **The same day, 380 → 230.** At 380 the sweep cleared 17.6% of boards, over the band. More germs
     // or more pollen cost the good boards as much as the random ones; a smaller purse costs mostly the
