@@ -28,6 +28,8 @@ export interface SimInput {
     readonly patient?: PatientId;
     /** Mutations carried in from earlier cases: in effect from the first wave and never offered again. */
     readonly kept?: readonly MutationId[];
+    /** Extra health every germ has, as a share: `germToughness` for the body being played. */
+    readonly toughness?: number;
   };
 }
 
@@ -96,6 +98,7 @@ export function createSimState(input: SimInput): SimState {
     heat: input.heat === undefined ? null : {
       temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, patient, kept, mutations: kept, offer: [],
       breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0,
+      ...(input.heat.toughness ? { toughness: input.heat.toughness } : {}),
     },
 
     queue: [],

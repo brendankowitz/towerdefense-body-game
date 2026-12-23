@@ -1,10 +1,12 @@
 import { CASES, CASE_BY_ID } from './content/cases';
 import { MUTATIONS } from './content/mutations';
 import { PATIENTS } from './content/patients';
-import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, SHORE_UP_COST } from './content/rules';
+import {
+  CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, LAST_STAND_FROM, LAST_STAND_HEALTH, SHORE_UP_COST,
+} from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
 import {
-  caseAt, createFront, endDay, holdCore, holdRegion, hotCases, isLastStand, isRunLost, isRunWon, loseCore, shoreUp,
+  caseAt, createFront, endDay, holdCore, holdRegion, hotCases, isFinalStand, isLastStand, isRunLost, isRunWon, loseCore, shoreUp,
   nodeOf,
   wallStatus, type Front, type FrontRules,
 } from './front';
@@ -32,6 +34,11 @@ export interface Profile {
    * the body: every later one starts with them, however this one ends.
    */
   readonly vaccines: readonly StrainId[];
+  /**
+   * The vaccines this body started with. They work in every fight, but the sickness has met them
+   * before, so they no longer keep it from getting in. Bring enough of them and it makes a last stand.
+   */
+  readonly carried: readonly StrainId[];
 }
 
 /** How many mutations a body can carry from case to case. */
@@ -54,10 +61,11 @@ export function createProfile(patient: PatientId, seed: number, vaccines: readon
     immunity: { ...immunity, ...vaccinated },
     bank: bank ?? FRESH_PROFILE.bank,
     kills: 0,
-    front: createFront(seed),
+    front: createFront(seed, vaccines.length >= LAST_STAND_FROM),
     patient,
     kept: [],
     vaccines: [...vaccines],
+    carried: [...vaccines],
   };
 }
 
@@ -179,7 +187,8 @@ export function nextCaseId(profile: Profile): CaseId | null {
  */
 export function shoreUpRegion(profile: Profile, node: BodyNodeId): Profile {
   if (!profile.front.held.includes(node)) return profile;
-  if (profile.bank < SHORE_UP_COST) return profile;
+  // Nothing presses on a wall once the sickness has gathered at the heart, so there is nothing to sell.
+  if (profile.bank < SHORE_UP_COST || isFinalStand(profile.front)) return profile;
   return {
     ...profile,
     bank: profile.bank - SHORE_UP_COST,
@@ -210,7 +219,12 @@ export function blocksAmnesia(profile: Profile): boolean {
  */
 export function frontRules(profile: Profile): FrontRules {
   const gate = gateOf('Chickenpox');
-  return { wallsCannotFall: gate !== undefined && profile.cleared.length >= gate };
+  return { wallsCannotFall: gate !== undefined && profile.cleared.length >= gate, carried: profile.carried };
+}
+
+/** The share of extra health germs have in the fight this body has next: none but at the final stand. */
+export function germToughness(profile: Profile): number {
+  return isFinalStand(profile.front) ? profile.carried.length * LAST_STAND_HEALTH : 0;
 }
 
 /** Most days one sleep can take, so that no body, however quiet, can keep the player asleep for ever. */

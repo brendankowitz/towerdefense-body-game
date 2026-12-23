@@ -4,11 +4,11 @@ import { PATIENT_ORDER } from '../../src/game/content/patients';
 import { endDay, hotCases, isLastStand, isRunLost, isRunWon, nodeOf } from '../../src/game/front';
 import { stepsToCore } from '../../src/game/graph';
 import {
-  blocksAmnesia, clearCase, createProfile, frontRules, keepMutation, keepOffer, KEPT_SLOTS, recordCoreLoss,
+  blocksAmnesia, clearCase, createProfile, frontRules, germToughness, keepMutation, keepOffer, KEPT_SLOTS, recordCoreLoss,
   type Profile,
 } from '../../src/game/progression';
 import { createRng, mixSeed } from '../../src/game/rng';
-import type { CaseId, DefenderKind, MutationId, PatientId } from '../../src/game/types';
+import type { CaseId, DefenderKind, MutationId, PatientId, StrainId } from '../../src/game/types';
 import { boardAt, EVERY_GROWABLE, NO_MEMORY, playBoardIn, unlockedKinds, type BoardContext } from './playBoard';
 import { MAX_RUN_DAYS } from './playRun';
 
@@ -22,7 +22,8 @@ import { MAX_RUN_DAYS } from './playRun';
  * ordinary body's? The player brings a board they have found to be a good one for the case, breaks
  * fevers, and takes and keeps cards at random, so nothing here depends on an opinion about cards.
  *
- * `RUN_PLAYER=weak`, `RUN_SEEDS` and `RUN_PATIENTS=toddler,marathoner` narrow it.
+ * `RUN_PLAYER=weak`, `RUN_SEEDS` and `RUN_PATIENTS=toddler,marathoner` narrow it, and
+ * `RUN_VACCINES=3` plays a later body, which starts with that many vaccines.
  */
 const SEEDS = Number(process.env.RUN_SEEDS ?? '60');
 /**
@@ -31,6 +32,8 @@ const SEEDS = Number(process.env.RUN_SEEDS ?? '60');
  */
 const PLAYER = process.env.RUN_PLAYER === 'weak' ? 'weak' : 'able';
 const PATIENTS = (process.env.RUN_PATIENTS?.split(',') ?? PATIENT_ORDER) as readonly PatientId[];
+
+const VACCINATED = (['staph', 'virus', 'film'] as const satisfies readonly StrainId[]).slice(0, Number(process.env.RUN_VACCINES ?? '0'));
 
 /** Boards tried before a case, tries at each, and how many of the best a player chooses between. */
 const TRIED = 40;
@@ -76,7 +79,7 @@ interface Run {
 }
 
 function playBody(patient: PatientId, seed: number): Run {
-  let profile: Profile = createProfile(patient, seed);
+  let profile: Profile = createProfile(patient, seed, VACCINATED);
   const hand = createRng(mixSeed(seed, 0x4a4d));
   const pick = <T>(from: readonly T[]): T | undefined => from[Math.floor(hand.next() * from.length)];
   let fights = 0;
@@ -99,7 +102,7 @@ function playBody(patient: PatientId, seed: number): Run {
       const context: BoardContext = {
         caseId, day: profile.front.day, immunity: profile.immunity, blocksAmnesia: blocksAmnesia(profile),
         arrivals: 'earned',
-        heat: { player: PLAYER === 'weak' ? 'newcomer' : 'competent', seed: mixSeed(seed, profile.front.day), patient, kept: profile.kept },
+        heat: { player: PLAYER === 'weak' ? 'newcomer' : 'competent', seed: mixSeed(seed, profile.front.day), patient, kept: profile.kept, toughness: germToughness(profile) },
       };
       fights += 1;
       const kinds = unlockedKinds(profile.front.day - 1);

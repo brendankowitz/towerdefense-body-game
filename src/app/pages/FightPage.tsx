@@ -9,7 +9,7 @@ import { MUTATIONS } from '@game/content/mutations';
 import { INFLAMMATION_PER_PIP } from '@game/content/rules';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
-import { blocksAmnesia, keepOffer, lessonOf, type Profile } from '@game/progression';
+import { blocksAmnesia, germToughness, keepOffer, lessonOf, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import { sumOf } from '@game/systems/effects';
@@ -47,6 +47,7 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
       seed: mixSeed(profile.front.rngState, profile.front.day),
       patient: profile.patient,
       kept: profile.kept,
+      toughness: germToughness(profile),
     },
   }));
 }

@@ -48,6 +48,7 @@ export function hashState(state: SimState): string {
     mix(state.heat.reservesSpent);
     mix(state.heat.tissueRegrown);
     mix(state.heat.secondWinds);
+    if (state.heat.toughness !== undefined) mix(state.heat.toughness);
   }
   mix(state.waveKills);
   mix(state.waveLeaks);

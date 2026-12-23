@@ -72,6 +72,11 @@ place on the big armoured bodies. That is roughly what macrophages actually do.
 Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine. That is
 for good: every body after it starts with the vaccine, however the run ended.
 
+The sickness learns too. A vaccine that came from an earlier body helps in every fight, but no longer
+keeps outbreaks away. A body that starts with two or more also has one fight left once every region
+is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
+ready. Lose that fight and the body is lost, but the vaccines are not.
+
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
@@ -100,7 +105,8 @@ npm run sweep:maturation   # the same boards again under three maturation polici
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
 npx vitest run --config tests/sweep/vitest.heat.config.ts heat.sweep
 
-# whole runs of it, for one patient; RUN_PLAYER=weak plays them badly
+# whole runs of it, for one patient; RUN_PLAYER=weak plays them badly,
+# and RUN_VACCINES=3 starts the body with that many vaccines
 RUN_SEEDS=8 RUN_PATIENTS=toddler npx vitest run --config tests/sweep/vitest.heat.config.ts patients.sweep
 ```
 

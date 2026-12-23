@@ -366,6 +366,18 @@ export const SIEGE_BASE_DAYS = 1;
  */
 export const DOOR_RESIST_PER_CLEAR = 0.25;
 
+/**
+ * How many vaccines a body has to start with before the sickness makes a last stand at the heart,
+ * and the share of extra health each of them gives the germs there. Two rather than one, because a
+ * weak player with a single vaccine won fewer runs against a last stand than with no vaccine at all.
+ *
+ * The health is set by 48 runs of the ordinary body, able and weak player, starting with two and with
+ * three vaccines. At 0.075: able 98% and 92%, weak 23% and 25%, against 21% for a weak player with none.
+ * At 0.1: able 94% and 81%, but weak 19% and 17%, which would make a vaccine a punishment.
+ */
+export const LAST_STAND_FROM = 2;
+export const LAST_STAND_HEALTH = 0.075;
+
 /** Bank spent to add one day to a wall. The only thing that competes with fighting for a day. */
 export const SHORE_UP_COST = 120;
 

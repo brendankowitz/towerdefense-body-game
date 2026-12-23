@@ -3,8 +3,9 @@ import { parseProfile } from './parseProfile';
 import savedOnMain from './__fixtures__/save-before-patients.json';
 import { MUTATIONS, MUTATION_ORDER } from '@game/content/mutations';
 import { IMMUNITY_MAX } from '@game/content/rules';
-import { createFront } from '@game/front';
-import { KEPT_SLOTS } from '@game/progression';
+import { CASE_REGIONS } from '@game/content/body';
+import { createFront, endDay, holdRegion, isFinalStand } from '@game/front';
+import { createProfile, frontRules, germToughness, KEPT_SLOTS } from '@game/progression';
 import { STORAGE_VERSION } from './ProgressRepository';
 
 const valid = {
@@ -16,6 +17,7 @@ const valid = {
   patient: 'toddler',
   kept: ['longArms'],
   vaccines: [],
+  carried: [],
 };
 
 describe('parseProfile', () => {
@@ -66,7 +68,7 @@ describe('parseProfile', () => {
   it('drops unknown extra keys rather than carrying them forward', () => {
     const parsed = parseProfile({ ...valid, sneaky: true });
     if (parsed === null) throw new Error('a profile with an unknown key should still parse');
-    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front', 'patient', 'kept', 'vaccines']);
+    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front', 'patient', 'kept', 'vaccines', 'carried']);
   });
 
   /**
@@ -114,7 +116,7 @@ describe('parseProfile', () => {
     expect(savedOnMain.version).toBe(STORAGE_VERSION);
     expect(savedOnMain.profile.front.held).toContain('forearm');
     expect(parseProfile(savedOnMain.profile)).toEqual({
-      ...savedOnMain.profile, patient: 'ordinary', kept: [], vaccines: [],
+      ...savedOnMain.profile, patient: 'ordinary', kept: [], vaccines: [], carried: [],
     });
   });
 
@@ -140,6 +142,38 @@ describe('parseProfile', () => {
     const parsed = parseProfile({ ...valid, vaccines: ['film', 'film'] });
     expect(parsed?.vaccines).toEqual(['film']);
     expect(parsed?.immunity).toEqual({ ...valid.immunity, film: IMMUNITY_MAX });
+  });
+
+  it('never loses a save over what the body started with, and keeps what it can read', () => {
+    for (const carried of [undefined, null, 'film', {}, ['gone', 3, null]]) {
+      expect(parseProfile({ ...valid, carried })).toEqual(valid);
+    }
+    expect(parseProfile({ ...valid, carried: ['gone', 'film', 'film'] })?.carried).toEqual(['film']);
+    for (const lastStandOwed of [undefined, null, 'yes', 1, false, {}]) {
+      expect(parseProfile({ ...valid, front: { ...valid.front, lastStandOwed } })).toEqual(valid);
+    }
+  });
+
+  it('holds a body from before last stands to the rules it was started under', () => {
+    const { carried, ...before } = { ...valid, vaccines: ['staph', 'film', 'virus'] };
+    expect(carried).toEqual([]);
+    const parsed = parseProfile(before);
+    expect(parsed?.carried).toEqual([]);
+    expect(parsed?.front).not.toHaveProperty('lastStandOwed');
+  });
+
+  it('still owes the last stand after the app is closed in the middle of it', () => {
+    const body = createProfile('ordinary', 1, ['staph', 'film', 'virus']);
+    const front = CASE_REGIONS.reduce((held, region) => holdRegion(held, region.id), body.front);
+    const standing = { ...body, front };
+    expect(isFinalStand(front)).toBe(true);
+
+    const reopened = parseProfile(JSON.parse(JSON.stringify(standing)));
+    expect(reopened).toEqual(standing);
+    if (reopened === null) throw new Error('the save was lost');
+    expect(germToughness(reopened)).toBeGreaterThan(0);
+    // Walking out of the fight spends the day, and the stand is there the next one.
+    expect(isFinalStand(endDay(reopened.front, reopened.immunity, frontRules(reopened)))).toBe(true);
   });
 
   it('reads back no more than a body could have kept, and nothing twice', () => {

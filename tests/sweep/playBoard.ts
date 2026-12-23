@@ -330,6 +330,8 @@ export type HeatPolicy = 'none' | {
   /** Absent is the ordinary body, with nothing kept. */
   readonly patient?: PatientId;
   readonly kept?: readonly MutationId[];
+  /** Extra germ health, as a share: only the sickness's last stand has any. */
+  readonly toughness?: number;
 };
 
 /** Half a degree under the burn: late enough to be paid well, early enough to survive a slow thumb. */
@@ -399,7 +401,7 @@ export function playBoardIn(
     day: context.day,
     totalKills: 0,
     blocksAmnesia: context.blocksAmnesia,
-    ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed, patient: context.heat.patient ?? 'ordinary', kept: context.heat.kept ?? [] } }),
+    ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed, patient: context.heat.patient ?? 'ordinary', kept: context.heat.kept ?? [], toughness: context.heat.toughness ?? 0 } }),
   });
   // Breaking a fever calms an overreaction, so against one a competent player does it at once.
   const breakAt = hasRule(state, 'allergy') ? FEVER_BREAK_FROM : COMPETENT_BREAK_AT;

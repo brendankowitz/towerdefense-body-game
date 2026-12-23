@@ -178,6 +178,18 @@ describe('what a fever costs in return', () => {
   });
 });
 
+describe('a last stand', () => {
+  it('gives every germ its extra health, and only when the case is told to', () => {
+    const health = (toughness?: number): number => bodyHealth(createSimState({
+      caseId: 'heart', immunity: { staph: 0, film: 0, virus: 0 }, day: 1, totalKills: 0,
+      heat: { seed: 1, ...(toughness === undefined ? {} : { toughness }) },
+    }), 'staph');
+    expect(health()).toBe(PATHOGENS.staph.hp);
+    expect(health(0)).toBe(PATHOGENS.staph.hp);
+    expect(health(0.5)).toBeCloseTo(PATHOGENS.staph.hp * 1.5);
+  });
+});
+
 describe('the draft', () => {
   const dealt = (state: SimState & { heat: Heat }): readonly MutationId[] => {
     dealMutations(state);
