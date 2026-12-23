@@ -27,6 +27,8 @@ import {
  * teaches people to reseed.
  */
 const BOARDS = Number(process.env.SWEEP_BOARDS ?? '200');
+/** `SWEEP_GROW=1` plays somebody who grows cells once the board is full. Without it nobody grows one. */
+const GROWTH = process.env.SWEEP_GROW === undefined ? 'never' : 'surplus';
 const ONLY = process.env.SWEEP_CASES?.split(',').map((id) => id.trim()).filter((id) => id !== '');
 
 type Player = Exclude<HeatPolicy, 'none'>['player'];
@@ -43,7 +45,7 @@ function sampleOf(caseId: CaseId, daysElapsed: number, spots: number, player: Pl
     // draft, so it is another run of the board rather than the same one counted twice.
     const board = boardAt(kinds, spots, Math.floor(rng.next() * total));
     const seed = Math.floor(rng.next() * 0xffffffff);
-    return playBoard(caseId, daysElapsed, board, 'never', EVERY_GROWABLE, 'earned', { player, seed });
+    return playBoard(caseId, daysElapsed, board, GROWTH, EVERY_GROWABLE, 'earned', { player, seed });
   });
 }
 
@@ -71,6 +73,7 @@ function describePlayer(caseId: CaseId, player: Player, outcomes: readonly Board
     `burns ${mean(outcomes.map((o) => o.burns)).toFixed(1)}`,
     // Over the winners: a board that lost on wave two has energy left because it ran out of game.
     `| winners: fever paid ${mean(cleared.map((o) => o.feverEnergy)).toFixed(0)}`,
+    `grown ${mean(cleared.map((o) => o.grown)).toFixed(1)}`,
     `unspent ${mean(cleared.map((o) => o.unspent)).toFixed(0)}`,
   ].join('  ');
 }

@@ -210,6 +210,29 @@ describe('high-affinity antibody — a matured antibody', () => {
   });
 });
 
+describe.each(['nk', 'mast', 'mem'] as const)('a grown %s cell', (kind) => {
+  /** Damage of one blow on a body too big to finish, and the wait after it. */
+  function blow(matured: boolean): { readonly hurt: number; readonly wait: number } {
+    const state = simFor();
+    const cell = addTower(state, kind, 0, 0, 0, matured);
+    const target = addEnemy(state, 'staph', { x: 10, y: 0, hp: 10_000 });
+    tick(state, STEP_SECONDS);
+    return { hurt: 10_000 - target.hp, wait: 'cooldown' in cell ? cell.cooldown : 0 };
+  }
+
+  it('hits harder and waits longer, and does more over time for it', () => {
+    const [plain, grown] = [blow(false), blow(true)];
+    expect(plain.hurt).toBeGreaterThan(0);
+    expect(grown.hurt).toBeGreaterThan(plain.hurt);
+    expect(grown.wait).toBeGreaterThan(plain.wait);
+    expect(grown.hurt / grown.wait).toBeGreaterThan(plain.hurt / plain.wait);
+  });
+
+  it('costs more than the cell it grew from, so it comes after a full board', () => {
+    expect(maturedFormOf(kind)?.cost).toBeGreaterThan(DEFENDERS[kind].cost);
+  });
+});
+
 describe('the run hash', () => {
   it('tells a grown cell apart from the cell it grew from', () => {
     const plain = simFor();

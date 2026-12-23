@@ -27,7 +27,7 @@ type Stats<K extends DefenderKind> = (typeof DEFENDERS)[K];
  * `daysElapsed` is passed rather than read off a tower because a form is a *season* unlock and a
  * tower knows nothing about the run it is standing in. It is the same gate the dock applies to a
  * cell — `DEFENDERS[kind].unlock` — one tier up, and it exists for the same reason: growth used to
- * be available from day one, so the two forms the game has were both spent before the player had
+ * be available from day one, so the two forms the game had were both spent before the player had
  * met four of the six cells. Counted in days rather than cases cleared for the same reason the
  * dock is: a run that loses a case still lives the day, and the season is not owed a smaller offer
  * for it.
