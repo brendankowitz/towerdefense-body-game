@@ -1,6 +1,7 @@
 import { DEFENDERS } from '../content/defenders';
-import { MUTATIONS, MUTATION_ORDER, type Mutation } from '../content/mutations';
+import { MUTATIONS, MUTATION_ORDER, type Effects } from '../content/mutations';
 import { PATHOGENS } from '../content/pathogens';
+import { PATIENTS } from '../content/patients';
 import {
   BODY_TEMPERATURE, BURST_ON_DEATH_RADIUS, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT,
   FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE, FEVER_PAYOUT, FEVER_PER_KILL,
@@ -20,14 +21,16 @@ import { isTagged } from './targeting';
  * rules every recorded clear rate was measured with.
  */
 
-/** The product of one factor over everything taken. One when nothing taken names it. */
-export function factorOf(heat: Heat, read: (mutation: Mutation) => number | undefined): number {
-  return heat.mutations.reduce((product, id) => product * (read(MUTATIONS[id]) ?? 1), 1);
+/** The product of one factor over the patient and everything taken. One when none of them names it. */
+export function factorOf(heat: Heat, read: (effects: Effects) => number | undefined): number {
+  const patient = read(PATIENTS[heat.patient].effects) ?? 1;
+  return heat.mutations.reduce((product, id) => product * (read(MUTATIONS[id]) ?? 1), patient);
 }
 
-/** The sum of one flat effect over everything taken. */
-export function sumOf(heat: Heat, read: (mutation: Mutation) => number | undefined): number {
-  return heat.mutations.reduce((sum, id) => sum + (read(MUTATIONS[id]) ?? 0), 0);
+/** The sum of one flat effect over the patient and everything taken. */
+export function sumOf(heat: Heat, read: (effects: Effects) => number | undefined): number {
+  const patient = read(PATIENTS[heat.patient].effects) ?? 0;
+  return heat.mutations.reduce((sum, id) => sum + (read(MUTATIONS[id]) ?? 0), patient);
 }
 
 /** How far into the fever the body is: 0 at rest, 1 where it starts to burn, and never past it. */
@@ -69,7 +72,7 @@ export function canBreakFever(state: SimState): boolean {
 export function warmFromKill(state: SimState): void {
   const { heat } = state;
   if (heat === null) return;
-  const gain = FEVER_PER_KILL * factorOf(heat, (mutation) => mutation.warmth);
+  const gain = FEVER_PER_KILL * factorOf(heat, (effects) => effects.warmth);
   heat.temperature = Math.min(FEVER_MAX, heat.temperature + gain);
 }
 
@@ -85,11 +88,12 @@ export function applyFever(state: SimState, dt: number): void {
   const { heat } = state;
   if (heat === null) return;
 
-  heat.temperature = Math.max(BODY_TEMPERATURE, heat.temperature - FEVER_COOLING * dt);
+  const cooling = FEVER_COOLING * factorOf(heat, (effects) => effects.cooling);
+  heat.temperature = Math.max(BODY_TEMPERATURE, heat.temperature - cooling * dt);
   if (heat.temperature < FEVER_BURN_AT) return;
 
   heat.burnTimer += dt;
-  if (heat.burnTimer < FEVER_BURN_INTERVAL * factorOf(heat, (mutation) => mutation.burnInterval)) return;
+  if (heat.burnTimer < FEVER_BURN_INTERVAL * factorOf(heat, (effects) => effects.burnInterval)) return;
 
   heat.burnTimer = 0;
   heat.temperature = FEVER_AFTER_BURN;
@@ -103,7 +107,7 @@ export function applyFever(state: SimState, dt: number): void {
  */
 export function burstOnDeath(state: SimState, enemy: Enemy, dead: ReadonlySet<number>): boolean {
   if (state.heat === null || !isTagged(enemy)) return false;
-  const damage = sumOf(state.heat, (mutation) => mutation.burstOnDeath);
+  const damage = sumOf(state.heat, (effects) => effects.burstOnDeath);
   if (damage === 0) return false;
 
   let hurt = false;
@@ -119,7 +123,7 @@ export function burstOnDeath(state: SimState, enemy: Enemy, dead: ReadonlySet<nu
 /** Breaking a fever with Cold sweat taken: the hotter it was, the harder it lands. */
 export function sweatOut(state: SimState): void {
   if (state.heat === null) return;
-  const damage = sumOf(state.heat, (mutation) => mutation.sweat) * feverShare(state.heat.temperature);
+  const damage = sumOf(state.heat, (effects) => effects.sweat) * feverShare(state.heat.temperature);
   if (damage === 0) return;
   for (const enemy of state.enemies) enemy.hp -= damage;
 }
