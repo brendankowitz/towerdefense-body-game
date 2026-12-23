@@ -68,7 +68,8 @@ appetite, but rests more than twice as long and costs more than twice as much �
 the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
 place on the big armoured bodies. That is roughly what macrophages actually do.
 
-Clearing a case three times earns that strain's vaccine, permanently, across every run after.
+Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine for the rest
+of the run. The next body starts without it.
 
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
@@ -151,8 +152,8 @@ under policies that do. A matured form is a trade, not simply "playing better", 
 run is the band floor and not the ceiling: growing may make a case harder, and may not make it a
 case nobody can win.
 
-The heat sweep above plays the game as shipped, for a player who breaks every fever at 40.5° and one
-who never breaks any. The share of 1,000 random boards that clear each case:
+The heat sweep above plays the game as shipped, for a player who breaks every fever at 40.5° (on
+sinus, as soon as it can be broken) and one who never breaks any. The share of 1,000 random boards that clear each case:
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
