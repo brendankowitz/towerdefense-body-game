@@ -32,6 +32,16 @@
   white-space: nowrap;
 }
 
+/* A keyboard's ring goes round the number, not round all the room a finger has. */
+.fight .heat-figure:focus-visible {
+  outline: none;
+}
+
+.heat-figure:focus-visible .heat-reading {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .heat-letter {
   margin-left: 1px;
   font-size: 11px;

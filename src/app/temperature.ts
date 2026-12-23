@@ -73,10 +73,9 @@ function choose(unit: Unit): void {
 }
 
 function subscribe(onChange: () => void): () => void {
-  if (readers.size === 0) {
-    const before = chosen;
-    // A choice made while the last one was still being read is the newer of the two.
-    void loadUnit().then((unit) => { if (unit !== null && chosen === before) setChosen(unit); });
+  if (readers.size === 0 && chosen === null) {
+    // A choice made in this game is newer than the stored one, even while that is still being read.
+    void loadUnit().then((unit) => { if (unit !== null && chosen === null) setChosen(unit); });
   }
   readers.add(onChange);
   window.addEventListener('languagechange', onChange);

@@ -11,9 +11,13 @@ async function openGame() {
     const { reading, words, switchUnit } = useThermometer();
     return <button type="button" data-testid={name} onClick={switchUnit}>{`${reading(37)} ${words('at 40°')}`}</button>;
   }
-  const view = render(<><Reading name="gauge" /><Reading name="card" /></>);
-  await act(async () => { await Promise.resolve(); });
-  return view;
+  const show = async () => {
+    const view = render(<><Reading name="gauge" /><Reading name="card" /></>);
+    await act(async () => { await Promise.resolve(); });
+    return view;
+  };
+  // Shown again in the same game, as after a screen with no temperature on it.
+  return { ...await show(), showAgain: show };
 }
 
 const CELSIUS = '37.0° at 40°';
@@ -43,6 +47,20 @@ describe('switching the unit by hand', () => {
       spy.mockRestore();
     },
   );
+
+  it('keeps the choice until the game is closed, even when it could not be saved', async () => {
+    localStorage.setItem(UNIT_KEY, 'fahrenheit');
+    const { unmount, showAgain } = await openGame();
+    expect(screen.getByTestId('gauge')).toHaveTextContent(FAHRENHEIT);
+
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    fireEvent.click(screen.getByTestId('gauge'));
+    unmount();
+    await showAgain();
+    expect(full).toHaveBeenCalled();
+    expect(screen.getByTestId('gauge')).toHaveTextContent(CELSIUS);
+    full.mockRestore();
+  });
 
   it('goes by the region when what is stored is not a unit', async () => {
     const spy = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
