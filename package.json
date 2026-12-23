@@ -6,7 +6,7 @@
   "description": "A tower defense game played inside the human body.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
@@ -26,8 +26,8 @@
     "cap:sync": "npm run build && npx cap sync ios"
   },
   "dependencies": {
-    "@capacitor/core": "^7.6.8",
-    "@capacitor/preferences": "^7.0.4",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3",
     "@fontsource-variable/outfit": "^5.3.0",
     "@fontsource/dm-mono": "^5.3.0",
     "@ionic/react": "^8.8.15",
@@ -39,8 +39,8 @@
     "react-router-dom": "^5.3.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.8",
-    "@capacitor/ios": "^7.6.9",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.0",
     "@testing-library/jest-dom": "^6.6.3",
