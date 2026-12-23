@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MUTATIONS } from '@game/content/mutations';
 import { KEPT_SLOTS } from '@game/progression';
 import type { MutationId } from '@game/types';
+import { useThermometer } from '@app/temperature';
 
 export interface KeepChoice {
   readonly id: MutationId;
@@ -23,6 +24,7 @@ interface KeepPicksProps {
  * cases ago is not a thing to be picked for them. Tapping a choice again takes it back.
  */
 export function KeepPicks({ keepable, kept, onDone }: KeepPicksProps) {
+  const { words } = useThermometer();
   const [chosen, setChosen] = useState<MutationId | null>(null);
   const [replacing, setReplacing] = useState<MutationId | null>(null);
   const full = kept.length >= KEPT_SLOTS;
@@ -50,7 +52,7 @@ export function KeepPicks({ keepable, kept, onDone }: KeepPicksProps) {
         ))}
       </div>
       <p className="keep-text" role="status">
-        {chosen === null ? 'It works in every case from now on.' : MUTATIONS[chosen].text}
+        {chosen === null ? 'It works in every case from now on.' : words(MUTATIONS[chosen].text)}
       </p>
       {/* There from the start when it is needed, so nothing moves under the thumb. */}
       {full && (
@@ -71,7 +73,7 @@ export function KeepPicks({ keepable, kept, onDone }: KeepPicksProps) {
             ))}
           </div>
           <p className="keep-text" role="status">
-            {replacing === null ? `A body can carry ${String(KEPT_SLOTS)} at most.` : MUTATIONS[replacing].text}
+            {replacing === null ? `A body can carry ${String(KEPT_SLOTS)} at most.` : words(MUTATIONS[replacing].text)}
           </p>
         </>
       )}

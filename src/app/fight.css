@@ -485,7 +485,8 @@
 }
 
 .heat-figure {
-  width: 48px;
+  /* Room for "105.8°", so the gauge is the same length in either unit. */
+  width: 56px;
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);

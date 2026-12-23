@@ -57,6 +57,15 @@ describe('the antibody', () => {
     expect(tipFor(PLACED, state)).toBeNull();
   });
 
+  it('stops asking for more cells once none can be bought', () => {
+    const state = firstFight();
+    selectDefender(state, 'anti');
+    placeDefender(state, 0);
+    expect(tipFor(PLACED, state)?.text).toContain('Spend what is left');
+    state.energy = DEFENDERS.phago.cost - 1;
+    expect(tipFor(PLACED, state)?.text).not.toContain('Spend');
+  });
+
   it('is not asked for while it cannot be paid for', () => {
     const state = firstFight();
     state.energy = DEFENDERS.anti.cost - 1;

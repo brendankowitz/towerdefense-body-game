@@ -96,7 +96,11 @@ function placeTip(state: SimState): Tip | null {
 
 function tagTip(state: SimState): Tip | null {
   if (reaches(state, 'anti')) {
-    return { text: 'Spend what is left on more cells, then start the wave.', target: { on: 'start' } };
+    const canAdd = state.energy >= DEFENDERS.phago.cost && bestSpot(state, 'phago') !== null;
+    return {
+      text: canAdd ? 'Spend what is left on more cells, then start the wave.' : 'Start the wave when you are ready.',
+      target: { on: 'start' },
+    };
   }
   const spot = bestSpot(state, 'anti');
   if (spot === null || !isUnlocked(state, 'anti') || state.energy < DEFENDERS.anti.cost) return null;
