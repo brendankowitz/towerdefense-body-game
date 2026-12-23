@@ -60,27 +60,16 @@ describe('ImmunityPage', () => {
     expect(screen.getByTestId('location').textContent).toBe('/season');
   });
 
-  it('navigates to the map when "Start a new body" is tapped', async () => {
-    await renderImmunity();
-    fireEvent.click(screen.getByTestId('reset-run'));
-    expect(screen.getByTestId('location').textContent).toBe('/');
-  });
-
-  it('actually resets the run, not just the route, when "Start a new body" is tapped', async () => {
-    // Play a case first so there is progress a silent navigate-only reset could leave behind.
+  it('asks whose body it is before anything is given up', async () => {
     const played = clearCase(PROFILE, CASE_BY_ID.forearm.id, 3);
     localStorage.setItem(STORAGE_KEY, encode(played));
-
     await renderImmunity();
-    expect(screen.getByTestId('stat-days').textContent).toBe(String(played.front.day));
 
     fireEvent.click(screen.getByTestId('reset-run'));
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-    // The page navigates away on reset, so the reset is proven through what got persisted
-    // rather than by re-reading a screen that has already unmounted.
-    expect(screen.getByTestId('location').textContent).toBe('/');
+    expect(screen.getByTestId('location').textContent).toBe('/new-body');
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as { profile?: unknown };
-    expect(stored.profile).toEqual(PROFILE);
+    expect(stored.profile).toEqual(played);
   });
 });

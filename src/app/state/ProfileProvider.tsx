@@ -3,10 +3,11 @@ import {
 } from 'react';
 import { endDay as advanceFront } from '@game/front';
 import {
-  clearCase, createFreshProfile, frontRules, recordCoreLoss, shoreUpRegion, type Profile,
+  clearCase, createFreshProfile, createProfile, frontRules, keepMutation, recordCoreLoss, shoreUpRegion, type Profile,
 } from '@game/progression';
 import { createProgressRepository } from '@progress/createProgressRepository';
-import type { BodyNodeId, CaseId } from '@game/types';
+import type { BodyNodeId, CaseId, MutationId, PatientId } from '@game/types';
+import { drawSeed } from './drawSeed';
 
 interface ProfileContextValue {
   readonly profile: Profile;
@@ -14,9 +15,11 @@ interface ProfileContextValue {
   readonly recordClear: (caseId: CaseId, totalKills: number) => void;
   /** The last stand lost. The one loss the profile remembers — see `recordCoreLoss`. */
   readonly recordLoss: () => void;
+  /** Carries a drafted mutation into later cases, in a free slot or in place of `replacing`. */
+  readonly keep: (id: MutationId, replacing: MutationId | null) => void;
   readonly shoreUp: (node: BodyNodeId) => void;
   readonly endDay: () => void;
-  readonly resetRun: () => void;
+  readonly startBody: (patient: PatientId) => void;
   readonly dismissSaveError: () => void;
 }
 
@@ -76,6 +79,7 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
     recordLoss: () => {
       persist(recordCoreLoss(profileRef.current));
     },
+    keep: (id, replacing) => { persist(keepMutation(profileRef.current, id, replacing)); },
     shoreUp: (node) => {
       const shored = shoreUpRegion(profileRef.current, node);
       // `shoreUpRegion` hands back the exact profile it was given, unchanged, for ground that
@@ -94,7 +98,7 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
         ),
       });
     },
-    resetRun: () => { persist(createFreshProfile()); },
+    startBody: (patient) => { persist(createProfile(patient, drawSeed())); },
     dismissSaveError: () => { setSaveError(false); },
   }), [profile, saveError, persist]);
 

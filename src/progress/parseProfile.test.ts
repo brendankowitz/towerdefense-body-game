@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseProfile } from './parseProfile';
+import savedOnMain from './__fixtures__/save-before-patients.json';
+import { MUTATIONS, MUTATION_ORDER } from '@game/content/mutations';
 import { IMMUNITY_MAX } from '@game/content/rules';
 import { createFront } from '@game/front';
+import { KEPT_SLOTS } from '@game/progression';
+import { STORAGE_VERSION } from './ProgressRepository';
 
 const valid = {
   cleared: ['forearm'],
@@ -9,6 +13,8 @@ const valid = {
   bank: 700,
   kills: 42,
   front: createFront(1),
+  patient: 'toddler',
+  kept: ['longArms'],
 };
 
 describe('parseProfile', () => {
@@ -59,7 +65,7 @@ describe('parseProfile', () => {
   it('drops unknown extra keys rather than carrying them forward', () => {
     const parsed = parseProfile({ ...valid, sneaky: true });
     if (parsed === null) throw new Error('a profile with an unknown key should still parse');
-    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front']);
+    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front', 'patient', 'kept']);
   });
 
   /**
@@ -97,5 +103,32 @@ describe('parseProfile', () => {
   it('rejects a lost flag that is not a boolean', () => {
     const front = { ...valid.front, lost: 'true' };
     expect(parseProfile({ ...valid, front })).toBeNull();
+  });
+
+  /**
+   * Written by the app itself, by winning the forearm in a browser on the last build that had
+   * neither patients nor kept mutations. Everything it recorded has to come back.
+   */
+  it('reads a real save from before patients as an ordinary body with nothing kept', () => {
+    expect(savedOnMain.version).toBe(STORAGE_VERSION);
+    expect(savedOnMain.profile.front.held).toContain('forearm');
+    expect(parseProfile(savedOnMain.profile)).toEqual({
+      ...savedOnMain.profile, patient: 'ordinary', kept: [],
+    });
+  });
+
+  it('never loses a save over who the patient is or what was kept', () => {
+    for (const patient of [undefined, null, 7, 'nobody', 'constructor']) {
+      expect(parseProfile({ ...valid, patient })).toEqual({ ...valid, patient: 'ordinary' });
+    }
+    for (const kept of [undefined, null, 'longArms', {}, ['gone', 3, null, 'toString']]) {
+      expect(parseProfile({ ...valid, kept })).toEqual({ ...valid, kept: [] });
+    }
+  });
+
+  it('reads back no more than a body could have kept, and nothing twice', () => {
+    const keepable = MUTATION_ORDER.filter((id) => MUTATIONS[id].keepable);
+    expect(parseProfile({ ...valid, kept: MUTATION_ORDER })?.kept).toEqual(keepable.slice(0, KEPT_SLOTS));
+    expect(parseProfile({ ...valid, kept: ['longArms', 'longArms'] })?.kept).toEqual(['longArms']);
   });
 });

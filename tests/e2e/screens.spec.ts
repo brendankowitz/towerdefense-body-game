@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { CASE_BY_ID, ruleLabels } from '../../src/game/content/cases';
 import { BODY_NODES } from '../../src/game/content/body';
+import { PATIENTS } from '../../src/game/content/patients';
 import { FRESH_PROFILE } from '../../src/game/content/rules';
 import { STRAIN_ROWS, VACCINES } from '../../src/game/content/vaccines';
 import { nodeOf } from '../../src/game/front';
@@ -35,7 +36,7 @@ function profileWithForearmHot(): Profile {
 
 test('the map, the brief and the fight screen chain together', async ({ page }) => {
   await seedProfile(page, profileWithForearmHot());
-  await expect(screen(page).getByText('The body', { exact: true })).toBeVisible();
+  await expect(onScreen(page, 'patient')).toHaveText(PATIENTS.ordinary.name);
   await expect(onScreen(page, 'bank')).toHaveText(String(FRESH_PROFILE.bank));
   await expect(onScreen(page, 'held-count')).toHaveText(`0 / ${String(REGION_COUNT)}`);
   await expect(screen(page).getByText(FOREARM.title, { exact: true })).toBeVisible();
@@ -81,11 +82,11 @@ test('the season and immunity screens reach each other and the map', async ({ pa
 
   await screen(page).getByRole('button', { name: 'Back to the body' }).click();
   await expect(page).toHaveURL('/');
-  await expect(screen(page).getByText('The body', { exact: true })).toBeVisible();
+  await expect(onScreen(page, 'patient')).toHaveText(PATIENTS.ordinary.name);
 });
 
 test('an unknown route falls back to the map', async ({ page }) => {
   await page.goto('/play/spleen');
   await expect(page).toHaveURL('/');
-  await expect(screen(page).getByText('The body', { exact: true })).toBeVisible();
+  await expect(onScreen(page, 'patient')).toHaveText(PATIENTS.ordinary.name);
 });
