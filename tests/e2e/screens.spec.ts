@@ -46,7 +46,7 @@ test('the map, the brief and the fight screen chain together', async ({ page }) 
   await expect(screen(page).getByText(FOREARM.region, { exact: true })).toBeVisible();
   await expect(screen(page).getByText(FOREARM.story, { exact: true })).toBeVisible();
   await expect(onScreen(page, 'brief-enemy').first()).toBeVisible();
-  await expect(onScreen(page, 'brief-shield')).toContainText('0 of 3 clears done');
+  await expect(onScreen(page, 'brief-shield')).toContainText('0 of 3 learned');
 
   await onScreen(page, 'get-in-there').click();
   await expect(page).toHaveURL(`/play/${FOREARM.id}`);
