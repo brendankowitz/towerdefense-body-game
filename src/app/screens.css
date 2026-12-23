@@ -817,3 +817,57 @@ section {
   color: var(--muted);
   flex: none;
 }
+
+/* ── Patients ───────────────────────────────────────────── */
+
+.map-patient {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.patient-portrait {
+  flex: none;
+  display: block;
+}
+
+.patients {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.patient {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.patient:active {
+  background: var(--surface-strong);
+}
+
+.patient-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.patient-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.patient-text {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}

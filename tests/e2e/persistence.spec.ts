@@ -39,6 +39,8 @@ const SAVED: Profile = {
   bank: 420,
   kills: 37,
   front: { ...FRONT_WITH_FOREARM_HELD, day: 2 },
+  patient: 'ordinary',
+  kept: [],
 };
 
 test('a saved run is read back, and a run written through the UI outlives a reload', async ({ page }) => {
@@ -60,6 +62,7 @@ test('a saved run is read back, and a run written through the UI outlives a relo
   // "Start a new body" is a real write down the same path a cleared case takes. Nothing puts
   // the old run back, so if the write never reached storage the reload below restores day 2.
   await onScreen(page, 'reset-run').click();
+  await onScreen(page, 'patient-ordinary').click();
   await expect(page).toHaveURL('/');
   await expect(onScreen(page, 'bank')).toHaveText(String(FRESH_PROFILE.bank));
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { CASE_BY_ID } from '@game/content/cases';
 import { endDay as gameEndDay } from '@game/front';
-import { clearCase, createFreshProfile, shoreUpRegion, type Profile } from '@game/progression';
+import { clearCase, createFreshProfile, createProfile, shoreUpRegion, type Profile } from '@game/progression';
 import type { LoadResult, ProgressRepository } from '@progress/ProgressRepository';
 
 /**
@@ -28,13 +28,17 @@ vi.mock('@progress/createProgressRepository', () => ({
   }),
 }));
 
+const SEED = 12345;
+const drawSeed = vi.hoisted(() => vi.fn<() => number>());
+vi.mock('./drawSeed', () => ({ drawSeed }));
+
 const { ProfileProvider, useProfile } = await import('./ProfileProvider');
 
 const CASE = CASE_BY_ID.forearm;
 
 function Probe() {
   const {
-    profile, saveError, recordClear, recordLoss, endDay, shoreUp, resetRun, dismissSaveError,
+    profile, saveError, recordClear, recordLoss, endDay, shoreUp, startBody, dismissSaveError,
   } = useProfile();
   return (
     <div>
@@ -76,7 +80,7 @@ function Probe() {
       >
         shore up held ground
       </button>
-      <button type="button" data-testid="reset" onClick={() => { resetRun(); }}>reset</button>
+      <button type="button" data-testid="reset" onClick={() => { startBody('toddler'); }}>reset</button>
       <button type="button" data-testid="dismiss" onClick={() => { dismissSaveError(); }}>
         dismiss
       </button>
@@ -89,6 +93,7 @@ async function settle(): Promise<void> {
 }
 
 beforeEach(() => {
+  drawSeed.mockReset().mockReturnValue(SEED);
   state.load = () => Promise.resolve({ status: 'fresh', reason: 'empty' });
   state.save = () => Promise.resolve();
   state.saveCalls = [];
@@ -274,7 +279,7 @@ describe('ProfileProvider', () => {
     expect(state.saveCalls.at(-1)).toEqual(expected);
   });
 
-  it('returns reset to exactly the fresh profile, matching first run', async () => {
+  it('starts the chosen patient from nothing, on a seed of its own', async () => {
     render(<ProfileProvider><Probe /></ProfileProvider>);
     await settle();
 
@@ -283,11 +288,19 @@ describe('ProfileProvider', () => {
     act(() => { screen.getByTestId('reset').click(); });
     await settle();
 
-    const fresh = createFreshProfile();
-    expect(screen.getByTestId('day').textContent).toBe(String(fresh.front.day));
-    expect(screen.getByTestId('bank').textContent).toBe(String(fresh.bank));
-    expect(screen.getByTestId('immunity').textContent).toBe(String(fresh.immunity[CASE.credits]));
-    expect(state.saveCalls.at(-1)).toEqual(fresh);
+    expect(drawSeed).toHaveBeenCalledOnce();
+    const started = createProfile('toddler', SEED);
+    expect(screen.getByTestId('day').textContent).toBe(String(started.front.day));
+    expect(screen.getByTestId('bank').textContent).toBe(String(started.bank));
+    expect(screen.getByTestId('immunity').textContent).toBe(String(started.immunity[CASE.credits]));
+    // What is saved is the whole of it, seed included, which is what makes a reload the same body.
+    expect(state.saveCalls.at(-1)).toEqual(started);
+  });
+
+  it('draws no seed for the first body, which is the same for everyone', async () => {
+    render(<ProfileProvider><Probe /></ProfileProvider>);
+    await settle();
+    expect(drawSeed).not.toHaveBeenCalled();
   });
 
   it('surfaces a failed write rather than losing the clear silently', async () => {

@@ -127,6 +127,7 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
         if (tower.kind === 'nk') tower.cooldown = 2;
       }
       breakAt(FEVER_BURN_AT)(state);
+      expect(state.heat.secondWinds).toBe(state.heat.mutations.length);
       return state.towers.reduce((sum, tower) => sum + tower.stun
         + (tower.kind === 'phago' ? tower.rest + tower.digested : 0) + (tower.kind === 'nk' ? tower.cooldown : 0), 0);
     };
@@ -154,7 +155,9 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
   convalescence: () => {
     const heal = (temperature: number, tissue: number) => (state: Hot): number => {
       state.tissue = tissue;
-      return breakAt(temperature)(state).tissue;
+      breakAt(temperature)(state);
+      expect(state.heat.tissueRegrown).toBe(state.tissue - tissue);
+      return state.tissue;
     };
     expect(both('convalescence', heal(FEVER_HEALS_FROM, 2))).toEqual([2, 3]);
     expect(both('convalescence', heal(FEVER_HEALS_FROM - 0.1, 2))).toEqual([2, 2]);
@@ -202,9 +205,9 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
     const lose = (state: Hot): readonly number[] => {
       state.energy = 200;
       loseTissue(state, 2);
-      return [state.tissue, state.energy];
+      return [state.tissue, state.energy, state.heat.reservesSpent];
     };
-    expect(both('fatReserves', lose)).toEqual([[TISSUE_PIPS - 2, 200], [TISSUE_PIPS - 1, 50]]);
+    expect(both('fatReserves', lose)).toEqual([[TISSUE_PIPS - 2, 200, 0], [TISSUE_PIPS - 1, 50, 1]]);
 
     // And everything that costs tissue asks for it: a leak, a burn and an overreaction.
     const leak = (state: Hot): void => { addEnemy(state, 'staph', { distance: state.path.total - 0.01 }); step(state, STEP_SECONDS); };

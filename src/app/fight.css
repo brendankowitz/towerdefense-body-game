@@ -495,3 +495,78 @@
 .fight .fight-primary[data-fever] {
   animation: arm 500ms;
 }
+
+/* ── Kept mutations ─────────────────────────────────────── */
+
+.fight-kept {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.fight-kept .mono {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--label);
+}
+
+.keep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keep-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.keep-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.fight .keep-chip {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.fight .keep-chip[aria-pressed='true'] {
+  border-color: var(--support);
+  background: color-mix(in oklch, var(--support) 16%, transparent);
+}
+
+.keep-slots {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.fight .keep-slots .keep-chip {
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+/* Two lines whatever it says, so choosing does not move the buttons under the thumb. */
+.keep-text {
+  margin: 0;
+  min-height: 2.7em;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.fight .keep-done[data-enabled='true'] {
+  background: var(--support);
+}

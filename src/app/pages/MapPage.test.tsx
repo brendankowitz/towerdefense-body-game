@@ -5,6 +5,7 @@ import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { MapPage } from './MapPage';
 import { BODY_NODES, CASE_REGIONS } from '@game/content/body';
 import { CASE_BY_ID } from '@game/content/cases';
+import { PATIENTS } from '@game/content/patients';
 import { SHORE_UP_COST } from '@game/content/rules';
 import { hotCases, nodeOf } from '@game/front';
 import { clearCase, createFreshProfile, strainRows, type Profile } from '@game/progression';
@@ -266,17 +267,11 @@ describe('MapPage', () => {
       expect(screen.getByTestId('location').textContent).toBe('/');
     });
 
-    it('starts a new body from the run-over screen', async () => {
+    it('asks whose body it is when a new one is started', async () => {
       localStorage.setItem(STORAGE_KEY, encode(lostProfile()));
       await renderMap();
-
       fireEvent.click(screen.getByTestId('reset-run'));
-      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-
-      const fresh = createFreshProfile();
-      expect(screen.getByText(`DAY ${String(fresh.front.day)} · MORNING`)).toBeInTheDocument();
-      expect(screen.queryByTestId('run-lost')).not.toBeInTheDocument();
-      expect(screen.getByTestId('day-choices')).toBeInTheDocument();
+      expect(screen.getByTestId('location').textContent).toBe('/new-body');
     });
   });
 
@@ -316,15 +311,18 @@ describe('MapPage', () => {
       expect(screen.getByTestId('held-count').textContent).toBe(`${total} / ${total}`);
     });
 
-    it('starts a new body from the run-over screen', async () => {
+    it('asks whose body it is when a new one is started', async () => {
       localStorage.setItem(STORAGE_KEY, encode(wonProfile()));
       await renderMap();
-
       fireEvent.click(screen.getByTestId('reset-run'));
-      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-
-      expect(screen.queryByTestId('run-won')).not.toBeInTheDocument();
-      expect(screen.getByTestId('day-choices')).toBeInTheDocument();
+      expect(screen.getByTestId('location').textContent).toBe('/new-body');
     });
+  });
+
+  it('says whose body it is', async () => {
+    localStorage.setItem(STORAGE_KEY, encode({ ...PROFILE, patient: 'toddler' }));
+    const { container } = await renderMap();
+    expect(screen.getByTestId('patient').textContent).toBe(PATIENTS.toddler.name);
+    expect(container.querySelector('[data-patient="toddler"]')).toBeInTheDocument();
   });
 });

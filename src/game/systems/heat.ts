@@ -57,8 +57,12 @@ export function cellPace(state: SimState): number {
 export function loseTissue(state: SimState, pips: number): void {
   const price = sumOf(state.heat, (effects) => effects.tissuePrice);
   for (let lost = 0; lost < pips; lost += 1) {
-    if (price > 0 && state.energy >= price) state.energy -= price;
-    else state.tissue -= 1;
+    if (state.heat !== null && price > 0 && state.energy >= price) {
+      state.energy -= price;
+      state.heat.reservesSpent += 1;
+    } else {
+      state.tissue -= 1;
+    }
   }
 }
 
@@ -165,9 +169,14 @@ export function rewardBreak(state: SimState): void {
   const { heat } = state;
   if (heat === null) return;
   tagEverything(state, sumOf(heat, (effects) => effects.flush));
-  if (anyOf(heat, (effects) => effects.breakReadies)) readyCells(state);
+  if (anyOf(heat, (effects) => effects.breakReadies)) {
+    readyCells(state);
+    heat.secondWinds += 1;
+  }
   if (heat.temperature >= FEVER_HEALS_FROM) {
-    state.tissue = Math.min(TISSUE_PIPS, state.tissue + sumOf(heat, (effects) => effects.breakHeals));
+    const healed = Math.min(TISSUE_PIPS - state.tissue, sumOf(heat, (effects) => effects.breakHeals));
+    state.tissue += healed;
+    heat.tissueRegrown += healed;
   }
 }
 
