@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MUTATIONS } from '../../src/game/content/mutations';
 import { maturationAt, placeDefender, reabsorbDefender, towerAt } from '../../src/game/commands';
 import { CASES } from '../../src/game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '../../src/game/content/defenders';
@@ -227,7 +228,7 @@ describe('the heat axis', () => {
     expect(play('none')).toMatchObject({ breaks: 0, feverEnergy: 0, burns: 0, mutations: [] });
   });
 
-  it('separates a player who breaks fevers from one who is burnt by them, on the same draft', () => {
+  it('separates a player who breaks fevers from one who is burnt by them', () => {
     const competent = play({ player: 'competent', seed: 1 });
     const newcomer = play({ player: 'newcomer', seed: 1 });
 
@@ -237,9 +238,9 @@ describe('the heat axis', () => {
     expect(newcomer.breaks).toBe(0);
     expect(newcomer.burns).toBeGreaterThan(0);
 
-    const shared = Math.min(competent.mutations.length, newcomer.mutations.length);
-    expect(shared).toBeGreaterThan(0);
-    expect(newcomer.mutations.slice(0, shared)).toEqual(competent.mutations.slice(0, shared));
+    // Nor are they offered what is only of use to somebody who breaks fevers.
+    expect(newcomer.mutations.length).toBeGreaterThan(0);
+    for (const id of newcomer.mutations) expect(MUTATIONS[id].afterBreak, id).toBeUndefined();
   });
 
   it('replays from its seed, and drafts differently from another', () => {

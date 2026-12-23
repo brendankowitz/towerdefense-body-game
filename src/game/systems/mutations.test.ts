@@ -18,16 +18,20 @@ import { boardStats } from './stats';
 
 type Hot = SimState & { heat: Heat };
 
-function play(kept: readonly MutationId[], cells: readonly DefenderKind[] = [], caseId: CaseId = 'forearm'): Hot {
-  const state = createSimState({
-    caseId, immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0, heat: { seed: 1, kept },
-  });
+function placeCells(state: SimState, cells: readonly DefenderKind[]): void {
   state.energy = 5000;
   cells.forEach((kind, spot) => {
     state.selected = kind;
     placeDefender(state, spot);
   });
   state.energy = 0;
+}
+
+function play(kept: readonly MutationId[], cells: readonly DefenderKind[] = [], caseId: CaseId = 'forearm'): Hot {
+  const state = createSimState({
+    caseId, immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0, heat: { seed: 1, kept },
+  });
+  placeCells(state, cells);
   state.phase = 'wave';
   return state as Hot;
 }
@@ -235,8 +239,8 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
       startWave(state);
       return [spent, energy - state.energy, state.arrivals.map((arrival) => arrival.kind)];
     };
-    expect(both('calledUp', start(200))).toEqual([[0, 0, []], [80, 80, ['antibody', 'killer']]]);
-    expect(both('calledUp', start(79))).toEqual([[0, 0, []], [0, 0, []]]);
+    expect(both('calledUp', start(200))).toEqual([[0, 0, []], [50, 50, ['antibody', 'killer']]]);
+    expect(both('calledUp', start(49))).toEqual([[0, 0, []], [0, 0, []]]);
   },
   rushHour: () => {
     const [without, withIt] = both('rushHour', (state) => {
@@ -308,6 +312,11 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
       };
       expect(both('masterKey', tagged, ['anti']), kind).toEqual([false, true]);
     }
+    // The tag holds, and does not burn.
+    const state = play(['masterKey']);
+    const body = addEnemy(state, 'mrsa', { tag: 9 });
+    step(state, STEP_SECONDS);
+    expect(body.hp).toBe(body.maxHp);
   },
   killingSpree: () => {
     const wait = (hp: number) => (state: Hot): number => {
@@ -368,10 +377,46 @@ describe('every mutation does what its card says', () => {
         caseId, immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0, heat: { seed },
       });
       state.waveIndex = waveIndex;
+      placeCells(state, ['anti']);
       dealMutations(state);
       return state.heat?.offer.includes('masterKey') === true;
     }).some(Boolean);
     expect(everOffered('vesper', 0)).toBe(true);
     expect(everOffered('forearm', 0)).toBe(false);
+  });
+
+  /** Every card that could be dealt to this board now. */
+  const pool = (cells: readonly DefenderKind[], day: number, broken: boolean): ReadonlySet<MutationId> => {
+    const seen = new Set<MutationId>();
+    for (let seed = 0; seed < 300; seed += 1) {
+      const state = createSimState({
+        caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day, totalKills: 0, heat: { seed },
+      });
+      placeCells(state, cells);
+      state.phase = 'wave';
+      if (broken) breakAt(FEVER_BURN_AT)(state as Hot);
+      dealMutations(state);
+      for (const id of state.heat?.offer ?? []) seen.add(id);
+    }
+    return seen;
+  };
+
+  it('offers a card about one cell only to a board that has that cell', () => {
+    const cards = (cells: readonly DefenderKind[]): boolean => pool(cells, 10, true).has('ironClots');
+    expect([cards(['phago']), cards(['phago', 'clot'])]).toEqual([false, true]);
+  });
+
+  it('holds back what heats the body or pays for breaking until a fever has been broken', () => {
+    const late = MUTATION_ORDER.filter((id) => MUTATIONS[id].afterBreak === true);
+    const [before, after] = [pool(['phago'], 10, false), pool(['phago'], 10, true)];
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.filter((id) => before.has(id))).toEqual([]);
+    expect(late.filter((id) => !after.has(id))).toEqual([]);
+  });
+
+  it('still has plenty to deal in the very first draft', () => {
+    for (const cells of [['phago'], ['clot'], ['anti'], ['phago', 'clot']] as const) {
+      expect(pool(cells, 1, false).size, cells.join()).toBeGreaterThanOrEqual((MUTATION_CHOICES + 1) * 2);
+    }
   });
 });

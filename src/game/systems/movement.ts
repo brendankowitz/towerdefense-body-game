@@ -47,7 +47,7 @@ export function applyMovement(
 
     if (enemy.tag > 0) {
       enemy.tag -= dt;
-      enemy.hp -= burn * dt;
+      if (stats.noTag !== true) enemy.hp -= burn * dt;
     }
     if (stats.regen !== undefined && enemy.tag <= 0) {
       enemy.hp = Math.min(enemy.maxHp, enemy.hp + stats.regen * dt);

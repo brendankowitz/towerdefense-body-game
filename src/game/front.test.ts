@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_REGIONS, ENTRY_REGIONS } from './content/body';
+import { CASE_BY_ID } from './content/cases';
 import { DOOR_RESIST_PER_CLEAR, IMMUNITY_MAX, OUTBREAK_INTERVAL, SIEGE_BASE_DAYS } from './content/rules';
 import {
   createFront, endDay, heldRegionCount, holdCore, holdRegion, hotCases, isCoreBesieged, isLastStand,
-  isRunLost, isRunWon, loseCore, MAX_DOOR_RESISTANCE, seedOutbreak, shoreUp, stateOf, stepSickness,
+  isRunLost, isRunWon, loseCore, MAX_DOOR_RESISTANCE, nodeOf, seedOutbreak, shoreUp, stateOf, stepSickness,
   wallDays, wallStatus,
   type Front,
 } from './front';
@@ -241,9 +242,56 @@ describe('new outbreaks open doors', () => {
   /** The counterpart: a door the player is standing on is a door the sickness cannot come back in at. */
   it('never opens a door on ground the player holds', () => {
     const front: Front = {
-      infected: [], held: ENTRY_REGIONS.map((n) => n.id), siege: {}, day: OUTBREAK_INTERVAL, rngState: 3, lost: false,
+      infected: [], held: CASE_REGIONS.map((n) => n.id), siege: {}, day: OUTBREAK_INTERVAL, rngState: 3, lost: false,
     };
     expect(seedOutbreak(front, NO_IMMUNITY).infected).toEqual([]);
+  });
+
+  /**
+   * The regions with no door are only ever reached by spread, and a player who holds every door may
+   * have left nothing to spread. Any day will do, whatever the body is immune to: there is nothing
+   * else to do on it.
+   */
+  it('takes a region without a door once every door is held and there is nothing to fight', () => {
+    const doors = ENTRY_REGIONS.map((n) => n.id);
+    const inside = CASE_REGIONS.map((n) => n.id).filter((id) => !doors.includes(id));
+    const immune = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
+    // Nothing left at all, and what is left stuck in a joint.
+    for (const infected of [[], ['kneeL']] as const) {
+      for (let day = OUTBREAK_INTERVAL; day < OUTBREAK_INTERVAL * 2; day += 1) {
+        const front: Front = { infected, held: doors, siege: {}, day, rngState: day, lost: false };
+        const [fresh, ...rest] = seedOutbreak(front, immune).infected.filter((id) => id !== 'kneeL');
+        expect(rest).toEqual([]);
+        expect(inside).toContain(fresh);
+      }
+    }
+  });
+
+  it('waits its turn while a case is still burning or a door is still open', () => {
+    const doors = ENTRY_REGIONS.map((n) => n.id);
+    const day = OUTBREAK_INTERVAL + 1;
+    const burning: Front = { infected: ['gut'], held: doors, siege: {}, day, rngState: 3, lost: false };
+    expect(seedOutbreak(burning, NO_IMMUNITY).infected).toEqual(['gut']);
+    const ajar: Front = { infected: [], held: doors.slice(1), siege: {}, day, rngState: 3, lost: false };
+    expect(seedOutbreak(ajar, NO_IMMUNITY).infected).toEqual([]);
+  });
+
+  /** A body that wins everything has to be able to finish, with or without walls that cannot fall. */
+  it.each([true, false])('lets a player who wins every case win the run (walls cannot fall: %s)', (wallsCannotFall) => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      let front = createFront(seed);
+      const immunity = { staph: 0, film: 0, virus: 0 };
+      while (!isRunWon(front) && front.day < 120) {
+        const [caseId] = hotCases(front);
+        if (caseId !== undefined) {
+          const strain = CASE_BY_ID[caseId].credits;
+          immunity[strain] = Math.min(IMMUNITY_MAX, immunity[strain] + 1);
+          front = holdRegion(front, nodeOf(caseId));
+        }
+        front = endDay(front, immunity, { wallsCannotFall });
+      }
+      expect(isRunWon(front), `seed ${String(seed)}`).toBe(true);
+    }
   });
 
   /**

@@ -95,7 +95,7 @@ export function createSimState(input: SimInput): SimState {
     fever: 0,
     heat: input.heat === undefined ? null : {
       temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, patient, kept, mutations: kept, offer: [],
-      reservesSpent: 0, tissueRegrown: 0, secondWinds: 0,
+      breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0,
     },
 
     queue: [],
