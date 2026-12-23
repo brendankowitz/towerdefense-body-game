@@ -27,7 +27,6 @@ export interface HudSnapshot {
   readonly selected: DefenderKind | null;
   readonly fast: boolean;
   readonly feverSeconds: number;
-  readonly feverUsed: boolean;
   /** Degrees to one decimal, or null on a case played without a fever. */
   readonly temperature: number | null;
   /** Energy for breaking the fever now. Zero while there is not one worth breaking. */
@@ -62,7 +61,6 @@ function readSnapshot(state: SimState): HudSnapshot {
     selected: state.selected,
     fast: state.fast,
     feverSeconds: state.fever,
-    feverUsed: state.feverUsed,
     temperature: state.heat === null ? null : Math.round(state.heat.temperature * 10) / 10,
     feverPayout: state.heat !== null && canBreakFever(state) ? feverPayout(state.heat.temperature) : 0,
     offer: state.heat?.offer ?? NO_OFFER,
@@ -79,7 +77,7 @@ function sameSnapshot(a: HudSnapshot, b: HudSnapshot): boolean {
     a.phase === b.phase && a.result === b.result && a.energy === b.energy &&
     a.tissue === b.tissue && a.waveIndex === b.waveIndex && a.waveCount === b.waveCount &&
     a.selected === b.selected && a.fast === b.fast &&
-    Math.ceil(a.feverSeconds) === Math.ceil(b.feverSeconds) && a.feverUsed === b.feverUsed &&
+    Math.ceil(a.feverSeconds) === Math.ceil(b.feverSeconds) &&
     a.temperature === b.temperature && a.feverPayout === b.feverPayout && a.offer === b.offer &&
     a.enemyCount === b.enemyCount && a.occupiedMask === b.occupiedMask &&
     a.waveKills === b.waveKills && a.waveLeaks === b.waveLeaks

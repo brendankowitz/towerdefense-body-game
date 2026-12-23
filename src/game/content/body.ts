@@ -31,19 +31,19 @@ export interface BodyNode {
 export const BODY_NODES: readonly BodyNode[] = [
   { id: 'sinus', x: 187, y: 56, r: 24, label: 'SINUS', entry: true },
   { id: 'throat', x: 187, y: 108, r: 19, label: 'THROAT', entry: true },
-  { id: 'lungL', x: 128, y: 148, r: 21 },
-  { id: 'lungR', x: 246, y: 148, r: 21 },
+  { id: 'lungL', x: 128, y: 148, r: 21, label: 'LUNG' },
+  { id: 'lungR', x: 246, y: 148, r: 21, label: 'LUNG' },
   { id: 'heart', x: 187, y: 176, r: 30, core: true, label: 'HEART · CORE' },
   { id: 'stomach', x: 187, y: 254, r: 23, label: 'STOMACH', entry: true },
-  { id: 'gut', x: 187, y: 322, r: 19 },
+  { id: 'gut', x: 187, y: 322, r: 19, label: 'GUT' },
   { id: 'shoulder', x: 104, y: 196, r: 15, connective: true },
   { id: 'forearm', x: 64, y: 252, r: 26, label: 'FOREARM', entry: true },
   { id: 'shoulderR', x: 270, y: 196, r: 15, connective: true },
   { id: 'handR', x: 310, y: 252, r: 22, label: 'HAND', entry: true },
   { id: 'kneeL', x: 146, y: 386, r: 15, connective: true },
   { id: 'kneeR', x: 228, y: 386, r: 15, connective: true },
-  { id: 'footL', x: 146, y: 452, r: 21, entry: true },
-  { id: 'footR', x: 228, y: 452, r: 21, entry: true },
+  { id: 'footL', x: 146, y: 452, r: 21, label: 'FOOT', entry: true },
+  { id: 'footR', x: 228, y: 452, r: 21, label: 'FOOT', entry: true },
 ];
 
 /**

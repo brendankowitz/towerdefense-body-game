@@ -1,11 +1,12 @@
 import { arrivalKindFor, strainOf } from '@game/arrivals';
 import { caseHasRule, type CaseDefinition } from '@game/content/cases';
-import { DEFENDERS, DEFENDER_BLURBS, DEFENDER_ORDER } from '@game/content/defenders';
+import { DEFENDER_BLURBS, DEFENDER_ORDER } from '@game/content/defenders';
 import { PATHOGENS } from '@game/content/pathogens';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
-import { palette } from '@theme/tokens';
 import type { PathogenKind, StrainId } from '@game/types';
+import { GERM_RAMPS } from '@render/art/palette';
+import { cellColor } from './CellPortrait';
 
 interface BriefProps {
   readonly definition: CaseDefinition;
@@ -125,7 +126,7 @@ export function Brief({ definition, strainClears, memory, onStartCase, onBack }:
                 <span
                   className="row-swatch"
                   data-shape={PATHOGENS[kind].shape}
-                  style={{ background: palette[PATHOGENS[kind].token].css }}
+                  style={{ background: GERM_RAMPS[kind].base }}
                 />
                 <span className="row-name">{PATHOGENS[kind].name}</span>
                 <span className="row-note">{PATHOGENS[kind].note}</span>
@@ -138,7 +139,7 @@ export function Brief({ definition, strainClears, memory, onStartCase, onBack }:
           <span className="mono kicker">WAYS TO STOP THEM</span>
           {DEFENDER_ORDER.map((kind) => (
             <div key={kind} className="row row-stacked" data-testid="brief-verb">
-              <span className="row-swatch" style={{ background: palette[DEFENDERS[kind].token].css }} />
+              <span className="row-swatch" style={{ background: cellColor(kind) }} />
               <div className="row-text">
                 <span className="row-name">{DEFENDER_BLURBS[kind].name}</span>
                 <span className="row-note">{DEFENDER_BLURBS[kind].text}</span>

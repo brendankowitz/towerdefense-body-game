@@ -748,6 +748,18 @@ describe('build spots are usable', () => {
   });
 });
 
+/** Far enough apart that two cells do not overlap and a tap means one of them. */
+const MIN_SPOT_GAP = 50;
+/** Smaller than the gap between spots: an arrival is drawn smaller than a placed cell and is never tapped. */
+const MIN_MOUNT_CLEARANCE = 32;
+
+it('keeps every two build spots of a case apart', () => {
+  const crowded = CASES.flatMap((c) => c.spots.flatMap((a, i) => c.spots.slice(i + 1)
+    .filter((b) => distance(a[0], a[1], b[0], b[1]) < MIN_SPOT_GAP)
+    .map(() => c.id)));
+  expect(crowded).toEqual([]);
+});
+
 describe('mount points', () => {
   /**
    * Help that arrives where nothing can happen is decoration. The same measure that keeps a build
@@ -778,6 +790,14 @@ describe('mount points', () => {
           .toBeLessThanOrEqual(MOUNT_CLUSTER_RADIUS);
       });
     }
+  });
+
+  /** An arrival standing on top of a placed cell hides both. */
+  it('stands every mount point clear of the build spots', () => {
+    const close = CASES.flatMap((c) => c.mounts
+      .filter((mount) => c.spots.some(([x, y]) => distance(x, y, mount[0], mount[1]) < MIN_MOUNT_CLEARANCE))
+      .map(() => c.id));
+    expect(close).toEqual([]);
   });
 
   it('gives every case at least one', () => {

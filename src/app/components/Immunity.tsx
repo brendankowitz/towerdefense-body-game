@@ -1,7 +1,6 @@
 import type { StrainRow } from '@game/progression';
 import { IMMUNITY_MAX } from '@game/content/rules';
-import { PATHOGENS } from '@game/content/pathogens';
-import { palette } from '@theme/tokens';
+import { GERM_RAMPS } from '@render/art/palette';
 
 interface ImmunityProps {
   readonly rows: readonly StrainRow[];
@@ -40,7 +39,7 @@ export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onReset
                   Whether it is held is carried by data-held, not by recolouring identity. */}
               <span
                 className="strain-swatch"
-                style={{ background: palette[PATHOGENS[row.key].token].css }}
+                style={{ background: GERM_RAMPS[row.key].base }}
               />
               <div className="row-text">
                 <span className="row-name">{row.name}</span>

@@ -20,7 +20,7 @@ describe('VoiceLimiter', () => {
     expect(admitted).toHaveLength(MAX_VOICES);
 
     expect(limiter.admit('leak', 0, 1)).toBe(true);
-    const alerts: CueName[] = ['burn', 'feverOn', 'feverBreak', 'mutation', 'waveHeld', 'caseWon'];
+    const alerts: CueName[] = ['burn', 'feverBreak', 'mutation', 'waveHeld', 'caseWon'];
     expect(alerts.filter((name) => limiter.admit(name, 0, 1))).toHaveLength(MAX_VOICES_WITH_ALERTS - MAX_VOICES - 1);
 
     expect(limiter.admit('heartbeat', 2, 1)).toBe(true);

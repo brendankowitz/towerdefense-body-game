@@ -40,8 +40,8 @@ const FURTHER = { range: 1.12 } as const;
 export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   bottomless: {
     id: 'bottomless', name: 'Bottomless', kind: 'phago',
-    text: 'Phagocytes hold 60% more before they rest.',
-    stats: { phago: { capacity: 1.6 } },
+    text: 'Phagocytes hold twice as much before they rest.',
+    stats: { phago: { capacity: 2 } },
   },
   longArms: {
     id: 'longArms', name: 'Long arms', kind: 'phago',
@@ -51,7 +51,7 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   kissOfDeath: {
     id: 'kissOfDeath', name: 'Kiss of death', kind: 'anti',
     text: 'Tagged germs burst when they die and hurt whatever is close.',
-    burstOnDeath: 16,
+    burstOnDeath: 8,
   },
   hotBlooded: {
     id: 'hotBlooded', name: 'Hot blooded', kind: 'nk',
@@ -61,7 +61,7 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   coldSweat: {
     id: 'coldSweat', name: 'Cold sweat', kind: 'mem',
     text: 'Breaking a fever also hurts every germ on the board.',
-    sweat: 26,
+    sweat: 40,
   },
   triggerHappy: {
     id: 'triggerHappy', name: 'Trigger happy', kind: 'nk',
@@ -71,8 +71,8 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   },
   slowBurn: {
     id: 'slowBurn', name: 'Slow burn', kind: 'anti',
-    text: 'Antibody tags burn twice as hard.',
-    stats: { anti: { dot: 2 } },
+    text: 'Antibody tags burn half as hard again.',
+    stats: { anti: { dot: 1.5 } },
   },
   scarTissue: {
     id: 'scarTissue', name: 'Scar tissue', kind: 'clot',

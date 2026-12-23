@@ -222,10 +222,9 @@ export interface SimState {
   selected: DefenderKind | null;
   fast: boolean;
 
-  /** Seconds of slowed bodies left. Bought by either fever: the one-use button or a broken one. */
+  /** Seconds of slowed bodies left. Bought by breaking a fever. */
   fever: number;
-  feverUsed: boolean;
-  /** Null on a case played without the temperature and the draft. See `HEAT_CASES`. */
+  /** Null on a case played without the temperature and the draft. Only sweeps and tests play one. */
   heat: Heat | null;
 
   queue: PathogenKind[];

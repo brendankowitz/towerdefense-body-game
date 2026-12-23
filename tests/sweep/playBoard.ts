@@ -1,13 +1,14 @@
 import {
-  advanceToNextWave, matureDefender, maturationAt, placeDefender, startWave, towerAt,
+  advanceToNextWave, breakFever, matureDefender, maturationAt, placeDefender, startWave, takeMutation, towerAt,
 } from '../../src/game/commands';
 import { CASES, CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedFormOf } from '../../src/game/content/maturation';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX, STEP_SECONDS } from '../../src/game/content/rules';
+import { createRng, mixSeed } from '../../src/game/rng';
 import { createSimState } from '../../src/game/state';
 import { step } from '../../src/game/step';
-import type { CaseId, DefenderKind, SimState, StrainId } from '../../src/game/types';
+import type { CaseId, DefenderKind, MutationId, SimState, StrainId } from '../../src/game/types';
 
 /**
  * Plays one board of one case through the real simulation, on the real fixed timestep, with the
@@ -62,6 +63,14 @@ export interface BoardOutcome {
    */
   readonly standing: number;
   readonly standingKillers: number;
+  /** Energy nobody spent. The reading for whether the board still gives a player anything to buy. */
+  readonly unspent: number;
+  /** Fevers broken, what they paid, and pips burnt by fevers nobody broke. Zero under `'none'`. */
+  readonly breaks: number;
+  readonly feverEnergy: number;
+  readonly burns: number;
+  /** What the draft came to, in the order it was taken. */
+  readonly mutations: readonly MutationId[];
   /** True if a wave hit the step ceiling — a bug in the sweep or a stall in the simulation. */
   readonly stalled: boolean;
 }
@@ -140,16 +149,19 @@ export function* everyBoard(
  * name a wave for, and cheapest-first is the ordering that gets the most cells onto the board
  * soonest. Ties break on spot index, so the sweep is deterministic.
  *
- * What this deliberately does not model: reabsorbing a cell and calling fever. Both are real
- * decisions, both are optional, and a player who declines them plays exactly this policy — so a
+ * What this deliberately does not model: reabsorbing a cell. It is a real decision, it is
+ * optional, and a player who declines it plays exactly this policy — so a
  * clear rate measured here is a floor on what a thinking player can reach, which is the right
  * direction for a floor to be wrong in.
  *
  * Maturing used to be on that list, with the same "can only help" justification. It is now a
  * policy of its own (`MaturationPolicy`, crossed with `GrowableSet`) and it was measured, because
  * "optional" and "an improvement" are not the same claim — and one of the three forms was a rout.
- * The floor survives on the first claim alone: a player who declines all three plays exactly this
+ * The floor survives on the first claim alone: a player who declines both plays exactly this
  * policy, so best play is at least this good whatever those decisions turn out to be worth.
+ *
+ * The fever is not on that list either: it is on in every case and a player who ignores it is burned
+ * by it, so ignoring it is a policy of its own. See `HeatPolicy`.
  */
 function buyCheapestFirst(state: SimState, board: readonly DefenderKind[]): number {
   const pending = board
@@ -294,6 +306,36 @@ export function runBuildPhase(
 export type ArrivalPolicy = 'none' | 'earned';
 
 /**
+ * How a run plays the fever and the draft, and the axis that separates the game as shipped from the
+ * one the season was first tuned on.
+ *
+ * - `'none'` — neither rule exists. Every clear rate recorded before 2026-12-22 is this one.
+ * - `'competent'` — breaks the fever every time it reaches `COMPETENT_BREAK_AT`.
+ * - `'newcomer'` — has not understood the gauge: never breaks one, and is burned for it.
+ *
+ * Both players draft, because the game holds the next wave until they do, and both pick at random
+ * from the seed. A player who reads the cards does better, so these rates are a floor in the same
+ * direction `buyCheapestFirst` is.
+ *
+ * The seed is the run's own: it deals the cards as well as choosing between them, so a sweep hands
+ * every board a different one or it measures a single draft. Never defaulted, for the reason
+ * `GrowableSet` is not.
+ */
+export type HeatPolicy = 'none' | { readonly player: 'competent' | 'newcomer'; readonly seed: number };
+
+/** Half a degree under the burn: late enough to be paid well, early enough to survive a slow thumb. */
+export const COMPETENT_BREAK_AT = 40.5;
+
+/** Everything a wave's draft offers, settled by one seeded draw. */
+function takeSeededPick(state: SimState, seed: number): void {
+  if (state.heat === null || state.heat.offer.length === 0) return;
+  // Mixed twice over so the choice is not the same variate that dealt the first card.
+  const rng = createRng(mixSeed(mixSeed(seed, 0x5eed), state.waveIndex));
+  const pick = state.heat.offer[Math.floor(rng.next() * state.heat.offer.length)];
+  if (pick !== undefined) takeMutation(state, pick);
+}
+
+/**
  * Everything about a run that decides how a board plays, handed in rather than derived from a
  * count of cleared cases.
  *
@@ -313,6 +355,8 @@ export interface BoardContext {
   readonly blocksAmnesia: boolean;
   /** See `ArrivalPolicy` above. Required, and for the reason stated there. */
   readonly arrivals: ArrivalPolicy;
+  /** See `HeatPolicy` above. Required, and for the reason stated there. */
+  readonly heat: HeatPolicy;
 }
 
 /**
@@ -346,7 +390,9 @@ export function playBoardIn(
     day: context.day,
     totalKills: 0,
     blocksAmnesia: context.blocksAmnesia,
+    ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed } }),
   });
+  const breaksFevers = context.heat !== 'none' && context.heat.player === 'competent';
 
   // Nothing can land under `'none'` — every strain is at zero, so `noteRecognition` banks nothing
   // — and nothing can land with the feature off, so neither pays for the watch.
@@ -359,6 +405,24 @@ export function playBoardIn(
   let standing = 0;
   let standingKillers = 0;
   let occupied = 0;
+  let breaks = 0;
+  let feverEnergy = 0;
+  let burns = 0;
+  const outcome = (cleared: boolean, stalled: boolean): BoardOutcome => ({
+    cleared,
+    lastWave: state.waveIndex + 1,
+    tissue: state.tissue,
+    built,
+    grown,
+    standing,
+    standingKillers,
+    unspent: state.energy,
+    breaks,
+    feverEnergy,
+    burns,
+    mutations: state.heat?.mutations ?? [],
+    stalled,
+  });
   for (;;) {
     const spend = runBuildPhase(state, board, policy, kinds);
     built += spend.built;
@@ -367,7 +431,17 @@ export function playBoardIn(
 
     let steps = 0;
     while (state.phase === 'wave') {
+      const burnTimer = state.heat?.burnTimer ?? 0;
       step(state, STEP_SECONDS);
+      if (state.heat !== null) {
+        // The timer only ever falls inside a step when a burn resets it.
+        if (state.heat.burnTimer < burnTimer) burns += 1;
+        if (breaksFevers && state.heat.temperature >= COMPETENT_BREAK_AT) {
+          const paid = breakFever(state);
+          if (paid > 0) breaks += 1;
+          feverEnergy += paid;
+        }
+      }
       if (watching) {
         const now = occupancyOf(state);
         const fresh = now & ~occupied;
@@ -381,33 +455,12 @@ export function playBoardIn(
         occupied = now;
       }
       steps += 1;
-      if (steps > MAX_STEPS_PER_WAVE) {
-        return {
-          cleared: false,
-          lastWave: state.waveIndex + 1,
-          tissue: state.tissue,
-          built,
-          grown,
-          standing,
-          standingKillers,
-          stalled: true,
-        };
-      }
+      if (steps > MAX_STEPS_PER_WAVE) return outcome(false, true);
     }
 
-    if (state.result !== 'wave') {
-      return {
-        cleared: state.result === 'case',
-        lastWave: state.waveIndex + 1,
-        tissue: state.tissue,
-        built,
-        grown,
-        standing,
-        standingKillers,
-        stalled: false,
-      };
-    }
+    if (state.result !== 'wave') return outcome(state.result === 'case', false);
 
+    if (context.heat !== 'none') takeSeededPick(state, context.heat.seed);
     advanceToNextWave(state);
   }
 }
@@ -437,6 +490,7 @@ export function playBoard(
   policy: MaturationPolicy,
   kinds: GrowableSet,
   arrivals: ArrivalPolicy,
+  heat: HeatPolicy,
 ): BoardOutcome {
   return playBoardIn({
     caseId,
@@ -446,5 +500,6 @@ export function playBoard(
     day: daysElapsed + 1,
     blocksAmnesia: false,
     arrivals,
+    heat,
   }, board, policy, kinds);
 }

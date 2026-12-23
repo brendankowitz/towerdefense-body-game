@@ -1,5 +1,4 @@
 import { CASE_BY_ID } from '../content/cases';
-import { PATHOGENS } from '../content/pathogens';
 import {
   IMMUNITY_MAX,
   SPAWN_BASE_INTERVAL,
@@ -10,6 +9,7 @@ import { positionAt } from '../path';
 import { createRng, waveSeed } from '../rng';
 import { hasRule } from '../state';
 import type { PathogenKind, SimState } from '../types';
+import { bodyHealth } from './heat';
 
 /** Entries are expanded in wave-table order, then shuffled with the wave's own seeded generator. */
 export function buildQueue(state: SimState): PathogenKind[] {
@@ -56,7 +56,7 @@ export function applySpawn(state: SimState, dt: number): void {
   if (bounced) {
     state.shieldedWave = state.waveIndex;
   } else {
-    const stats = PATHOGENS[kind];
+    const hp = bodyHealth(state, kind);
     const [x, y] = positionAt(state.path, 0);
     state.enemies.push({
       id: state.nextEnemyId,
@@ -64,8 +64,8 @@ export function applySpawn(state: SimState, dt: number): void {
       distance: 0,
       x,
       y,
-      hp: stats.hp,
-      maxHp: stats.hp,
+      hp,
+      maxHp: hp,
       tag: 0,
       generation: 0,
     });

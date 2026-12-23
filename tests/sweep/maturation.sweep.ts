@@ -194,7 +194,7 @@ function compareCase({ caseId, daysElapsed }: SweepCase): CaseComparison {
     const outcomes = RUNS.map(
       // `'earned'` is the season-order immunity this comparison has always played, stated rather
       // than defaulted — see `ArrivalPolicy` in `playBoard.ts` for why there is no default left.
-      (run) => playBoard(caseId, daysElapsed, board, run.policy, run.kinds, 'earned'),
+      (run) => playBoard(caseId, daysElapsed, board, run.policy, run.kinds, 'earned', 'none'),
     );
     const baseline = outcomes[RUNS.findIndex((run) => run.policy === 'never')];
     if (baseline === undefined) throw new Error('the comparison has no never run to compare to');

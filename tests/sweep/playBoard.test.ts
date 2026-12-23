@@ -7,7 +7,7 @@ import { createSimState } from '../../src/game/state';
 import type { DefenderKind, SimState, StrainId } from '../../src/game/types';
 import {
   EVERY_GROWABLE, growCheapestFirst, immunityAfter, playBoard, playBoardIn, runBuildPhase,
-  type ArrivalPolicy, type BoardOutcome, type GrowableSet, type MaturationPolicy,
+  type ArrivalPolicy, type BoardOutcome, type GrowableSet, type HeatPolicy, type MaturationPolicy,
 } from './playBoard';
 
 /**
@@ -196,8 +196,8 @@ describe('playBoard', () => {
   it('carries the policy through a whole run', () => {
     const board = boardOf('phago');
 
-    const never = playBoard(LATE_CASE, LATE_CLEARS, board, 'never', EVERY_GROWABLE, 'earned');
-    const surplus = playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', EVERY_GROWABLE, 'earned');
+    const never = playBoard(LATE_CASE, LATE_CLEARS, board, 'never', EVERY_GROWABLE, 'earned', 'none');
+    const surplus = playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', EVERY_GROWABLE, 'earned', 'none');
 
     expect(never.grown).toBe(0);
     // Surplus only ever grows on a standing board, so this also says the board was built.
@@ -212,9 +212,40 @@ describe('playBoard', () => {
   it('carries the growable set through a whole run', () => {
     const board = boardOf('phago');
 
-    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['phago'], 'earned').grown)
+    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['phago'], 'earned', 'none').grown)
       .toBeGreaterThan(0);
-    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['anti'], 'earned').grown).toBe(0);
+    expect(playBoard(LATE_CASE, LATE_CLEARS, board, 'surplus', ['anti'], 'earned', 'none').grown).toBe(0);
+  });
+});
+
+describe('the heat axis', () => {
+  const board: readonly DefenderKind[] = ['anti', 'anti', 'phago', 'phago', 'phago'];
+  const play = (heat: HeatPolicy): BoardOutcome =>
+    playBoard(CASE_ID, 0, board, 'never', EVERY_GROWABLE, 'earned', heat);
+
+  it('under none has neither a fever nor a draft', () => {
+    expect(play('none')).toMatchObject({ breaks: 0, feverEnergy: 0, burns: 0, mutations: [] });
+  });
+
+  it('separates a player who breaks fevers from one who is burnt by them, on the same draft', () => {
+    const competent = play({ player: 'competent', seed: 1 });
+    const newcomer = play({ player: 'newcomer', seed: 1 });
+
+    expect(competent.breaks).toBeGreaterThan(0);
+    expect(competent.feverEnergy).toBeGreaterThan(0);
+    expect(competent.burns).toBe(0);
+    expect(newcomer.breaks).toBe(0);
+    expect(newcomer.burns).toBeGreaterThan(0);
+
+    const shared = Math.min(competent.mutations.length, newcomer.mutations.length);
+    expect(shared).toBeGreaterThan(0);
+    expect(newcomer.mutations.slice(0, shared)).toEqual(competent.mutations.slice(0, shared));
+  });
+
+  it('replays from its seed, and drafts differently from another', () => {
+    const drafts = [1, 2, 3, 4].map((seed) => play({ player: 'competent', seed }).mutations.join());
+    expect(play({ player: 'competent', seed: 1 })).toEqual(play({ player: 'competent', seed: 1 }));
+    expect(new Set(drafts).size).toBeGreaterThan(1);
   });
 });
 
@@ -262,14 +293,15 @@ describe('the arrivals axis', () => {
       day: MEMORISED + 1,
       blocksAmnesia: false,
       arrivals,
+      heat: 'none',
     }, MARKING_BOARD, 'never', EVERY_GROWABLE);
   }
 
   it('plays a different game under none when the profile has memory to lose', () => {
     const board = boardOf('phago');
 
-    expect(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'none'))
-      .not.toEqual(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'earned'));
+    expect(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'none', 'none'))
+      .not.toEqual(playBoard(VACCINATED_CASE, MEMORISED, board, 'never', EVERY_GROWABLE, 'earned', 'none'));
   });
 
   it('under none plays the game a profile with no memory plays, on the same day', () => {

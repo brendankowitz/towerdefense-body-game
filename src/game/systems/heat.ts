@@ -1,13 +1,14 @@
 import { DEFENDERS } from '../content/defenders';
 import { MUTATIONS, MUTATION_ORDER, type Mutation } from '../content/mutations';
+import { PATHOGENS } from '../content/pathogens';
 import {
   BODY_TEMPERATURE, BURST_ON_DEATH_RADIUS, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT,
-  FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_MAX, FEVER_PACE, FEVER_PAYOUT, FEVER_PER_KILL,
+  FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE, FEVER_PAYOUT, FEVER_PER_KILL,
   MUTATION_CHOICES,
 } from '../content/rules';
 import { createRng, mixSeed } from '../rng';
 import { distance } from '../state';
-import type { Enemy, Heat, MutationId, SimState } from '../types';
+import type { Enemy, Heat, MutationId, PathogenKind, SimState } from '../types';
 import { isTagged } from './targeting';
 
 /**
@@ -44,6 +45,14 @@ export function feverPace(state: SimState): number {
   if (state.heat === null) return 1;
   const share = feverShare(state.heat.temperature);
   return 1 + share * share * FEVER_PACE;
+}
+
+/**
+ * The health a body arrives with. Everything that puts one on the board asks here — the queue, a
+ * split and a relapse — so a germ and what it leaves behind are never priced on different scales.
+ */
+export function bodyHealth(state: SimState, kind: PathogenKind): number {
+  return PATHOGENS[kind].hp * (state.heat === null ? 1 : 1 + state.waveIndex * FEVER_HEALTH_PER_WAVE);
 }
 
 /** Energy for breaking a fever here. Cubed, for the same reason the pace is squared. */

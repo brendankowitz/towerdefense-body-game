@@ -10,7 +10,7 @@ import { positionAt } from '../path';
 import type { Enemy, SimState } from '../types';
 import { awardKill, grantMemoryXp } from './economy';
 import { applyInflammation, scheduleDormancy } from './hazards';
-import { burstOnDeath, warmFromKill } from './heat';
+import { bodyHealth, burstOnDeath, warmFromKill } from './heat';
 import { boardStats } from './stats';
 
 /**
@@ -35,7 +35,7 @@ function splitOnDeath(state: SimState, enemy: Enemy): void {
   if (enemy.generation !== 0) return;
   if (enemy.kind === 'virus' && state.immunity.virus >= IMMUNITY_MAX) return;
 
-  const childHp = stats.hp * SPLIT_HP_FRACTION;
+  const childHp = bodyHealth(state, enemy.kind) * SPLIT_HP_FRACTION;
   for (let n = 0; n < SPLIT_COUNT; n += 1) {
     const back = SPLIT_BACK_OFFSET + n * SPLIT_BACK_SPACING;
     const childDistance = Math.max(0, enemy.distance - back);
