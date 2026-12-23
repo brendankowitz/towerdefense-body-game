@@ -215,6 +215,10 @@ export class TowerLayer {
   readonly #spots = new Map<number, SpotMemory>();
   #state: SimState | null = null;
 
+  /** How far through its breathing the board is, added up because a hot body breathes faster. */
+  #breathing = 0;
+  #clock = 0;
+
   constructor(art: Art) {
     this.container.addChild(this.#ranges, this.#cells);
     this.#pool = new ViewPool<TowerView>({
@@ -235,6 +239,8 @@ export class TowerLayer {
   draw(state: SimState, director: Director, elapsedSeconds: number, motion: Motion): void {
     this.#remember(state, elapsedSeconds);
     const heat = hotness(state);
+    this.#breathing += (director.clock - this.#clock) * (3 + heat * 6);
+    this.#clock = director.clock;
     const fighting = state.phase === 'wave';
 
     this.#pool.beginFrame();
@@ -244,7 +250,7 @@ export class TowerLayer {
       const still = motion === 'reduced';
       const popping = still ? 0 : 1 - clamp01((memory?.placedAge ?? Number.POSITIVE_INFINITY) / POP_SECONDS);
       const breath = 1
-        + Math.sin(director.clock * (3 + heat * 6) + tower.spotIndex) * 0.03
+        + Math.sin(this.#breathing + tower.spotIndex) * 0.03
         + popping * 0.35 * Math.sin(popping * 12);
 
       view.pose(

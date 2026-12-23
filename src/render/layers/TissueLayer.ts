@@ -56,6 +56,12 @@ export class TissueLayer {
     colorStops: [{ offset: 0, color: BODY_INTERIOR.tissueLit }, { offset: 1, color: BODY_INTERIOR.tissueDeep }],
   });
   #printed: Texture | null = null;
+  /**
+   * How far the blood has run, added up frame by frame because its speed changes. The whole time times
+   * the speed of the moment would carry it backwards whenever a fever cools.
+   */
+  #run = 0;
+  #clock = 0;
 
   constructor(art: Art, caseId: CaseId) {
     this.#points = CASE_BY_ID[caseId].path;
@@ -113,9 +119,12 @@ export class TissueLayer {
 
   /** `heat` is how far into a fever the body is: the blood runs faster for it. */
   draw(clock: number, heat: number): void {
+    const seconds = clock - this.#clock;
+    this.#clock = clock;
+    this.#run = (this.#run + seconds * (BLOOD_SPEED + heat * FEVER_BLOOD_SPEED)) % this.#path.total;
     this.#flow.begin();
     for (let i = 0; i < BLOOD_CELLS; i += 1) {
-      const travelled = (i * BLOOD_SPACING + clock * (BLOOD_SPEED + heat * FEVER_BLOOD_SPEED)) % this.#path.total;
+      const travelled = (i * BLOOD_SPACING + this.#run) % this.#path.total;
       const [x, y] = positionAt(this.#path, travelled);
       this.#flow.stamp('blood-cell', x, y + Math.sin(i * 9) * 7).rotation = i + clock * 0.5;
     }
