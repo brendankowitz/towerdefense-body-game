@@ -97,12 +97,14 @@ export const SPLIT_RADIUS_FACTOR = 0.75;
  *
  * `seed` picks which door the front line opens on. One fixed seed rather than a random draw:
  * `src/game` may not touch `Math.random`, and a fresh body is meant to be the same fresh body
- * every time (decision D7) — the door it opens on is part of that.
+ * every time (decision D7) — the door it opens on is part of that. This one opens on the forearm,
+ * the case tuned to teach the fever. The seed before it opened on the hand, where even with the second
+ * day's cells a player who never breaks a fever won on none of 400 random boards.
  *
  * No `day` here: `front.day` (set by `createFront`) is the only day a profile has. A second
  * `day` on this constant would be exactly the orphaned duplicate this file used to carry.
  */
-export const FRESH_PROFILE = { bank: 240, seed: 1 } as const;
+export const FRESH_PROFILE = { bank: 240, seed: 6 } as const;
 
 /**
  * The front line, and every number it runs on. All three are pacing values and pacing is a property
