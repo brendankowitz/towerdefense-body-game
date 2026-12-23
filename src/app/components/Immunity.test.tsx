@@ -63,7 +63,7 @@ describe('Immunity', () => {
       expect(cards[index]).toHaveTextContent(`${row.name}${row.effect}${row.progress}`);
       expect(screen.getByTestId('kept-for-good')).not.toContainElement(cards[index] ?? null);
     });
-    expect(screen.getByTestId('from-clearing')).toHaveTextContent('THIS BODY ONLY');
+    expect(screen.getByTestId('from-clearing')).toHaveTextContent('NOT KEPT');
   });
 
   it('promises a vaccine to every later body', () => {

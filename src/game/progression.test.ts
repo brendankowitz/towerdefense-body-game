@@ -436,7 +436,8 @@ describe('seasonRows', () => {
     const rows = seasonRows(profile);
 
     expect(rows[0]?.status).toBe('Holding');
-    expect(rows[1]?.status).toBe('2 days left');
+    expect(rows[1]?.status).toBe('Under siege, 2 days left');
+    expect(rows.map((row) => row.state)).toEqual(['done', 'siege']);
   });
 
   /**
@@ -453,7 +454,7 @@ describe('seasonRows', () => {
     const rows = seasonRows(profile);
 
     expect(rows[0]?.status).toBe(wallStatus(profile.front, nodeOf(held.id)));
-    expect(rows[1]?.status).toBe(wallStatus(profile.front, nodeOf(sieged.id)));
+    expect(rows[1]?.status).toContain(wallStatus(profile.front, nodeOf(sieged.id)));
   });
 
   it('says nothing extra about ground on fire for the first time', () => {

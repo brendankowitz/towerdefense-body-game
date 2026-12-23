@@ -43,8 +43,8 @@ export function Immunity({ rows, vaccines, day, kills, regionsHeld, onSeasonClic
           <p className="screen-lede">
             {/* No count of clears: patients start with different amounts and learn at different rates,
                 and each row already says how far along it is. */}
-            Every case you clear teaches its strain. Fill a row, and every body after this one starts
-            with the vaccine.
+            Every case you clear teaches its strain. Learn all of a strain, and every body after this
+            one starts with the vaccine.
           </p>
         </div>
 
@@ -56,13 +56,13 @@ export function Immunity({ rows, vaccines, day, kills, regionsHeld, onSeasonClic
         )}
         {learning.length > 0 && (
           <section data-testid="this-body">
-            <span className="mono kicker">THIS BODY ONLY</span>
+            <span className="mono kicker">STILL LEARNING · FILL TO KEEP</span>
             {learning.map((row) => <StrainCard key={row.key} row={row} />)}
           </section>
         )}
 
         <section data-testid="from-clearing">
-          <span className="mono kicker">CASES CLEARED · THIS BODY ONLY</span>
+          <span className="mono kicker">CASES CLEARED · NOT KEPT</span>
           {vaccines.map((row) => (
             <div key={row.name} className="strain-card" data-testid="vaccine-row" data-held={String(row.held)}>
               <RuleSymbol rule={row.symbol} />
@@ -84,7 +84,7 @@ export function Immunity({ rows, vaccines, day, kills, regionsHeld, onSeasonClic
             </div>
             <div className="stat-tile">
               <span className="mono stat-value" data-testid="stat-kills">{String(kills)}</span>
-              <span className="stat-label">Cleared</span>
+              <span className="stat-label">Germs</span>
             </div>
             <div className="stat-tile">
               <span className="mono stat-value" data-testid="stat-regions">{String(regionsHeld)}</span>

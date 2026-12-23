@@ -678,11 +678,15 @@ section {
 
 .season-status {
   flex: none;
+  max-width: 104px;
+  text-wrap: balance;
+  text-align: right;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
 
+.season-row[data-state='siege'] .season-status,
 .season-row[data-state='now'] .season-status {
   color: color-mix(in oklch, var(--threat) 70%, black);
 }

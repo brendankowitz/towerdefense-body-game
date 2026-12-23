@@ -59,7 +59,7 @@ function germ(art: Art, kind: PathogenKind, pose: PortraitPose): Container {
 
 /**
  * Stops the printing if anybody reaches the edge of their square: past it they would be in somebody
- * else's picture, and a pose shown for two seconds in seven is easy to miss by eye.
+ * else's picture, and a pose shown for one second in seven is easy to miss by eye.
  */
 function checkEdges(sheet: HTMLCanvasElement): void {
   const flat = document.createElement('canvas');

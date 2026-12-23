@@ -313,10 +313,11 @@ export function vaccineRows(profile: Profile): readonly VaccineRow[] {
  * What a row records having happened. A forecast needed `next` for a case not yet reached and
  * `warn`/`unknown` for promises the season had not built yet — a front line has neither: which
  * ground catches fire next is not knowable ahead of the day it happens, and `LATER` is retired
- * for the same reason. What is left is only ever one of two facts about a region: the body took
- * it and still has it, or the sickness is standing on it right now.
+ * for the same reason. What is left is only ever one of three facts about a region: the body took
+ * it and still has it, or has it with the sickness at its wall, or the sickness is standing on it
+ * right now.
  */
-export type SeasonState = 'done' | 'now';
+export type SeasonState = 'done' | 'siege' | 'now';
 
 export interface SeasonRow {
   readonly id: CaseId;
@@ -338,7 +339,7 @@ function regionName(region: string): string {
  * and still holds, chronological in the order it was taken because that is the order `held`
  * itself grows in, followed by every region on fire today. A region can be both cleared once and
  * on fire now — the sickness took it back — and the burning row's status says so
- * rather than a third state, because to the player today it is exactly as fightable as ground
+ * rather than a state of its own, because to the player today it is exactly as fightable as ground
  * that has never been held.
  */
 export function seasonRows(profile: Profile): readonly SeasonRow[] {
@@ -348,12 +349,13 @@ export function seasonRows(profile: Profile): readonly SeasonRow[] {
     const caseId = caseAt(node);
     if (caseId === null) return [];
     const definition = CASE_BY_ID[caseId];
+    const besieged = front.siege[node] !== undefined;
     return [{
       id: caseId,
       name: definition.title,
       region: regionName(definition.region),
-      status: wallStatus(front, node),
-      state: 'done',
+      status: besieged ? `Under siege, ${wallStatus(front, node)}` : wallStatus(front, node),
+      state: besieged ? 'siege' : 'done',
     }];
   });
 
