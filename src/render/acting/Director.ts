@@ -437,7 +437,8 @@ export class Director {
   #watchLeaks(state: SimState): void {
     const leaked = state.waveLeaks > this.#waveLeaks;
     this.#waveLeaks = state.waveLeaks;
-    if (!leaked || this.#spared) return;
+    // A loss clears the board, and what it clears did not get out.
+    if (!leaked || this.#spared || state.result === 'lost') return;
 
     const accounted = new Set([...state.enemies, ...this.kills].map(({ id }) => id));
     for (const [id, trace] of this.#traces) {

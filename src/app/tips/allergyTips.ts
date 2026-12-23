@@ -1,4 +1,3 @@
-import { isBuildPhase } from '@game/commands';
 import { INFLAMMATION_PER_PIP, NAP_SECONDS } from '@game/content/rules';
 import type { SimState } from '@game/types';
 import type { TipSet } from './lesson';
@@ -34,7 +33,9 @@ export const ALLERGY_TIPS: TipSet<AllergyDone> = {
     return { counted, charged, broke, feverish };
   },
   tip: (done, state) => {
-    if (isBuildPhase(state)) return state.waveIndex === 0 ? OPENING : null;
+    // Not once the first wave is held, which is still a time to build but is after the lesson.
+    if (state.phase === 'build' && state.waveIndex === 0) return OPENING;
+    if (state.phase !== 'wave') return null;
     // Only a hot fever takes much of the count with it, so not at the first chance to break one.
     if (!done.broke && done.feverish && isCountHigh(state)) {
       return { text: 'Break the fever: it calms the inflammation too.', target: { on: 'fever' } };

@@ -365,6 +365,19 @@ describe('Director: the body', () => {
     expect(leaves('pollen')).toEqual([]);
   });
 
+  it('does not call a pollen harmless when a loss cleared it off the board', () => {
+    const state = simFor('sinus');
+    state.phase = 'wave';
+    state.tissue = 1;
+    addEnemy(state, 'pollen', { distance: 200 });
+    addEnemy(state, 'staph', { distance: state.path.total - 0.01 });
+    const director = watching(state);
+    step(state, FRAME);
+    director.observe(state, FRAME, 'full');
+    expect(state.result).toBe('lost');
+    expect(director.news.map(({ kind }) => kind)).not.toContain('harmless');
+  });
+
   it('does not call a pollen harmless when it was killed as something else got out', () => {
     const state = simFor();
     addEnemy(state, 'pollen', { distance: 30 });

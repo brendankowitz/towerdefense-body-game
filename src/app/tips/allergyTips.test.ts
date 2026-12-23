@@ -43,6 +43,13 @@ describe('the tips of a first allergy', () => {
     expect(start.isLearned).toBe(false);
   });
 
+  it('does not open again once the first wave is held', () => {
+    const state = hayFever();
+    startWave(state);
+    state.phase = 'built';
+    expect(lesson(ALLERGY_TIPS).tip(state)).toBeNull();
+  });
+
   it('points at the count from the first kill, and then it is learned', () => {
     const state = hayFever();
     startWave(state);
