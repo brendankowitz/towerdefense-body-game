@@ -55,7 +55,7 @@ export const ALLERGY_TIPS: TipSet<AllergyDone> = {
 };
 
 const OPENING = {
-  text: 'Pollen is harmless. Killing it is what hurts you.', target: { on: 'board' },
+  text: 'Pollen is harmless. Killing it is what hurts you. Tag marks only real germs.', target: { on: 'board' },
 } as const;
 
 /** More than half way to the next pip, which is when calming it starts to be worth a fever. */

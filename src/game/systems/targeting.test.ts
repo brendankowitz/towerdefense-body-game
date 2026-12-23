@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { armourMultiplier, inRange, isAlive, isTagged, pickLeader, pickMostWounded } from './targeting';
+import {
+  armourMultiplier, canTag, inRange, isAlive, isTagged, pickLeader, pickMostWounded, pickPrey,
+} from './targeting';
 import { PATHOGENS } from '../content/pathogens';
 import { IMMUNITY_MAX } from '../content/rules';
 import { createSimState } from '../state';
@@ -35,6 +37,43 @@ describe('isTagged', () => {
     expect(isTagged(enemyOf('staph', { tag: 0.1 }))).toBe(true);
     expect(isTagged(enemyOf('staph', { tag: 0 }))).toBe(false);
     expect(isTagged(enemyOf('staph', { tag: -1 }))).toBe(false);
+  });
+});
+
+describe('canTag', () => {
+  it('takes on nothing that does no harm, whatever the draft allows', () => {
+    const { heat } = createSimState({
+      caseId: 'sinus', immunity: { staph: 0, film: 0, virus: 0 }, day: 1, totalKills: 0, heat: { seed: 1 },
+    });
+    if (heat === null) throw new Error('No fever');
+    const state = { heat: { ...heat, mutations: ['masterKey' as const] } };
+    expect(canTag(state, enemyOf('mrsa'))).toBe(true);
+    for (const kind of Object.keys(PATHOGENS) as PathogenKind[]) {
+      if (PATHOGENS[kind].leak === 0) expect(canTag(state, enemyOf(kind)), kind).toBe(false);
+    }
+    expect(canTag(state, enemyOf('staph'))).toBe(true);
+  });
+});
+
+describe('pickPrey', () => {
+  const none = new Set<number>();
+  const pick = (enemies: Enemy[], held = none): number | undefined => {
+    const state = stateWith();
+    state.enemies = enemies;
+    return pickPrey(state, tower, 50, none, held)?.id;
+  };
+
+  it('takes a tagged body over one further along', () => {
+    expect(pick([enemyOf('pollen', { id: 1, distance: 90 }), enemyOf('staph', { id: 2, distance: 10, tag: 1 })])).toBe(2);
+  });
+
+  it('takes whatever is furthest along when nothing in reach is tagged', () => {
+    const away = enemyOf('staph', { id: 3, distance: 99, tag: 1, x: 500 });
+    expect(pick([enemyOf('staph', { id: 1, distance: 10 }), enemyOf('pollen', { id: 2, distance: 90 }), away])).toBe(2);
+  });
+
+  it('leaves a tagged body that another cell is eating', () => {
+    expect(pick([enemyOf('staph', { id: 1, distance: 90, tag: 1 }), enemyOf('pollen', { id: 2 })], new Set([1]))).toBe(2);
   });
 });
 

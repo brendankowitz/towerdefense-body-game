@@ -551,13 +551,13 @@ describe('sending a cell for a nap', () => {
       const state = simFor('sinus');
       const cell = addTowerOnPath(state, kind, 100);
       expect(takeNap(state, cell.spotIndex)).toBe(true);
-      const passing = addEnemy(state, 'pollen', { distance: 100 });
+      const passing = addEnemy(state, 'staph', { distance: 100 });
       const { hp } = passing;
       run(state, 0.5);
       expect([passing.hp, passing.tag], kind).toEqual([hp, 0]);
 
       run(state, NAP_SECONDS);
-      const next = addEnemy(state, 'pollen', { distance: 100 });
+      const next = addEnemy(state, 'staph', { distance: 100 });
       run(state, 0.5);
       expect(next.hp < hp || next.tag > 0, kind).toBe(true);
     }

@@ -7,7 +7,7 @@ import type {
 import { factorOf, sumOf } from './effects';
 import { boardStats } from './stats';
 import {
-  armourMultiplier, canTag, inRange, isAlive, isTagged, pickLeader, pickMostWounded,
+  armourMultiplier, canTag, inRange, isAlive, isHarmless, isTagged, pickLeader, pickMostWounded, pickPrey,
 } from './targeting';
 
 /**
@@ -18,10 +18,16 @@ import {
 export function acquireHolds(state: SimState, held: Set<number>, dead: ReadonlySet<number>): void {
   for (const tower of state.towers) {
     if (tower.kind !== 'phago') continue;
-    if (isNapping(tower) || tower.stun > 0 || tower.rest > 0 || tower.holdingEnemyId !== null) continue;
+    if (isNapping(tower) || tower.stun > 0 || tower.rest > 0) continue;
 
-    const prey = pickLeader(state, tower, boardStats(state, tower).range, dead, held);
-    if (prey === null) continue;
+    const mouthful = state.enemies.find((enemy) => enemy.id === tower.holdingEnemyId);
+    // A harmless mouthful is let go, alive, for a tagged germ. Pollen takes seconds to get through,
+    // and what was tagged for this cell would be gone by then.
+    if (tower.holdingEnemyId !== null && (mouthful === undefined || !isHarmless(mouthful))) continue;
+
+    const prey = pickPrey(state, tower, boardStats(state, tower).range, dead, held);
+    if (prey === null || (mouthful !== undefined && !isTagged(prey))) continue;
+    if (mouthful !== undefined) held.delete(mouthful.id);
 
     tower.holdingEnemyId = prey.id;
     held.add(prey.id);

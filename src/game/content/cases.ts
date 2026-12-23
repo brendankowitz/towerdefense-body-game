@@ -423,7 +423,12 @@ export const CASES: readonly CaseDefinition[] = [
     // as an explanation, because the difference between those two is most of this file's
     // discipline. The case is inside the band and this is the direction that costs it nothing, so
     // nothing was moved.
-    startingEnergy: 400,
+    //
+    // **2026-12-23, when phagocytes began to prefer a tagged body: 400 → 420.** The case had slipped to
+    // 384 of 7776, five boards under the floor, and this makes it 390, one over. A staph fewer in waves
+    // 4 and 5 made it worse, 360, and 440 no better, 388. With the fever, which is how it is played, it
+    // is nowhere near too hard, so nothing more was given away.
+    startingEnergy: 420,
     waves: [
       [{ kind: 'staph', count: 10 }, { kind: 'spore', count: 3 }],
       [{ kind: 'staph', count: 13 }, { kind: 'spore', count: 4 }, { kind: 'film', count: 3 }],
@@ -593,24 +598,34 @@ export const CASES: readonly CaseDefinition[] = [
     // No constant was chosen to make that true, on either sweep, and none should be chosen to undo
     // it. A case whose whole identity is that killing costs you should charge for free killing too.
     id: 'sinus', node: 'sinus', region: 'SINUS · CASE 10', title: 'Hay fever', credits: 'staph', poster: 'pollen', tier: 1,
-    story: 'Grass season. None of what is drifting through here can hurt you, and your body has not been told.',
+    story: 'Grass season. Most of what is drifting through here cannot hurt you, and your body has not been told.',
     rules: [{
       kind: 'allergy',
       label: 'Overreaction',
-      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Breaking the fever calms it, more the hotter it was. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
+      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Tag marks only real germs, and Engulf eats those first. Breaking the fever calms it. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
     }],
     //
     // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this
     // case could say: it buys the cells that overreact. Smaller bounties had left players too poor to
     // overbuild, and the case cleared 18% of boards at 300 against 11% here. Twenty-two more pollen
     // across three waves moved it by nothing.
-    startingEnergy: 380,
+    //
+    // **2026-12-23, when tags stopped taking on pollen and phagocytes began to prefer a tagged body:**
+    // biofilm joined the waves. With staph alone one antibody won every fight without losing a pip,
+    // because its burn finishes a staph by itself. A biofilm outlives the burn, so it has to be tagged
+    // and then eaten. The figures further up are from before it.
+    //
+    // **The same day, 380 → 230.** At 380 the sweep cleared 17.6% of boards, over the band. More germs
+    // or more pollen cost the good boards as much as the random ones; a smaller purse costs mostly the
+    // random ones. In their best spots one antibody and two phagocytes win 57 of 60, and an antibody,
+    // a phagocyte and a killer 58 of 60, buying the last cell between waves where they have to.
+    startingEnergy: 230,
     waves: [
-      [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 1 }],
-      [{ kind: 'pollen', count: 36 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 44 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 50 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 58 }, { kind: 'staph', count: 3 }],
+      [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 2 }],
+      [{ kind: 'pollen', count: 32 }, { kind: 'staph', count: 3 }, { kind: 'film', count: 1 }],
+      [{ kind: 'pollen', count: 38 }, { kind: 'staph', count: 5 }, { kind: 'film', count: 2 }],
+      [{ kind: 'pollen', count: 42 }, { kind: 'staph', count: 6 }, { kind: 'film', count: 3 }],
+      [{ kind: 'pollen', count: 46 }, { kind: 'staph', count: 7 }, { kind: 'film', count: 5 }],
     ],
     // A sinus drains upward and outward, so this one climbs: in low on the left, round the cavity
     // twice and out through the roof. The pollen is going somewhere it was always going to go.

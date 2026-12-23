@@ -108,7 +108,7 @@ function unlockSentence(unlock: number): string {
 export const DEFENDER_BLURBS: { readonly [K in DefenderKind]: { readonly name: string; readonly text: string } } = {
   phago: {
     name: 'Phagocyte · engulf',
-    text: `Digests one body at a time and fills up — ${String(DEFENDERS.phago.capacity)} health of matter, then a long rest. A big body costs it far more than a small one.`,
+    text: `Digests one body at a time, tagged ones first, and fills up — ${String(DEFENDERS.phago.capacity)} health of matter, then a long rest. A big body costs it far more than a small one.`,
   },
   clot: {
     name: 'Clot · block',
@@ -116,7 +116,7 @@ export const DEFENDER_BLURBS: { readonly [K in DefenderKind]: { readonly name: s
   },
   anti: {
     name: 'Antibody · tag',
-    text: `Kills little. Marked: no armour, slow burn, +${percent(TAG_REWARD_MULTIPLIER - 1)} energy.`,
+    text: `Kills little, and marks only what does harm. Marked: no armour, slow burn, +${percent(TAG_REWARD_MULTIPLIER - 1)} energy.`,
   },
   nk: {
     name: 'Killer cell · execute',
