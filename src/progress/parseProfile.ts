@@ -1,9 +1,11 @@
 import { BODY_NODES } from '@game/content/body';
 import { CASES } from '@game/content/cases';
+import { MUTATIONS } from '@game/content/mutations';
+import { PATIENTS } from '@game/content/patients';
 import { IMMUNITY_MAX } from '@game/content/rules';
 import type { Front } from '@game/front';
-import type { BodyNodeId, CaseId, StrainId } from '@game/types';
-import type { Profile } from '@game/progression';
+import type { BodyNodeId, CaseId, MutationId, PatientId, StrainId } from '@game/types';
+import { KEPT_SLOTS, type Profile } from '@game/progression';
 
 const CASE_IDS: ReadonlySet<string> = new Set(CASES.map((entry) => entry.id));
 const STRAINS: readonly StrainId[] = ['staph', 'film', 'virus'];
@@ -68,6 +70,23 @@ function parseFront(value: unknown): Front | null {
 }
 
 /**
+ * Whose body it is, and what it carries. Unlike everything above, nothing here can condemn a save:
+ * one written before either existed is an ordinary body carrying nothing, and a name this build
+ * does not know costs the player that one thing and not the whole run.
+ */
+function parsePatient(value: unknown): PatientId {
+  return typeof value === 'string' && Object.hasOwn(PATIENTS, value) ? value as PatientId : 'ordinary';
+}
+
+function parseKept(value: unknown): readonly MutationId[] {
+  if (!Array.isArray(value)) return [];
+  const known = value.filter((entry): entry is MutationId => (
+    typeof entry === 'string' && Object.hasOwn(MUTATIONS, entry) && MUTATIONS[entry as MutationId].keepable
+  ));
+  return [...new Set(known)].slice(0, KEPT_SLOTS);
+}
+
+/**
  * Hand-written and total rather than a schema library: one shape, a few dozen lines, no
  * dependency (see Global Constraints — abstract on the third real case, not the first).
  * Unknown extra keys are dropped rather than carried forward; every field is validated for
@@ -100,5 +119,8 @@ export function parseProfile(raw: unknown): Profile | null {
   const front = parseFront(record['front']);
   if (front === null) return null;
 
-  return { cleared, immunity, bank, kills, front };
+  return {
+    cleared, immunity, bank, kills, front,
+    patient: parsePatient(record['patient']), kept: parseKept(record['kept']),
+  };
 }

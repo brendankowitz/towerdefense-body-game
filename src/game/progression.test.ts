@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  blocksAmnesia, clearCase, createFreshProfile, frontRules, nextCaseId, recordCoreLoss, seasonRows,
-  shoreUpRegion, strainRows, vaccineRows, type Profile,
+  blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, keepMutation, keepOffer, nextCaseId, recordCoreLoss, seasonRows,
+  shoreUpRegion, strainRows, vaccineRows, KEPT_SLOTS, type Profile,
 } from './progression';
 import { CASE_REGIONS } from './content/body';
 import { CASES } from './content/cases';
+import { MUTATIONS, MUTATION_ORDER } from './content/mutations';
+import { PATIENTS, PATIENT_ORDER } from './content/patients';
 import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
 import { createFront, hotCases, isRunLost, nodeOf, wallDays, wallStatus, type Front } from './front';
@@ -49,6 +51,8 @@ describe('createFreshProfile', () => {
       bank: FRESH_PROFILE.bank,
       kills: 0,
       front: createFront(FRESH_PROFILE.seed),
+      patient: 'ordinary',
+      kept: [],
     });
   });
 
@@ -531,5 +535,75 @@ describe('seasonRows', () => {
 
   it('carries an empty front through as an empty record — nothing has happened yet to show', () => {
     expect(seasonRows(profileWithFront({}))).toEqual([]);
+  });
+});
+
+describe('patients', () => {
+  it('starts each on what it already knows and has, on the seed it was given', () => {
+    for (const id of PATIENT_ORDER) {
+      const profile = createProfile(id, 99);
+      expect(profile.patient).toBe(id);
+      expect(profile.immunity).toEqual(PATIENTS[id].immunity);
+      expect(profile.bank).toBe(PATIENTS[id].bank ?? FRESH_PROFILE.bank);
+      expect(profile.front).toEqual(createFront(99));
+      expect(profile.kept).toEqual([]);
+    }
+  });
+
+  it('teaches each what it learns from a clear, and never past the maximum', () => {
+    const definition = requireCase(0);
+    for (const id of PATIENT_ORDER) {
+      let profile = createProfile(id, 99);
+      const before = profile.immunity[definition.credits];
+      profile = clearCase(profile, definition.id, 0);
+      expect(profile.patient).toBe(id);
+      expect(profile.immunity[definition.credits])
+        .toBe(Math.min(IMMUNITY_MAX, before + PATIENTS[id].learns));
+      for (let i = 0; i < IMMUNITY_MAX; i += 1) profile = clearCase(profile, definition.id, 0);
+      expect(profile.immunity[definition.credits]).toBe(IMMUNITY_MAX);
+    }
+  });
+});
+
+describe('keeping mutations', () => {
+  const KEEPABLE = MUTATION_ORDER.filter((id) => MUTATIONS[id].keepable);
+  const FULL = KEEPABLE.slice(0, KEPT_SLOTS);
+  const extra = KEEPABLE[KEPT_SLOTS];
+  const last = FULL.at(-1);
+  if (extra === undefined || last === undefined) throw new Error('content has too few keepable mutations to fill the slots');
+
+  it('offers only what was drafted, can be kept and is not kept already', () => {
+    const kept = FULL.slice(0, 1);
+    const offer = keepOffer(profileWith({ kept }), requireCase(0).id, MUTATION_ORDER);
+    expect(offer).toEqual(KEEPABLE.filter((id) => !kept.includes(id)));
+    expect(keepOffer(profileWith({}), requireCase(0).id, [])).toEqual([]);
+  });
+
+  it('offers nothing on the win that finishes the run', () => {
+    const definition = requireCase(0);
+    const others = CASE_REGIONS.map((node) => node.id).filter((id) => id !== nodeOf(definition.id));
+    const profile = profileWith({
+      front: { ...createFreshProfile().front, infected: [nodeOf(definition.id)], held: others },
+    });
+    expect(keepOffer(profile, definition.id, MUTATION_ORDER)).toEqual([]);
+  });
+
+  it('fills the slots, then changes one only for one it is told to give up', () => {
+    const full = FULL.reduce((profile, id) => keepMutation(profile, id, null), createFreshProfile());
+    expect(full.kept).toEqual(FULL);
+    expect(keepMutation(full, extra, null)).toBe(full);
+    expect(keepMutation(full, extra, last).kept).toEqual([...FULL.slice(0, -1), extra]);
+  });
+
+  it('refuses one it has, and one that cannot be kept', () => {
+    const profile = profileWith({ kept: FULL.slice(0, 1) });
+    for (const id of [...profile.kept, ...MUTATION_ORDER.filter((entry) => !MUTATIONS[entry].keepable)]) {
+      expect(keepMutation(profile, id, null)).toBe(profile);
+    }
+  });
+
+  it('carries what was kept through the cases after it', () => {
+    const profile = profileWith({ kept: FULL });
+    expect(clearCase(profile, requireCase(0).id, 0).kept).toEqual(FULL);
   });
 });

@@ -1,11 +1,13 @@
 import { CASES, CASE_BY_ID } from './content/cases';
+import { MUTATIONS } from './content/mutations';
+import { PATIENTS } from './content/patients';
 import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
 import {
-  caseAt, createFront, holdCore, holdRegion, hotCases, isLastStand, loseCore, shoreUp, nodeOf,
+  caseAt, createFront, holdCore, holdRegion, hotCases, isLastStand, isRunWon, loseCore, shoreUp, nodeOf,
   wallStatus, type Front, type FrontRules,
 } from './front';
-import type { BodyNodeId, CaseId, StrainId, Tier } from './types';
+import type { BodyNodeId, CaseId, MutationId, PatientId, StrainId, Tier } from './types';
 
 /** Everything a run carries between cases. The simulation reads it; only this module writes it. */
 export interface Profile {
@@ -20,21 +22,37 @@ export interface Profile {
    * a second counter here would just be the same number kept in two places.
    */
   readonly front: Front;
+  /** Whose body it is. Chosen when the body is started and never changed. */
+  readonly patient: PatientId;
+  /** Mutations carried into every case for the rest of this body, in the order they were kept. */
+  readonly kept: readonly MutationId[];
 }
 
+/** How many mutations a body can carry from case to case. */
+export const KEPT_SLOTS = 3;
+
 /**
- * The one fresh profile. First run and "Start a new body" are the same state (decision D7) —
- * the prototype's day-4 opening was demo staging. A new object every call, so nothing that
- * spreads or stores a profile can reach back and change what the next new body starts from.
+ * A body on its first morning. The seed is handed in because this layer has no randomness of its
+ * own: the app draws one, and from there `front.rngState` carries the run, so a reload continues
+ * the same body. A new object every call, so nothing that spreads or stores a profile can reach
+ * back and change what the next new body starts from.
  */
-export function createFreshProfile(): Profile {
+export function createProfile(patient: PatientId, seed: number): Profile {
+  const { immunity, bank } = PATIENTS[patient];
   return {
     cleared: [],
-    immunity: { staph: 0, film: 0, virus: 0 },
-    bank: FRESH_PROFILE.bank,
+    immunity: { ...immunity },
+    bank: bank ?? FRESH_PROFILE.bank,
     kills: 0,
-    front: createFront(FRESH_PROFILE.seed),
+    front: createFront(seed),
+    patient,
+    kept: [],
   };
+}
+
+/** The very first body: the ordinary one, opening on the case the season is meant to open with. */
+export function createFreshProfile(): Profile {
+  return createProfile('ordinary', FRESH_PROFILE.seed);
 }
 
 /**
@@ -63,12 +81,13 @@ export function clearCase(profile: Profile, caseId: CaseId, totalKills: number):
   const strain = CASE_BY_ID[caseId].credits;
   const lastStand = isLastStand(caseId);
   return {
+    ...profile,
     cleared: lastStand || profile.cleared.includes(caseId)
       ? profile.cleared
       : [...profile.cleared, caseId],
     immunity: {
       ...profile.immunity,
-      [strain]: Math.min(IMMUNITY_MAX, profile.immunity[strain] + 1),
+      [strain]: Math.min(IMMUNITY_MAX, profile.immunity[strain] + PATIENTS[profile.patient].learns),
     },
     bank: profile.bank + CASE_CLEAR_BANK,
     kills: totalKills,
@@ -84,6 +103,30 @@ export function clearCase(profile: Profile, caseId: CaseId, totalKills: number):
  */
 export function recordCoreLoss(profile: Profile): Profile {
   return { ...profile, front: loseCore(profile.front) };
+}
+
+/**
+ * Which of the mutations drafted in a case could be kept on winning it. None when the win finishes
+ * the run: a body with nothing left to fight has no use for one, and asking would be a chore.
+ */
+export function keepOffer(
+  profile: Profile, caseId: CaseId, drafted: readonly MutationId[],
+): readonly MutationId[] {
+  if (isRunWon(clearCase(profile, caseId, profile.kills).front)) return [];
+  return drafted.filter((id) => MUTATIONS[id].keepable && !profile.kept.includes(id));
+}
+
+/**
+ * Keeps a mutation for the rest of the body, in a free slot or in place of one already there.
+ * Refuses, and hands back the same profile, whatever would leave more kept than there are slots.
+ */
+export function keepMutation(profile: Profile, id: MutationId, replacing: MutationId | null): Profile {
+  if (!MUTATIONS[id].keepable || profile.kept.includes(id)) return profile;
+  if (replacing !== null && profile.kept.includes(replacing)) {
+    return { ...profile, kept: profile.kept.map((held) => (held === replacing ? id : held)) };
+  }
+  if (profile.kept.length >= KEPT_SLOTS) return profile;
+  return { ...profile, kept: [...profile.kept, id] };
 }
 
 /** The case the body needs next, or null when nothing is left today. */
