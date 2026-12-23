@@ -25,6 +25,7 @@
     "vitest.setup.ts",
     "playwright.config.ts",
     "capacitor.config.ts",
+    "tools/icon/print.ts",
     "eslint.config.js"
   ]
 }
