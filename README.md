@@ -296,3 +296,13 @@ The web target deploys to GitHub Pages from `main` via `.github/workflows/pages.
 runs the same gate CI does before publishing, sets a base path for the project site, and copies
 `index.html` to `404.html` so a deep link survives a hard refresh — Pages has no rewrite rules of
 its own.
+
+### On a Home Screen
+
+Added to a phone's Home Screen, the site opens full screen with its own icon, always on the map.
+`public/manifest.webmanifest` and the links in `index.html` do that. There is no service worker, so it
+still needs a connection to open. iOS keeps its storage apart from Safari's, so a game begun in Safari
+does not come along.
+
+The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board;
+commit what it writes to `public/`. Set `CHROMIUM_PATH` to use a browser other than Playwright's own.
