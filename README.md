@@ -12,7 +12,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 ---
 
 <div align="center">
-<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows orange, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
+<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows red, the thermometer says it is burning tissue, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
 <img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent, with the vaccines that come along" />
 <img src="docs/screenshots/map-immune.png" width="24%" alt="The body map on day 6: three regions held, and a hand and a foot under attack" />
@@ -81,7 +81,7 @@ ready. Lose that fight and the body is lost, but the vaccines are not.
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
 <img src="docs/screenshots/fight-build.png" width="24%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
-<img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress, with antibodies aiming at staph in the vessel" />
+<img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress: an antibody strikes staph in the vessel with lightning while a phagocyte inhales one" />
 </div>
 <div align="center">
 <img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
