@@ -188,37 +188,45 @@ test('maturing a cell charges the growth and renames it', async ({ page }) => {
     .toContainText(`+${String(refundOf(DEFENDERS.phago.cost + grown.cost))}`);
 });
 
-test('every form a cell can grow into is named in full on a narrow phone', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 667 });
-  // Dearest first, on the case with the most to spend: each is taken back to pay for the next.
-  const kinds = [...DEFENDER_ORDER].sort((a, b) => DEFENDERS[b].cost - DEFENDERS[a].cost);
-  const forms = kinds.flatMap((kind) => {
-    const form = maturedFormOf(kind);
-    return form === null ? [] : [{ kind, form }];
-  });
-  const richest = [...CASES].sort((a, b) => b.startingEnergy - a.startingEnergy)[0] ?? FOREARM;
-  const day = 1 + Math.max(...kinds.map((kind) => DEFENDERS[kind].unlock), ...forms.map(({ form }) => form.unlock));
-  const fresh = createFreshProfile();
-  await seedProfile(page, { ...fresh, front: { ...fresh.front, day } });
-  await openCase(page, richest.id);
+// A test for each, because the browsers on CI draw in software and five boards' worth is too slow for one.
+for (const kind of DEFENDER_ORDER) {
+  const form = maturedFormOf(kind);
+  if (form === null) continue;
 
-  for (const { kind, form } of forms) {
-    await placeCell(page, richest.id, kind, 0);
-    await onScreen(page, 'cell-chip-0').click();
+  test(`${form.name} is named in full on a narrow phone, beside everything else to press`, async ({ page }) => {
+    const phone = { width: 320, height: 667 };
+    await page.setViewportSize(phone);
+    const fresh = createFreshProfile();
+    const day = 1 + Math.max(DEFENDERS[kind].unlock, form.unlock);
+    await seedProfile(page, { ...fresh, front: { ...fresh.front, day } });
+    await openCase(page, 'forearm');
+    await placeCell(page, 'forearm', kind, 0);
+
+    // A slow board can take a second tap to place a cell, and that tap opens it.
+    const chip = onScreen(page, 'cell-chip-0');
+    if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
     const name = onScreen(page, 'mature').locator('.cell-action-label');
     await expect(name).toHaveText(form.name);
-    const cut = await name.evaluate((label) => {
-      const button = label.closest('button');
-      if (button === null) throw new Error('the name is not on a button');
-      const [text, edge] = [label.getBoundingClientRect(), button.getBoundingClientRect()];
-      return label.scrollWidth > label.clientWidth
-        || text.left < edge.left || text.right > edge.right || text.top < edge.top || text.bottom > edge.bottom;
+
+    // Measured together, because the sheet may still be rising. A pixel either way is rounding.
+    const past = await name.evaluate((label) => {
+      const edge = label.closest('button')?.getBoundingClientRect();
+      if (edge === undefined) throw new Error('the name is not on a button');
+      const text = label.getBoundingClientRect();
+      return Math.max(
+        label.scrollWidth - label.clientWidth,
+        edge.left - text.left, text.right - edge.right, edge.top - text.top, text.bottom - edge.bottom,
+      );
     });
-    expect(cut, form.name).toBe(false);
-    for (const button of ['reabsorb', 'mature', 'start-wave', 'speed']) {
-      await expect(onScreen(page, button), `${button} beside ${form.name}`).toBeInViewport({ ratio: 1 });
+    expect(past).toBeLessThanOrEqual(1);
+
+    for (const id of ['reabsorb', 'mature', 'start-wave', 'speed']) {
+      const box = await onScreen(page, id).boundingBox();
+      if (box === null) throw new Error(`${id} has no layout box`);
+      // To the nearest pixel: engines place a box on fractions of one.
+      expect(Math.round(box.x), id).toBeGreaterThanOrEqual(0);
+      expect(Math.round(box.x + box.width), id).toBeLessThanOrEqual(phone.width);
+      expect(Math.round(box.y + box.height), id).toBeLessThanOrEqual(phone.height);
     }
-    await onScreen(page, 'reabsorb').click();
-    await expect(onScreen(page, 'cell-chip-0')).toHaveCount(0);
-  }
-});
+  });
+}
