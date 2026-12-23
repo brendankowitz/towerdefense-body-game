@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { CASES, CASE_BY_ID } from '../../src/game/content/cases';
-import { DEFENDERS, DEFENDER_BLURBS } from '../../src/game/content/defenders';
+import { DEFENDERS, DEFENDER_BLURBS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedChanges, maturedFormOf } from '../../src/game/content/maturation';
 import { BUILD_SPOT_RADIUS, REABSORB_REFUND } from '../../src/game/content/rules';
 import type { Point } from '../../src/game/types';
@@ -187,3 +187,46 @@ test('maturing a cell charges the growth and renames it', async ({ page }) => {
   await expect(onScreen(page, 'reabsorb'))
     .toContainText(`+${String(refundOf(DEFENDERS.phago.cost + grown.cost))}`);
 });
+
+// A test for each, because the browsers on CI draw in software and five boards' worth is too slow for one.
+for (const kind of DEFENDER_ORDER) {
+  const form = maturedFormOf(kind);
+  if (form === null) continue;
+
+  test(`${form.name} is named in full on a narrow phone, beside everything else to press`, async ({ page }) => {
+    const phone = { width: 320, height: 667 };
+    await page.setViewportSize(phone);
+    const fresh = createFreshProfile();
+    const day = 1 + Math.max(DEFENDERS[kind].unlock, form.unlock);
+    await seedProfile(page, { ...fresh, front: { ...fresh.front, day } });
+    await openCase(page, 'forearm');
+    await placeCell(page, 'forearm', kind, 0);
+
+    // A slow board can take a second tap to place a cell, and that tap opens it.
+    const chip = onScreen(page, 'cell-chip-0');
+    if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+    const name = onScreen(page, 'mature').locator('.cell-action-label');
+    await expect(name).toHaveText(form.name);
+
+    // Measured together, because the sheet may still be rising. A pixel either way is rounding.
+    const past = await name.evaluate((label) => {
+      const edge = label.closest('button')?.getBoundingClientRect();
+      if (edge === undefined) throw new Error('the name is not on a button');
+      const text = label.getBoundingClientRect();
+      return Math.max(
+        label.scrollWidth - label.clientWidth,
+        edge.left - text.left, text.right - edge.right, edge.top - text.top, text.bottom - edge.bottom,
+      );
+    });
+    expect(past).toBeLessThanOrEqual(1);
+
+    for (const id of ['reabsorb', 'mature', 'start-wave', 'speed']) {
+      const box = await onScreen(page, id).boundingBox();
+      if (box === null) throw new Error(`${id} has no layout box`);
+      // To the nearest pixel: engines place a box on fractions of one.
+      expect(Math.round(box.x), id).toBeGreaterThanOrEqual(0);
+      expect(Math.round(box.x + box.width), id).toBeLessThanOrEqual(phone.width);
+      expect(Math.round(box.y + box.height), id).toBeLessThanOrEqual(phone.height);
+    }
+  });
+}

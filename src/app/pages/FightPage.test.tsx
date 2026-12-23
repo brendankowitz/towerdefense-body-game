@@ -361,6 +361,24 @@ describe('FightPage', () => {
     expect(state.energy - before).toBe(promised);
   });
 
+  it('says the cells are still fast after a break, for as long as the germs are slowed', async () => {
+    await renderFight();
+    act(() => { screen.getByTestId('start-wave').click(); });
+    const { state } = captured;
+    if (state?.heat == null) throw new Error('forearm is played with a fever');
+    state.heat.temperature = 40;
+    tickFrame(1);
+    tickFrame(1.2);
+    expect(screen.getByTestId('heat')).not.toHaveTextContent('CELLS STILL FAST');
+
+    act(() => { screen.getByTestId('break-fever').click(); });
+    expect(screen.getByTestId('heat')).toHaveTextContent('CELLS STILL FAST');
+
+    state.fever = 0;
+    tickFrame(1.4);
+    expect(screen.getByTestId('heat')).not.toHaveTextContent('CELLS STILL FAST');
+  });
+
   it('goes on to the next wave by taking a mutation, and not without one', async () => {
     await renderFight();
     const { state } = captured;

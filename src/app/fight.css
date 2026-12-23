@@ -522,6 +522,8 @@
   color: var(--fever);
 }
 
+.heat[data-relief='true']:not([data-level='burning']) .heat-note { color: color-mix(in oklch, var(--support) 65%, black); }
+
 .fight .fight-primary[data-fever='true'] {
   background: var(--fever);
 }

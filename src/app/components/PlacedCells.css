@@ -117,13 +117,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: 6px;
+  padding: 4px 10px;
   border-radius: var(--radius-control);
   background: var(--surface-strong);
 }
 
+/* The width goes to the form's name, which wraps rather than being cut: it is what is being bought. */
 .cells .cell-action-grow {
+  flex: 1.7;
   background: color-mix(in oklch, var(--support) 18%, transparent);
 }
 
@@ -135,9 +137,8 @@
 .cell-action-label {
   font-size: 14px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  text-wrap: balance;
   color: var(--ink);
 }
 

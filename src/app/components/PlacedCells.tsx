@@ -23,6 +23,15 @@ function cellName(tower: Tower): string {
 }
 
 /**
+ * Why there is nothing to grow this cell into today. A form the season has not opened yet names its
+ * day, so a player can plan for it; the simulation counts days gone by, and the map counts from one.
+ */
+function noGrowthNote(tower: Tower): string {
+  const form = tower.matured ? null : maturedFormOf(tower.kind);
+  return form === null ? 'Grown as far as it goes.' : `Can grow from day ${String(form.unlock + 1)}.`;
+}
+
+/**
  * The two sides of a growth, and the order they read in.
  *
  * A matured form is a trade, and the offer beside this was a name and a price: the player was
@@ -131,7 +140,7 @@ export function PlacedCells({ loop, chosenSpot, onChoose }: PlacedCellsProps) {
           </button>
 
           {offer === null ? (
-            <span className="cells-note">Grown as far as it goes.</span>
+            <span className="cells-note" data-testid="no-growth">{noGrowthNote(chosen)}</span>
           ) : (
             <button
               type="button"
