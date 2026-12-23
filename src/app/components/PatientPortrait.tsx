@@ -65,18 +65,61 @@ const LOOKS: { readonly [K in PatientId]: Look } = {
 
 const MIDDLE = 55;
 
+type Mood = 'well' | 'cheering' | 'poorly';
+
+const FACES: { readonly [K in Mood]: ReactNode } = {
+  well: (
+    <>
+      {[39, 61].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="53" r="7" fill="#ffffff" />
+          <circle cx={x} cy="54" r="3.8" fill={INK} />
+          <circle cx={x - 1.3} cy="52.4" r="1.2" fill="#ffffff" />
+        </g>
+      ))}
+      <path d="M43 67 Q50 74 57 67" {...line} />
+    </>
+  ),
+  cheering: (
+    <>
+      <path d="M33 55 Q39 46 45 55 M55 55 Q61 46 67 55" {...line} strokeWidth="3.6" />
+      <path d="M41 64 H59 Q58 77 50 77 Q42 77 41 64 Z" fill={INK} />
+      <path d="M45 74 Q50 69.5 55 74 Q53 77 50 77 Q47 77 45 74 Z" fill="#ff7d8d" />
+    </>
+  ),
+  // Under the weather, not gone: heavy eyes, a wobbly mouth and a plaster.
+  poorly: (
+    <>
+      {[39, 61].map((x) => (
+        // Lids that fall towards the outside: level, they look cross.
+        <g key={x} transform={`rotate(${x < 50 ? '-20' : '20'} ${String(x)} 53)`}>
+          <path d={`M${String(x - 7)} 53 A7 7 0 0 0 ${String(x + 7)} 53 Z`} fill="#ffffff" />
+          <path d={`M${String(x - 3.8)} 53 A3.8 4.6 0 0 0 ${String(x + 3.8)} 53 Z`} fill={INK} />
+          <path d={`M${String(x - 7.5)} 53 H${String(x + 7.5)}`} {...line} />
+        </g>
+      ))}
+      <path d="M41 70 Q44 66 47 69 T53 69 T59 69" {...line} />
+      <g transform="rotate(-24 62 36)">
+        <rect x="52" y="32" width="20" height="8" rx="4" fill="#f6dcb4" stroke={INK} strokeWidth="1.4" />
+        <rect x="58.5" y="32.8" width="7" height="6.4" fill="#e3bd86" />
+      </g>
+    </>
+  ),
+};
+
 interface PatientPortraitProps {
   readonly patient: PatientId;
   readonly size: number;
+  readonly mood?: Mood;
 }
 
 /** Always beside the patient's name, so it is hidden from a screen reader. */
-export function PatientPortrait({ patient, size }: PatientPortraitProps) {
+export function PatientPortrait({ patient, size, mood = 'well' }: PatientPortraitProps) {
   const light = useId();
   const { ramp, width, height, behind, front } = LOOKS[patient];
   return (
     <svg
-      className="patient-portrait" data-patient={patient} viewBox="0 0 100 100"
+      className="patient-portrait" data-patient={patient} data-mood={mood} viewBox="0 0 100 100"
       width={size} height={size} aria-hidden="true"
     >
       <defs>
@@ -89,14 +132,7 @@ export function PatientPortrait({ patient, size }: PatientPortraitProps) {
       <ellipse cx="50" cy={MIDDLE + height} rx={width * 0.8} ry="4" fill={INK} opacity="0.16" />
       {behind}
       <ellipse cx="50" cy={MIDDLE} rx={width} ry={height} fill={`url(#${light})`} />
-      {[39, 61].map((x) => (
-        <g key={x}>
-          <circle cx={x} cy="53" r="7" fill="#ffffff" />
-          <circle cx={x} cy="54" r="3.8" fill={INK} />
-          <circle cx={x - 1.3} cy="52.4" r="1.2" fill="#ffffff" />
-        </g>
-      ))}
-      <path d="M43 67 Q50 74 57 67" {...line} />
+      {FACES[mood]}
       {front}
     </svg>
   );

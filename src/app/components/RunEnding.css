@@ -1,0 +1,154 @@
+.run-ending {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.run-ending-story {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Standing in front of the map, which then loses less of its height than the patient takes. */
+.run-ending-patient {
+  height: 58px;
+  margin: -15px 0 -8px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.run-ending-patient svg {
+  flex: none;
+}
+
+.run-ending-words {
+  text-align: center;
+}
+
+.run-ending-words h1 {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.run-ending-words p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.run-ending-numbers {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.run-ending-numbers div {
+  flex: 1;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column-reverse;
+  text-align: center;
+}
+
+.run-ending-numbers dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.run-ending-numbers dd {
+  margin: 0;
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.run-ending .vaccine-list {
+  align-items: center;
+}
+
+.run-ending .vaccine-list ul {
+  justify-content: center;
+}
+
+.run-ending .primary {
+  background: var(--threat);
+}
+
+.run-ending[data-won='true'] .primary {
+  background: var(--frontline);
+}
+
+.confetti {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  pointer-events: none;
+}
+
+/* Nothing of it is left once it has fallen, and with less motion asked for there is none at all. */
+.confetti span {
+  position: absolute;
+  width: 9px;
+  height: 13px;
+  border-radius: 2px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .confetti span {
+    animation: confetti 2.6s cubic-bezier(0.2, 0.7, 0.5, 1) both;
+  }
+
+  .run-ending[data-won='true'] .patient-portrait {
+    transform-origin: 50% 100%;
+    animation: cheer 0.9s ease-in-out infinite;
+  }
+}
+
+@keyframes confetti {
+  0% { opacity: 1; transform: none; }
+  45% { opacity: 1; transform: translate(var(--across), var(--up)) rotate(var(--turn)); }
+  100% { opacity: 0; transform: translate(calc(var(--across) * 1.15), 60px) rotate(calc(var(--turn) * 2)); }
+}
+
+@keyframes cheer {
+  0%, 100% { transform: scale(1.05, 0.94); }
+  45% { transform: translateY(-14px) scale(0.97, 1.04); }
+}
+
+/* A short phone has no height to stand the patient over the words, or the names on the map get too
+   small to read. The body has the whole field there, since nobody stands in front of it. */
+@media (max-height: 700px) {
+  .run-ending {
+    gap: 9px;
+  }
+
+  .run-ending-story {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .run-ending-patient {
+    height: auto;
+    margin: -8px 0 -4px;
+  }
+
+  .run-ending-patient svg {
+    width: 84px;
+    height: 84px;
+  }
+
+  .run-ending-words {
+    text-align: left;
+  }
+
+  .map-field[data-over='true'] .body-map {
+    inset-block-end: 8px;
+    height: calc(100% - 16px);
+  }
+}
