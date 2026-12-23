@@ -91,11 +91,14 @@ export class BoardRenderer {
     this.#app.stage.addChild(this.#world);
     this.resize();
     app.renderer.runners.contextChange.add(this);
+    performance.mark('p17 layers done');
     warmLettering(app.renderer);
+    performance.mark('p17 warmed');
     if (portraitStrip() === null) publishPortraits(printPortraits(app.renderer, this.#art));
   }
 
   static async create(host: HTMLElement, caseId: CaseId): Promise<BoardRenderer> {
+    performance.mark('p17 create');
     const app = new Application();
     await app.init({
       background: BODY_INTERIOR.tissueDeep,
@@ -109,9 +112,13 @@ export class BoardRenderer {
       width: host.clientWidth,
       height: host.clientHeight,
     });
+    performance.mark('p17 init done');
     await castLettering();
+    performance.mark('p17 letters done');
     host.appendChild(app.canvas);
-    return new BoardRenderer(app, host, caseId);
+    const made = new BoardRenderer(app, host, caseId);
+    performance.mark('p17 constructed');
+    return made;
   }
 
   get canvas(): HTMLCanvasElement {

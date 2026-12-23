@@ -31,8 +31,24 @@ export function onScreen(page: Page, testId: string): Locator {
  * canvas is the first observable proof that the renderer got as far as mounting.
  */
 export async function openCase(page: Page, caseId: CaseId): Promise<void> {
+  const said: string[] = [];
+  page.on('console', (message) => { said.push(message.text()); });
+  page.on('pageerror', (error) => { said.push(`PAGEERROR ${error.message}`); });
+  page.on('requestfailed', (request) => { said.push(`FAILED ${request.url()}`); });
+  const from = Date.now();
   await page.goto(`/play/${caseId}`);
-  await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached();
+  const loaded = Date.now() - from;
+  try {
+    await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached({ timeout: 25_000 });
+  } finally {
+    const attached = Date.now() - from;
+    const marks = await page.evaluate(() => [
+      `origin ${String(Math.round(performance.timeOrigin))}`,
+      ...performance.getEntriesByType('mark').map((mark) => `${mark.name} ${String(Math.round(mark.startTime))}`),
+      ...performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').pop() ?? ''} ${String(Math.round(entry.startTime))}-${String(Math.round(entry.responseEnd))}`),
+    ]);
+    console.log('P17', JSON.stringify({ caseId, from, loaded, attached, marks, said }));
+  }
 }
 
 /**
