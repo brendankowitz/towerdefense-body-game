@@ -474,56 +474,7 @@
   font-size: 18px;
 }
 
-/* ── Fever gauge and mutation draft ─────────────────────── */
-
-.heat {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px 10px;
-}
-
-.heat-figure {
-  /* Room for "105.8°", so the gauge is the same length in either unit. */
-  width: 56px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.heat-tube {
-  position: relative;
-  flex: 1;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--surface-strong);
-}
-
-.heat-burn {
-  position: absolute;
-  inset: 0 0 0 auto;
-  background: color-mix(in oklch, var(--fever) 40%, transparent);
-}
-
-.heat-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 5px;
-  background: var(--energy);
-}
-
-.heat[data-level='fever'] .heat-fill { background: var(--threat); }
-.heat[data-level='burning'] .heat-fill { background: var(--fever); }
-.heat[data-level='burning'] .heat-figure { color: var(--fever); }
-
-.heat-note {
-  font-size: 10px;
-  color: var(--fever);
-}
-
-.heat[data-relief='true']:not([data-level='burning']) .heat-note { color: color-mix(in oklch, var(--support) 65%, black); }
+/* ── Mutation draft ─────────────────────── */
 
 .fight .fight-primary[data-fever='true'] {
   background: var(--fever);
