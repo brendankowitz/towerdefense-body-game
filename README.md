@@ -180,7 +180,8 @@ Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the boa
 
 Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
 fevers wins every run, in 17 to 21 fights; one who places cells at random and never breaks a fever
-wins about one in eight.
+wins one in five or fewer, depending on whose body it is. On a later body that starts with three
+vaccines, the first wins about nine runs in ten and the second about one in four.
 
 ## Layout
 
