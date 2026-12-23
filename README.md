@@ -174,7 +174,8 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 | measles | 6.0% | 1.5% | | | |
 
 The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
-starts there, and it is where a player learns the fever. Waiting for 41°, where the fever starts to
+starts there, and it is where a player learns the fever. The hand, relapse, vesper and heart are over
+it too, and blister just under. Waiting for 41°, where the fever starts to
 burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
