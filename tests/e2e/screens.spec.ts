@@ -90,3 +90,14 @@ test('an unknown route falls back to the map', async ({ page }) => {
   await expect(page).toHaveURL('/');
   await expect(onScreen(page, 'patient')).toHaveText(PATIENTS.ordinary.name);
 });
+
+test('the brief shows its germs and cells alive, before any board has been opened', async ({ page }) => {
+  await seedProfile(page, profileWithForearmHot());
+  await onScreen(page, `pick-${FOREARM.id}`).click();
+
+  const germs = onScreen(page, 'brief-enemy').locator('.portrait-alive');
+  await expect(germs).toHaveCount(new Set(FOREARM.waves.flat().map(({ kind }) => kind)).size);
+  const poses = () => germs.first().evaluate((germ) => getComputedStyle(germ).backgroundPositionY);
+  const first = await poses();
+  await expect.poll(poses, { timeout: 10_000 }).not.toBe(first);
+});

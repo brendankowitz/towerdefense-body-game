@@ -38,6 +38,12 @@ export interface CaseDefinition {
    */
   readonly credits: StrainId;
   /**
+   * The germ that stands for this case in a list: one it sends, though not always the one it sends
+   * most, since that is often Staph. There is one case more than there are germs to go round, so the
+   * two real viruses share one. None on a novel case, which shows nothing it sends.
+   */
+  readonly poster?: PathogenKind;
+  /**
    * The content naming policy, as data, because the season timeline shows it.
    *
    * Tier 1 is an everyday illness named freely; tier 2 is a real disease named only because the
@@ -236,7 +242,7 @@ const NOVEL: CaseRule = {
  */
 export const CASES: readonly CaseDefinition[] = [
   {
-    id: 'forearm', node: 'forearm', region: 'FOREARM · CASE 04', title: 'Deep cut', credits: 'staph', tier: 1,
+    id: 'forearm', node: 'forearm', region: 'FOREARM · CASE 04', title: 'Deep cut', credits: 'staph', poster: 'staph', tier: 1,
     story: 'Kitchen knife, two hours ago. The skin is open and bacteria are walking straight in.',
     rules: [BLEEDING],
     // The season's opening case, and the one every other case's rate is measured against. It is
@@ -299,7 +305,7 @@ export const CASES: readonly CaseDefinition[] = [
     mounts: [[130, 122], [260, 336]],
   },
   {
-    id: 'throat', node: 'throat', region: 'THROAT · CASE 05', title: 'Flu', credits: 'virus', tier: 1,
+    id: 'throat', node: 'throat', region: 'THROAT · CASE 05', title: 'Flu', credits: 'virus', poster: 'virus', tier: 1,
     story: 'Someone coughed on the train. The virus is already copying itself in your throat.',
     rules: [{ kind: 'virus', label: 'Multiplying', sub: 'Every virus that dies splits into two smaller ones' }],
     // Day 2 opens the killer cell, so this is the first case that can answer a Resistant — and the
@@ -348,7 +354,7 @@ export const CASES: readonly CaseDefinition[] = [
     mounts: [[104, 134], [240, 320]],
   },
   {
-    id: 'stomach', node: 'stomach', region: 'STOMACH · CASE 06', title: 'Food poisoning', credits: 'film', tier: 1,
+    id: 'stomach', node: 'stomach', region: 'STOMACH · CASE 06', title: 'Food poisoning', credits: 'film', poster: 'toxin', tier: 1,
     story: 'The shellfish. Toxins are going after your own cells instead of the tissue.',
     rules: [TOXIC],
     // **The first case in the season the memory response reaches at all.** Re-measured after
@@ -387,7 +393,7 @@ export const CASES: readonly CaseDefinition[] = [
     // the brief shows the held copy of whichever strain a case credits. That disagreement is
     // settled — the copy now says "in a wound", see `vaccines.ts` — so a later non-wound case is
     // free to credit staph. This one still should not, on the fiction alone.
-    id: 'hand', node: 'handR', region: 'HAND · CASE 07', title: 'Splinter', credits: 'film', tier: 1,
+    id: 'hand', node: 'handR', region: 'HAND · CASE 07', title: 'Splinter', credits: 'film', poster: 'spore', tier: 1,
     story: 'You pulled the splinter out last week. Something came in with it and stayed.',
     rules: [RELAPSING],
     // Fifteen measured passes to land inside the band and under the case before it, and two
@@ -478,7 +484,7 @@ export const CASES: readonly CaseDefinition[] = [
     // feature's, most likely the antibody mark gaining a real duration (`balance.sweep.ts`'s
     // `BAND_EXCEPTIONS` note records that change bringing the whole curve with it). The pass's own
     // number is left standing as the record of the pass; this is the measurement that supersedes it.
-    id: 'blister', node: 'footL', region: 'FOOT · CASE 08', title: 'Blister', credits: 'film', tier: 1,
+    id: 'blister', node: 'footL', region: 'FOOT · CASE 08', title: 'Blister', credits: 'film', poster: 'film', tier: 1,
     story: 'New boots, eleven kilometres. The skin rubbed through this morning and it has not closed.',
     rules: [BLEEDING],
     startingEnergy: 330,
@@ -532,7 +538,7 @@ export const CASES: readonly CaseDefinition[] = [
     // the response as a side effect. No constant was chosen to make that true, and the case is
     // inside the band either way, so nothing here was moved.
     id: 'measles', node: 'lungR', region: 'RIGHT LUNG · CASE 09', title: 'Measles',
-    credits: 'virus', tier: 2, wipes: 'film',
+    credits: 'virus', poster: 'virus', tier: 2, wipes: 'film',
     story: 'The rash has already faded. What is in the lung now is everything your body used to know how to stop.',
     rules: [{
       kind: 'amnesia',
@@ -590,7 +596,7 @@ export const CASES: readonly CaseDefinition[] = [
     //
     // No constant was chosen to make that true, on either sweep, and none should be chosen to undo
     // it. A case whose whole identity is that killing costs you should charge for free killing too.
-    id: 'sinus', node: 'sinus', region: 'SINUS · CASE 10', title: 'Hay fever', credits: 'staph', tier: 1,
+    id: 'sinus', node: 'sinus', region: 'SINUS · CASE 10', title: 'Hay fever', credits: 'staph', poster: 'pollen', tier: 1,
     story: 'Grass season. None of what is drifting through here can hurt you, and your body has not been told.',
     rules: [{
       kind: 'allergy',
@@ -654,7 +660,7 @@ export const CASES: readonly CaseDefinition[] = [
     // the band floor, which is the least margin any case in the season had; 6.1% is a point clear
     // of it. The eight passes recorded above were spent getting this case *up* to the floor, and
     // the feature is the first thing since that moved it in the same direction.
-    id: 'bronchitis', node: 'lungL', region: 'LEFT LUNG · CASE 11', title: 'Bronchitis', credits: 'virus', tier: 1,
+    id: 'bronchitis', node: 'lungL', region: 'LEFT LUNG · CASE 11', title: 'Bronchitis', credits: 'virus', poster: 'strep', tier: 1,
     story: 'The cough that stayed a fortnight. The airway is raw, and everything you break apart leaves two behind.',
     rules: [{ kind: 'virus', label: 'Multiplying', sub: 'Every virus and every Strep that dies splits into two smaller ones' }],
     startingEnergy: 400,
@@ -725,7 +731,7 @@ export const CASES: readonly CaseDefinition[] = [
     // of +351**. Free marks make a grown cell more worth having, not less. A future round that
     // wants a ceiling on grown runs should price it here and expect the rest of the season to have
     // slack.
-    id: 'relapse', node: 'gut', region: 'GUT · CASE 12', title: 'Relapse', credits: 'staph', tier: 1,
+    id: 'relapse', node: 'gut', region: 'GUT · CASE 12', title: 'Relapse', credits: 'staph', poster: 'mrsa', tier: 1,
     story: 'You had this in the spring. It never fully left, and what it makes goes after your own cells.',
     rules: [RELAPSING, TOXIC],
     startingEnergy: 400,

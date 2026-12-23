@@ -90,10 +90,8 @@ describe('Immunity', () => {
   });
 });
 
-// The swatch answers "which strain", so two strains must never look the same. Colouring it by
-// state instead made all three identical green — and green means "already won", so unearned
-// vaccines read as earned.
-it('gives each strain its own colour, distinct from the others', () => {
+// A green square for all three once made vaccines nobody had earned read as earned.
+it('shows each strain as its own germ', () => {
   render(
     <Immunity
       rows={rows}
@@ -105,12 +103,7 @@ it('gives each strain its own colour, distinct from the others', () => {
     />,
   );
 
-  const backgrounds = rows.map((row) => {
-    const swatch = screen.getByTestId(`strain-${row.key}`).querySelector('.strain-swatch');
-    if (!(swatch instanceof HTMLElement)) throw new Error(`no swatch for ${row.key}`);
-    return swatch.style.background;
-  });
-
-  expect(new Set(backgrounds).size).toBe(backgrounds.length);
-  for (const background of backgrounds) expect(background).not.toBe('');
+  for (const row of rows) {
+    expect(screen.getByTestId(`strain-${row.key}`).querySelector(`[data-character="${row.key}"]`)).not.toBeNull();
+  }
 });

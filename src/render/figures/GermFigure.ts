@@ -4,7 +4,7 @@ import type { Art } from '../art/ArtSheet';
 import { UNIT, type StencilName } from '../art/stencils';
 import { Face, centred } from './Face';
 import { Stretch } from './Stretch';
-import { germExpression, type GermMood } from './expressions';
+import { germExpression, idling, type GermMood, type Idle } from './expressions';
 
 const R = UNIT;
 
@@ -33,6 +33,7 @@ export interface GermPose extends GermMood {
   readonly swallowed: number;
   readonly towardsMouth: number;
   readonly clock: number;
+  readonly idle?: Idle;
 }
 
 /** One germ, `UNIT` across from its middle. */
@@ -101,7 +102,7 @@ export class GermFigure extends Container {
 
     this.#tag.visible = pose.tagged;
     this.#tag.position.y = -R * 1.75 + Math.sin(clock * 6) * R * 0.08;
-    this.#face.show(germExpression(pose), pose.look, clock);
+    this.#face.show(idling(germExpression(pose), pose.idle), pose.look, clock);
   }
 
   /**

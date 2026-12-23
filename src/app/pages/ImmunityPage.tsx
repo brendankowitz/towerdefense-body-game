@@ -4,11 +4,13 @@ import { heldRegionCount } from '@game/front';
 import { strainRows } from '@game/progression';
 import { Immunity } from '@app/components/Immunity';
 import { useProfile } from '@app/state/ProfileProvider';
+import { usePortraits } from '@app/state/usePortraits';
 import '../screens.css';
 
 export function ImmunityPage() {
   const history = useHistory();
   const { profile } = useProfile();
+  usePortraits();
 
   return (
     <IonPage>

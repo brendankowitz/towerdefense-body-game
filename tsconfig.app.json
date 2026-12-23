@@ -25,7 +25,7 @@
       "@theme/*": ["src/theme/*"]
     }
   },
-  "include": ["src", "tests", "tools/icon/draw.ts"],
+  "include": ["src", "tests", "tools/icon/draw.ts", "tools/portraits/draw.ts"],
   // See tsconfig.game.json: the boundary fixtures belong to no project on purpose.
   "exclude": ["src/game/__fixtures__"]
 }
