@@ -5,9 +5,9 @@ import type { DefenderKind, PathogenKind } from '@game/types';
 /**
  * Pictures of the cells and germs for the parts of the screen that are not the board.
  *
- * They are printed from the same figures the board plays with, and left here. There is no second
- * drawing to keep in step — and nothing in this file touches Pixi, so a component that shows a
- * portrait does not pull the renderer in with it.
+ * They are one picture, drawn ahead of time by `npm run portraits` from the same figures the board
+ * plays with: run it again when a character changes, or when either list below does. Nothing in this
+ * file touches Pixi, so a component that shows a portrait does not pull the renderer in with it.
  */
 export type Character = DefenderKind | PathogenKind;
 
@@ -23,7 +23,7 @@ export const CAST: readonly Character[] = [...DEFENDER_ORDER, ...GERM_ORDER];
 export const PORTRAIT_POSES = ['ahead', 'blink', 'left', 'right', 'dizzy'] as const;
 export type PortraitPose = (typeof PORTRAIT_POSES)[number];
 
-/** One image, a character to each column and a pose to each row. Null until it has been printed. */
+/** One image, a character to each column and a pose to each row. Null until it has arrived. */
 let sheet: string | null = null;
 const listeners = new Set<() => void>();
 

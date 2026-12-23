@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
+import { readFileSync } from 'node:fs';
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFENDER_ORDER } from '@game/content/defenders';
 import { CELL_RAMPS } from '@render/art/palette';
-import { GERM_ORDER, publishPortraits } from '@render/portraits';
+import { CAST, GERM_ORDER, PORTRAIT_POSES, publishPortraits } from '@render/portraits';
 import { CellPortrait, GermPortrait, cellColor } from './CellPortrait';
 
 const everybody = (alive = false) => render(
@@ -17,12 +18,22 @@ const portraits = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(
 afterEach(() => { act(() => { publishPortraits(''); }); });
 
 describe('CellPortrait', () => {
+  // One character more without a new picture, and every face after it would be somebody else's.
+  it('has a picture with a square for every character in every pose', () => {
+    const webp = readFileSync('src/app/components/portraits.webp');
+    // How a WebP with see-through parts begins: its size, less one, in three bytes a side.
+    expect(webp.toString('latin1', 12, 16)).toBe('VP8X');
+    const width = webp.readUIntLE(24, 3) + 1;
+    const height = webp.readUIntLE(27, 3) + 1;
+    expect(width / CAST.length).toBe(height / PORTRAIT_POSES.length);
+  });
+
   it('takes the colour round a portrait from the board, one to a cell', () => {
     for (const kind of DEFENDER_ORDER) expect(cellColor(kind)).toBe(CELL_RAMPS[kind].base);
     expect(new Set(DEFENDER_ORDER.map(cellColor)).size).toBe(DEFENDER_ORDER.length);
   });
 
-  it('shows what the board printed as soon as it has printed it, a different piece for each character', () => {
+  it('shows the picture as soon as it has arrived, a different piece for each character', () => {
     const { container } = everybody();
     act(() => { publishPortraits('data:image/png;base64,AAAA'); });
 

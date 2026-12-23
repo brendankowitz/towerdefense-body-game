@@ -1,20 +1,25 @@
 import { useEffect } from 'react';
-import { portraitSheet } from '@render/portraits';
+import { portraitSheet, publishPortraits } from '@render/portraits';
+import sheet from '../components/portraits.webp';
 
-let printing = false;
+let fetching = false;
 
-/**
- * Has the portraits printed, once, by whichever page that shows them comes first. It loads the
- * renderer to do it, after that page is up, and the next fight then has it already.
- */
+/** Unpacked before it is shown, or everybody would be blank for a moment between the plain ball and the face. */
+async function fetchPortraits(): Promise<void> {
+  const picture = new Image();
+  picture.src = sheet;
+  await picture.decode();
+  publishPortraits(sheet);
+}
+
+/** Has the portraits fetched, once, by whichever page that shows them comes first. */
 export function usePortraits(): void {
   useEffect(() => {
-    if (printing || portraitSheet() !== null) return;
-    printing = true;
-    import('@render/figures/printPortraits')
-      .then(({ printPortraits }) => printPortraits())
+    if (fetching || portraitSheet() !== null) return;
+    fetching = true;
+    fetchPortraits()
       // Without them a portrait stays a plain ball in the right colour, and the next page tries again.
       .catch(() => undefined)
-      .finally(() => { printing = false; });
+      .finally(() => { fetching = false; });
   }, []);
 }

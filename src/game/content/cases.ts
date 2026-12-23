@@ -38,8 +38,9 @@ export interface CaseDefinition {
    */
   readonly credits: StrainId;
   /**
-   * The germ that stands for this case in a list, picked so that cases next to each other look
-   * different: nearly all of them send mostly Staph. None on a novel case, which shows nothing it sends.
+   * The germ that stands for this case in a list: one it sends, though not always the one it sends
+   * most, since that is often Staph. There is one case more than there are germs to go round, so the
+   * two real viruses share one. None on a novel case, which shows nothing it sends.
    */
   readonly poster?: PathogenKind;
   /**

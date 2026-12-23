@@ -30,7 +30,7 @@ function scatter(text: string): number {
 /**
  * A character as it looks on the board. Always beside its name, so it is hidden from a screen reader.
  *
- * Until the pictures are printed it is a plain ball in the character's own colours and of the same
+ * Until the picture arrives it is a plain ball in the character's own colours and of the same
  * size, so nothing moves when the face arrives.
  */
 function Portrait({ kind, size, alive = false, dizzy = false, ramp }: PortraitProps<Character> & { readonly ramp: Ramp }) {
