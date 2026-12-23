@@ -10,8 +10,8 @@ import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
 
 /** The heart when the sickness has gathered there: no road has fallen, so the case's own story is not true. */
-const FINAL_STAND_STORY = 'Every region is yours, and the sickness has gathered here. Win, and the body is safe. '
-  + 'Lose, and the body is lost, but not your vaccines.';
+const FINAL_STAND_STORY = 'Every region is yours, and the sickness has gathered here, tougher for every vaccine you '
+  + 'brought. Win, and the body is safe. Lose, and the body is lost, but not your vaccines.';
 
 function isCaseId(value: string): value is CaseId {
   return CASES.some((definition) => definition.id === value);

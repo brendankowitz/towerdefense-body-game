@@ -79,7 +79,7 @@ describe('PatientPage', () => {
     unmount();
     localStorage.clear();
     await renderChoice({ ...PLAYED, vaccines: STRAIN_ROWS.slice(0, LAST_STAND_FROM).map((row) => row.key) });
-    expect(screen.getByTestId('vaccine-note')).toHaveTextContent('expect a last stand at the heart');
+    expect(screen.getByTestId('vaccine-note')).toHaveTextContent('Expect a last stand at the heart');
   });
 
   it('says nothing about vaccines before there are any', async () => {

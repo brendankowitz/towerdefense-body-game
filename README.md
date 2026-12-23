@@ -14,7 +14,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 <div align="center">
 <img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows orange, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
-<img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent" />
+<img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent, with the vaccines that come along" />
 <img src="docs/screenshots/map-immune.png" width="24%" alt="The body map on day 6: three regions held, and a hand and a foot under attack" />
 </div>
 
@@ -84,9 +84,11 @@ ready. Lose that fight and the body is lost, but the vaccines are not.
 <img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress, with antibodies aiming at staph in the vessel" />
 </div>
 <div align="center">
-<img src="docs/screenshots/keep.png" width="24%" alt="A case won, with a choice of which of its mutations to keep for this body" />
-<img src="docs/screenshots/immunity.png" width="24%" alt="The immunity screen, tracking progress toward each vaccine" />
-<img src="docs/screenshots/season.png" width="24%" alt="The season screen, with the cases under attack and the vaccination schedule" />
+<img src="docs/screenshots/grown.png" width="19%" alt="Later in a case: two macrophages and a grown antibody, each in a gold collar, and the sheet for growing cells" />
+<img src="docs/screenshots/keep.png" width="19%" alt="A case won, with a choice of which of its mutations to keep for this body" />
+<img src="docs/screenshots/immunity.png" width="19%" alt="The immunity screen, tracking progress toward each vaccine" />
+<img src="docs/screenshots/season.png" width="19%" alt="The season screen, with the cases under attack and the vaccination schedule" />
+<img src="docs/screenshots/last-stand.png" width="19%" alt="All ten regions held, and the sickness gathered at the heart for a last stand" />
 </div>
 
 ## Running it
