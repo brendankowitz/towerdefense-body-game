@@ -54,7 +54,7 @@ export interface Effects {
   readonly thorns?: number;
   /** Seconds of tag that a tagged body passes to its neighbours when it dies. */
   readonly contagion?: number;
-  /** Tags take on the bodies that nothing binds to. */
+  /** Tags take on the bodies that nothing binds to: no armour, no healing, but no burn either. */
   readonly tagsAll?: true;
   /** Factor on a killer cell's wait after a blow that killed. */
   readonly spree?: number;
@@ -74,11 +74,13 @@ export interface Mutation extends Effects {
   readonly text: string;
   /** The cell the pick is drawn with. */
   readonly kind: DefenderKind;
-  /**
-   * Offered only once at least one of these is in the dock. Absent means it helps any board: a
-   * pick that improves two cells the player has never met is a wasted card on day one.
-   */
+  /** Offered only with one of these on the board. Absent means it is worth having on any board. */
   readonly needs?: readonly DefenderKind[];
+  /**
+   * Offered only once a fever has been broken in this case. For what heats the body or pays for
+   * breaking: to a player who has not found the button, the first is a trap and the second is blank.
+   */
+  readonly afterBreak?: true;
   /** Worth offering only while a wave still to come has one of these. Absent means always. */
   readonly against?: readonly PathogenKind[];
   /** Whether it can be carried into the next case. False for a grant, which is spent once given. */
@@ -91,6 +93,7 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   bottomless: {
     id: 'bottomless', name: 'Bottomless', kind: 'phago', keepable: true,
     text: 'Phagocytes hold twice as much before they rest.',
+    needs: ['phago'],
     stats: { phago: { capacity: 2 } },
   },
   longArms: {
@@ -101,16 +104,19 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   kissOfDeath: {
     id: 'kissOfDeath', name: 'Kiss of death', kind: 'anti', keepable: true,
     text: 'Tagged germs burst when they die and hurt whatever is close.',
+    needs: ['anti'],
     burstOnDeath: 8,
   },
   hotBlooded: {
     id: 'hotBlooded', name: 'Hot blooded', kind: 'nk', keepable: true,
     text: 'Kills raise the fever 40% faster.',
+    afterBreak: true,
     warmth: 1.4,
   },
   coldSweat: {
     id: 'coldSweat', name: 'Cold sweat', kind: 'mem', keepable: true,
     text: 'Breaking a fever also hurts every germ on the board.',
+    afterBreak: true,
     sweat: 40,
   },
   triggerHappy: {
@@ -122,6 +128,7 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   slowBurn: {
     id: 'slowBurn', name: 'Slow burn', kind: 'anti', keepable: true,
     text: 'Antibody tags burn half as hard again.',
+    needs: ['anti'],
     stats: { anti: { dot: 1.5 } },
   },
   scarTissue: {
@@ -138,26 +145,31 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   secondWind: {
     id: 'secondWind', name: 'Second wind', kind: 'phago', keepable: true,
     text: 'Breaking a fever readies every cell at once: no rests, no waits, no stuns.',
+    afterBreak: true,
     breakReadies: true,
   },
   trueColours: {
     id: 'trueColours', name: 'True colours', kind: 'anti', keepable: true,
     text: 'Breaking a fever tags every germ on the board that can be tagged.',
+    afterBreak: true,
     flush: DEFENDERS.anti.tag,
   },
   embers: {
     id: 'embers', name: 'Embers', kind: 'mem', keepable: true,
     text: 'Breaking a fever only takes away half of it.',
+    afterBreak: true,
     embers: 0.5,
   },
   convalescence: {
     id: 'convalescence', name: 'Convalescence', kind: 'clot', keepable: true,
     text: 'Breaking a fever at 40° or hotter heals one tissue.',
+    afterBreak: true,
     breakHeals: 1,
   },
   runningWarm: {
     id: 'runningWarm', name: 'Running warm', kind: 'nk', keepable: true,
     text: 'Every wave starts with a fever of at least 39°.',
+    afterBreak: true,
     warmStart: 2,
   },
   boilingPoint: {
@@ -182,12 +194,13 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   },
   calledUp: {
     id: 'calledUp', name: 'Called up', kind: 'anti', keepable: true,
-    text: 'Each wave spends 80 of your unspent energy to call in helpers, if there is room.',
-    callUp: 80,
+    text: 'Each wave spends 50 of your unspent energy to call in helpers, if there is room.',
+    callUp: 50,
   },
   rushHour: {
     id: 'rushHour', name: 'Rush hour', kind: 'mast', keepable: true,
     text: 'Germs arrive closer together, and every kill pays half as much again.',
+    afterBreak: true,
     spacing: 0.65, bounty: 1.5,
   },
   openMind: {
@@ -198,26 +211,31 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   messyEater: {
     id: 'messyEater', name: 'Messy eater', kind: 'phago', keepable: true,
     text: 'What a phagocyte does to its prey, germs close by feel half of.',
+    needs: ['phago'],
     spill: 0.5,
   },
   barbedClots: {
     id: 'barbedClots', name: 'Barbed clots', kind: 'clot', keepable: true,
     text: 'Clots hurt every germ they slow.',
+    needs: ['clot'],
     thorns: 6,
   },
   ironClots: {
     id: 'ironClots', name: 'Iron clots', kind: 'clot', keepable: true,
     text: 'Clots never wear away.',
+    needs: ['clot'],
     stats: { clot: { wear: 0 } },
   },
   contagion: {
     id: 'contagion', name: 'Contagion', kind: 'anti', keepable: true,
     text: 'A tagged germ passes its tag to whatever is close when it dies.',
+    needs: ['anti'],
     contagion: 6,
   },
   masterKey: {
     id: 'masterKey', name: 'Master key', kind: 'anti', keepable: true,
-    text: 'Antibodies can tag even the germs nothing binds to.',
+    text: 'Antibodies can tag even the germs nothing binds to, but those tags do not burn.',
+    needs: ['anti'],
     against: ['mrsa', 'vesper'],
     tagsAll: true,
   },

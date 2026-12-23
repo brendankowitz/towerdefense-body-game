@@ -179,7 +179,8 @@ export function restartCase(state: SimState): SimState {
 }
 
 /**
- * Cashes the fever in: energy and a few seconds of slowed bodies, for the speed it was giving.
+ * Cashes the fever in: energy, a few seconds of slowed bodies and an overreaction calmed, for the
+ * speed it was giving.
  * Returns what it paid, zero when there was no fever worth breaking.
  */
 export function breakFever(state: SimState): number {
@@ -190,6 +191,7 @@ export function breakFever(state: SimState): number {
   // Settled here rather than left for the next step, which moves bodies before it buries them: a
   // spore would regenerate out of its own death and a body near the end would still leak. Done
   // while the fever is still up, so what these kills are worth in warmth goes with it.
+  state.heat.breaks += 1;
   rewardBreak(state);
   sweatOut(state);
   resolveDeaths(state, new Set());
@@ -198,6 +200,7 @@ export function breakFever(state: SimState): number {
   state.fever = Math.max(state.fever, FEVER_BREAK_SLOW * over * over);
   state.heat.temperature = BODY_TEMPERATURE + over * sumOf(state.heat, (effects) => effects.embers);
   state.heat.burnTimer = 0;
+  state.inflammation = 0;
   return payout;
 }
 

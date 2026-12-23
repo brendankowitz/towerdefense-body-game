@@ -1,7 +1,7 @@
 import { CASE_BY_ID } from '@game/content/cases';
 import { PATHOGENS } from '@game/content/pathogens';
 import {
-  BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_SCALDS_FROM,
+  BODY_TEMPERATURE, FEVER_BURN_AT, FEVER_SCALDS_FROM,
 } from '@game/content/rules';
 import { sumOf } from '@game/systems/effects';
 import { feverPayout } from '@game/systems/heat';
@@ -179,7 +179,7 @@ export class Director {
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
   #tissue = 0;
-  #fever = 0;
+  #breaks = 0;
   #reservesSpent = 0;
   #secondWinds = 0;
   #relief = Number.POSITIVE_INFINITY;
@@ -470,6 +470,7 @@ export class Director {
 
   #watchBody(state: SimState, opening: boolean): void {
     const temperature = state.heat?.temperature ?? BODY_TEMPERATURE;
+    const breaks = state.heat?.breaks ?? 0;
     const reservesSpent = state.heat?.reservesSpent ?? 0;
     const secondWinds = state.heat?.secondWinds ?? 0;
     this.#simmering = state.phase === 'wave' && temperature >= FEVER_SCALDS_FROM
@@ -479,21 +480,18 @@ export class Director {
       const hurt = state.tissue < this.#tissue;
       if (hurt) this.#jolt = 1;
       if (secondWinds > this.#secondWinds) this.#secondWind = 0;
-      // Cooling loses hundredths of a degree a frame. A fever only drops like a stone two ways: the
-      // player broke it, or it burned a pip. A break goes all the way down unless embers are left,
-      // and starts the cells' burst of speed either way, which a burn never does.
-      const broke = temperature < BODY_TEMPERATURE + 0.5 || state.fever > this.#fever;
-      if (fell > 0.5 && this.#temperature >= FEVER_BREAK_FROM && broke) {
+      if (breaks > this.#breaks) {
         this.#relief = 0;
         this.#jolt = Math.max(this.#jolt, 0.6);
         this.news.push({ kind: 'relief', payout: feverPayout(this.#temperature) });
+        // Cooling loses hundredths of a degree a frame, so a fever that drops like a stone burned.
       } else if ((hurt || reservesSpent > this.#reservesSpent) && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
         this.news.push({ kind: 'burned' });
       }
     }
     this.#temperature = temperature;
     this.#tissue = state.tissue;
-    this.#fever = state.fever;
+    this.#breaks = breaks;
     this.#reservesSpent = reservesSpent;
     this.#secondWinds = secondWinds;
   }

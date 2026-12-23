@@ -252,6 +252,9 @@ export const FRESH_PROFILE = { bank: 240, seed: 6 } as const;
  * turning runs into non-endings rather than into wins, because a player who outruns the seeding is
  * never offered the three doorless interior regions and can never hold all ten.
  *
+ * 2026-12-23: that player can finish now. `seedOutbreak` reaches those regions once every door is held and
+ * there is nothing to fight. The figures here were measured before it did.
+ *
  * **After the memory response: 3 stands, on a loss share that did not move.** The quantity this
  * lever is chosen on is the loss share against the 25-to-60 target, and at 200 seeds it reads 33% /
  * 39% with arrivals on against 32% / 40% before them — a margin over the floor of 8 and 14 points,
@@ -702,8 +705,11 @@ export const FEVER_PAYOUT = 1.2;
  * This is what breaking is worth once nothing is left to buy. At 0.22, with a pace of 1.8, a player
  * who never broke a fever beat one who did on the last two cases, 15 per cent of boards to 4 on
  * vesper: the speed given up was worth more than energy that had nowhere to go.
+ *
+ * 0.6 to 1.2 on 2026-12-23, 300 boards a case: breaking went from 21 to 24 per cent on vesper, against
+ * 27 for never breaking, from 9 to 13 on hand and from 16 to 19 on forearm.
  */
-export const FEVER_BREAK_SLOW = 0.6;
+export const FEVER_BREAK_SLOW = 1.2;
 
 /** Seconds past `FEVER_BURN_AT` before a pip burns, and the temperature it falls back to. */
 export const FEVER_BURN_INTERVAL = 2.4;

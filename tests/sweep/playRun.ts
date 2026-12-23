@@ -50,6 +50,9 @@ import { boardAt, EVERY_GROWABLE, playBoardIn, unlockedKinds, type BoardContext 
  * lungs and the gut — have no door, so they can catch fire by spread alone and a player who never
  * falls behind can never be offered them at all.
  *
+ * That was a real player's game too, and `seedOutbreak` now ends it: with every door held and nothing
+ * to fight, the regions without a door come down with something of their own.
+ *
  * So a pacing constant measured against `'learned'` is a constant about a game that is not
  * happening, and one measured against `'stumbling'` is about a run that is over inside a fortnight.
  * `'learning'` is where the three constants have anything to move. `runSweep.ts` reports all three

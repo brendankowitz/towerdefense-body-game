@@ -1,5 +1,4 @@
 import { CASE_BY_ID } from '../content/cases';
-import { DEFENDERS } from '../content/defenders';
 import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
 import { PATHOGENS } from '../content/pathogens';
 import {
@@ -200,10 +199,12 @@ export function spreadTag(state: SimState, enemy: Enemy, dead: ReadonlySet<numbe
 }
 
 function isUseful(state: SimState, id: MutationId): boolean {
-  const { needs, against } = MUTATIONS[id];
+  const { needs, against, afterBreak } = MUTATIONS[id];
+  if (afterBreak === true && state.heat?.breaks === 0) return false;
+  if (needs !== undefined && !state.towers.some((tower) => needs.includes(tower.kind))) return false;
+  if (against === undefined) return true;
   const toCome = CASE_BY_ID[state.caseId].waves.slice(state.waveIndex + 1);
-  if (against !== undefined && !toCome.some((wave) => wave.some((entry) => against.includes(entry.kind)))) return false;
-  return needs === undefined || needs.some((kind) => state.day - 1 >= DEFENDERS[kind].unlock);
+  return toCome.some((wave) => wave.some((entry) => against.includes(entry.kind)));
 }
 
 /**

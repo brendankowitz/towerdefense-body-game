@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { breakFever } from '@game/commands';
 import { DEFENDERS } from '@game/content/defenders';
 import { BODY_TEMPERATURE, FEVER_BURN_AT, FEVER_SCALDS_FROM } from '@game/content/rules';
 import { hashState } from '@game/hash';
@@ -13,7 +14,7 @@ const SPOT = { x: 100, y: 100 } as const;
 function heated(state: SimState, temperature: number, more: Partial<Heat> = {}): void {
   state.heat = {
     temperature, burnTimer: 0, seed: 1, patient: 'ordinary', kept: [], mutations: [], offer: [],
-    reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, ...more,
+    breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, ...more,
   };
 }
 
@@ -258,7 +259,7 @@ describe('Director: the body', () => {
     const director = watching(state);
     expect(director.relief).toBe(0);
 
-    heated(state, 37);
+    heated(state, 37, { breaks: 1 });
     director.observe(state, FRAME, 'full');
     expect(director.relief).toBeGreaterThan(0);
     expect(director.news).toMatchObject([{ kind: 'relief' }]);
@@ -284,9 +285,24 @@ describe('Director: the body', () => {
     burnt.observe(state, FRAME, 'full');
     expect(burnt.relief).toBe(0);
 
-    state.fever = 3;
+    heated(state, BODY_TEMPERATURE + 2, { breaks: 1 });
     broken.observe(state, FRAME, 'full');
     expect(broken.relief).toBeGreaterThan(0);
+  });
+
+  it('breathes out again when embers are broken a second time straight after', () => {
+    const state = simFor();
+    state.phase = 'wave';
+    heated(state, FEVER_BURN_AT, { mutations: ['embers'] });
+    const director = watching(state);
+    for (let time = 0; time < 2; time += 1) {
+      const paid = breakFever(state);
+      expect(paid).toBeGreaterThan(0);
+      director.observe(state, FRAME, 'full');
+      expect(director.news).toMatchObject([{ kind: 'relief', payout: paid }]);
+      director.observe(state, FRAME, 'full');
+      expect(director.news).toHaveLength(0);
+    }
   });
 
   it('says a burn is a burn when energy is what paid for it', () => {
