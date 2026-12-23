@@ -45,7 +45,7 @@ export async function openCase(page: Page, caseId: CaseId): Promise<void> {
     const marks = await page.evaluate(() => [
       `origin ${String(Math.round(performance.timeOrigin))}`,
       ...performance.getEntriesByType('mark').map((mark) => `${mark.name} ${String(Math.round(mark.startTime))}`),
-      ...performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').pop() ?? ''} ${String(Math.round(entry.startTime))}-${String(Math.round(entry.responseEnd))}`),
+      ...performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').pop() ?? ''} ${String(Math.round(entry.startTime))}-${String(Math.round(entry.startTime + entry.duration))}`),
     ]);
     console.log('P17', JSON.stringify({ caseId, from, loaded, attached, marks, said }));
   }
