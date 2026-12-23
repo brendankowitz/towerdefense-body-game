@@ -53,7 +53,7 @@ export type DefenderStats =
  * - **Day 4 — learn.** The relapsing case sends the same bodies back up, so a cell that gets
  *   permanently stronger with every kill nearby is the one that pays for a long fight.
  *
- * The two matured forms carry days 5 and 7 — see `MATURED_FORMS`. Every day of the season now adds
+ * The matured forms carry days 5 to 7 — see `MATURED_FORMS`. Every day of the season now adds
  * a cell, a form, a rule or a strain; before this, six of the ten added a rule and nothing else.
  */
 export const DEFENDERS: { readonly [K in DefenderKind]: Extract<DefenderStats, { kind: K }> } = {

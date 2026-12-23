@@ -4,8 +4,8 @@ import { CASE_BY_ID } from '../content/cases';
 import { DEFENDERS } from '../content/defenders';
 import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
 import {
-  BODY_TEMPERATURE, FEVER_BURN_AT, FEVER_BURN_INTERVAL, FEVER_HEALS_FROM, MUTATION_CHOICES,
-  STEP_SECONDS, TISSUE_PIPS, WELL_FED_AT,
+  BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL, FEVER_HEALS_FROM,
+  MUTATION_CHOICES, STEP_SECONDS, TISSUE_PIPS, WELL_FED_AT,
 } from '../content/rules';
 import { createSimState, distance } from '../state';
 import { step } from '../step';
@@ -149,8 +149,9 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
   },
   embers: () => {
     const [without, withIt] = both('embers', breakAt(FEVER_BURN_AT));
-    expect(without.heat.temperature).toBe(BODY_TEMPERATURE);
-    expect(withIt.heat.temperature).toBe((BODY_TEMPERATURE + FEVER_BURN_AT) / 2);
+    expect(without.heat.temperature).toBeLessThan(FEVER_BREAK_FROM);
+    // A third of it goes, as the card says.
+    expect(withIt.heat.temperature).toBeCloseTo(FEVER_BURN_AT - (FEVER_BURN_AT - BODY_TEMPERATURE) / 3);
     // Breaking what is left again at once must not cut short the slow the first one bought.
     const slowed = withIt.fever;
     expect(breakFever(withIt)).toBeGreaterThan(0);
