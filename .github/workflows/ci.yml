@@ -26,5 +26,5 @@ jobs:
       - run: "! grep -r applyDefenderTuning dist/"
       # The E2E suite drives the production bundle: its webServer builds and serves dist/
       # itself, so it runs after the build above rather than sharing it.
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
