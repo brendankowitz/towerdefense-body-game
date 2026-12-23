@@ -59,6 +59,7 @@ describe('the fever', () => {
     state.heat.temperature = FEVER_BURN_AT + 0.5;
     for (let t = 0; t < FEVER_BURN_INTERVAL + STEP_SECONDS; t += STEP_SECONDS) applyFever(state, STEP_SECONDS);
     expect(state.tissue).toBe(TISSUE_PIPS - 1);
+    expect(state.losses).toEqual({ through: 0, overreaction: 0, burn: 1 });
     expect(state.heat.temperature).toBeLessThanOrEqual(FEVER_AFTER_BURN);
   });
 

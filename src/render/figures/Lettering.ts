@@ -11,7 +11,7 @@ const FACE = 'board-face';
 const OUTLINED = 'board-ink';
 
 /** Every letter the board says anything in. One that is missing is added when it is first said. */
-const LETTERS = [...new Set('0123456789×+! Scholar Professor energy Burning yourself')].join('');
+const LETTERS = [...new Set('0123456789×+! Scholar Professor energy Burning yourself Overreacting')].join('');
 
 /** Sharp enough for the largest words on a 3x phone, and half the memory of matching it exactly. */
 const RESOLUTION = 2;

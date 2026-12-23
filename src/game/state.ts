@@ -91,6 +91,7 @@ export function createSimState(input: SimInput): SimState {
 
     energy: definition.startingEnergy + (given.energy ?? 0),
     tissue: Math.min(TISSUE_PIPS, TISSUE_PIPS + (given.tissue ?? 0)),
+    losses: { through: 0, overreaction: 0, burn: 0 },
     selected: DEFAULT_SELECTION,
     fast: false,
 

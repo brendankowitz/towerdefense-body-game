@@ -9,6 +9,8 @@ import { MUTATIONS } from '@game/content/mutations';
 import { endDay as gameEndDay, isFinalStand, isRunWon, nodeOf } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
+import { applyInflammation } from '@game/systems/hazards';
+import { loseTissue } from '@game/systems/heat';
 import type { MutationId, SimState } from '@game/types';
 import { addEnemy, bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
@@ -791,7 +793,7 @@ describe('FightPage', () => {
     if (captured.state === undefined) throw new Error('createSimState was never called');
     const opened = captured.state.tissue;
     expect(opened).toBeLessThan(TISSUE_PIPS);
-    captured.state.tissue = 0;
+    loseTissue(captured.state, TISSUE_PIPS, 'through');
     captured.state.result = 'lost';
     tickFrame(0);
     tickFrame(0.2);
@@ -813,7 +815,34 @@ describe('FightPage', () => {
     state.waveKills += 1;
     tickFrame(0.4);
     tickFrame(0.6);
-    expect(screen.getByTestId('board-hint')).toHaveTextContent('BREAK THE FEVER TO CALM IT');
+    expect(screen.getByTestId('board-hint')).toHaveTextContent('BREAK FEVER TO CALM');
+  });
+
+  it('shows an allergy its count all the time, and what the count came to on a loss', async () => {
+    await renderFight('/play/sinus');
+    if (captured.state === undefined) throw new Error('createSimState was never called');
+    const { state } = captured;
+    const count = (): string | null => screen.getByTestId('board-modifier').textContent;
+    expect(count()).toBe(`INFLAMED 0/${String(INFLAMMATION_PER_PIP)}`);
+
+    act(() => { screen.getByTestId('start-wave').click(); });
+    for (let kills = 0; kills < INFLAMMATION_PER_PIP + 1; kills += 1) {
+      applyInflammation(state);
+      state.waveKills += 1;
+      state.totalKills += 1;
+    }
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(count()).toBe(`INFLAMED 1/${String(INFLAMMATION_PER_PIP)}`);
+
+    // A later wave, so that the sheet has to count kills from the whole case, as it does tissue.
+    state.waveKills = 0;
+    state.result = 'lost';
+    tickFrame(0.4);
+    tickFrame(0.6);
+    expect(screen.getByTestId('result-kills').textContent).toBe(String(INFLAMMATION_PER_PIP + 1));
+    expect(screen.getByTestId('result-leaks').textContent).toBe('1');
+    expect(screen.getByTestId('result-title').textContent).toBe('Your own body did this.');
   });
 });
 

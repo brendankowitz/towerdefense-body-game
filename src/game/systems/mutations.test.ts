@@ -209,10 +209,11 @@ const PROOFS: { readonly [K in MutationId]: () => void } = {
   fatReserves: () => {
     const lose = (state: Hot): readonly number[] => {
       state.energy = 200;
-      loseTissue(state, 2);
-      return [state.tissue, state.energy, state.heat.reservesSpent];
+      loseTissue(state, 2, 'through');
+      return [state.tissue, state.energy, state.heat.reservesSpent, state.losses.through];
     };
-    expect(both('fatReserves', lose)).toEqual([[TISSUE_PIPS - 2, 200, 0], [TISSUE_PIPS - 1, 50, 1]]);
+    // A pip that energy paid for is not one the case has cost.
+    expect(both('fatReserves', lose)).toEqual([[TISSUE_PIPS - 2, 200, 0, 2], [TISSUE_PIPS - 1, 50, 1, 1]]);
 
     // And everything that costs tissue asks for it: a leak, a burn and an overreaction.
     const leak = (state: Hot): void => { addEnemy(state, 'staph', { distance: state.path.total - 0.01 }); step(state, STEP_SECONDS); };
