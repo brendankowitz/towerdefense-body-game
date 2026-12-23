@@ -593,24 +593,30 @@ export const CASES: readonly CaseDefinition[] = [
     // No constant was chosen to make that true, on either sweep, and none should be chosen to undo
     // it. A case whose whole identity is that killing costs you should charge for free killing too.
     id: 'sinus', node: 'sinus', region: 'SINUS · CASE 10', title: 'Hay fever', credits: 'staph', poster: 'pollen', tier: 1,
-    story: 'Grass season. None of what is drifting through here can hurt you, and your body has not been told.',
+    story: 'Grass season. Most of what is drifting through here cannot hurt you, and your body has not been told.',
     rules: [{
       kind: 'allergy',
       label: 'Overreaction',
-      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Breaking the fever calms it, more the hotter it was. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
+      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Tag marks only real germs, and Engulf eats those first. Breaking the fever calms it, more the hotter it was. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
     }],
     //
     // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this
     // case could say: it buys the cells that overreact. Smaller bounties had left players too poor to
     // overbuild, and the case cleared 18% of boards at 300 against 11% here. Twenty-two more pollen
     // across three waves moved it by nothing.
+    //
+    // **2026-12-23, when tags stopped taking on pollen and phagocytes began to prefer a tagged body:**
+    // biofilm joined the waves. With staph alone one antibody won every fight without losing a pip,
+    // because its burn finishes a staph by itself. A biofilm outlives the burn, so it has to be tagged
+    // and then eaten. Over random spots an antibody alone now clears about 10%, with two phagocytes
+    // 63%, and three phagocytes or three killer cells none. The figures further up are from before it.
     startingEnergy: 380,
     waves: [
-      [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 1 }],
-      [{ kind: 'pollen', count: 36 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 44 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 50 }, { kind: 'staph', count: 2 }],
-      [{ kind: 'pollen', count: 58 }, { kind: 'staph', count: 3 }],
+      [{ kind: 'pollen', count: 18 }, { kind: 'staph', count: 2 }],
+      [{ kind: 'pollen', count: 24 }, { kind: 'staph', count: 2 }, { kind: 'film', count: 1 }],
+      [{ kind: 'pollen', count: 28 }, { kind: 'staph', count: 3 }, { kind: 'film', count: 1 }],
+      [{ kind: 'pollen', count: 32 }, { kind: 'staph', count: 3 }, { kind: 'film', count: 2 }],
+      [{ kind: 'pollen', count: 36 }, { kind: 'staph', count: 4 }, { kind: 'film', count: 3 }],
     ],
     // A sinus drains upward and outward, so this one climbs: in low on the left, round the cavity
     // twice and out through the roof. The pollen is going somewhere it was always going to go.

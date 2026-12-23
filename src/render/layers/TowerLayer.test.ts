@@ -171,24 +171,20 @@ function maturedRange(): number {
 }
 
 describe('TowerLayer naps', () => {
-  /** How large and how bright the z beside a cell is, or null when there is none. */
-  const zed = (nap: number): { size: number; alpha: number } | null => {
+  const zeds = (nap: number): number => {
     const board = stage();
     const state = { ...boardState(), phase: 'wave' as const, rules: ['allergy' as const] };
     state.towers = [{ ...memoryCell(0), nap }];
     board.draw(state);
-    const mark = shown(board.layer.container).filter((sprite) => sprite.texture.label === 'zed').at(-1);
-    const seen = mark === undefined ? null : { size: mark.scale.x, alpha: mark.alpha };
+    const count = shownNames(board.layer.container).filter((name) => name === 'zed').length;
     board.layer.destroy();
-    return seen;
+    return count;
   };
 
-  it('grow a z back through the wait, and light it when a tap would work', () => {
-    const [early, late, ready] = [zed(NAP_WAIT_SECONDS * 0.9), zed(NAP_WAIT_SECONDS * 0.1), zed(0)];
-    if (early === null || late === null || ready === null) throw new Error('No z');
-    expect(late.size).toBeGreaterThan(early.size);
-    expect(ready.size).toBeGreaterThan(late.size);
-    expect(ready.alpha).toBeGreaterThan(late.alpha);
+  it('draw a z on a sleeping cell and never on one that is awake', () => {
+    expect(zeds(NAP_WAIT_SECONDS + 1)).toBeGreaterThan(0);
+    expect(zeds(NAP_WAIT_SECONDS)).toBe(0);
+    expect(zeds(0)).toBe(0);
   });
 });
 

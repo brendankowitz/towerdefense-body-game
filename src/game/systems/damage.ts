@@ -7,7 +7,7 @@ import type {
 import { factorOf, sumOf } from './effects';
 import { boardStats } from './stats';
 import {
-  armourMultiplier, canTag, inRange, isAlive, isTagged, pickLeader, pickMostWounded,
+  armourMultiplier, canTag, inRange, isAlive, isTagged, pickLeader, pickMostWounded, pickPrey,
 } from './targeting';
 
 /**
@@ -20,7 +20,7 @@ export function acquireHolds(state: SimState, held: Set<number>, dead: ReadonlyS
     if (tower.kind !== 'phago') continue;
     if (isNapping(tower) || tower.stun > 0 || tower.rest > 0 || tower.holdingEnemyId !== null) continue;
 
-    const prey = pickLeader(state, tower, boardStats(state, tower).range, dead, held);
+    const prey = pickPrey(state, tower, boardStats(state, tower).range, dead, held);
     if (prey === null) continue;
 
     tower.holdingEnemyId = prey.id;
