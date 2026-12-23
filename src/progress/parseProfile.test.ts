@@ -15,6 +15,7 @@ const valid = {
   front: createFront(1),
   patient: 'toddler',
   kept: ['longArms'],
+  vaccines: [],
 };
 
 describe('parseProfile', () => {
@@ -65,7 +66,7 @@ describe('parseProfile', () => {
   it('drops unknown extra keys rather than carrying them forward', () => {
     const parsed = parseProfile({ ...valid, sneaky: true });
     if (parsed === null) throw new Error('a profile with an unknown key should still parse');
-    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front', 'patient', 'kept']);
+    expect(Object.keys(parsed)).toEqual(['cleared', 'immunity', 'bank', 'kills', 'front', 'patient', 'kept', 'vaccines']);
   });
 
   /**
@@ -113,7 +114,7 @@ describe('parseProfile', () => {
     expect(savedOnMain.version).toBe(STORAGE_VERSION);
     expect(savedOnMain.profile.front.held).toContain('forearm');
     expect(parseProfile(savedOnMain.profile)).toEqual({
-      ...savedOnMain.profile, patient: 'ordinary', kept: [],
+      ...savedOnMain.profile, patient: 'ordinary', kept: [], vaccines: [],
     });
   });
 
@@ -124,6 +125,21 @@ describe('parseProfile', () => {
     for (const kept of [undefined, null, 'longArms', {}, ['gone', 3, null, 'toString']]) {
       expect(parseProfile({ ...valid, kept })).toEqual({ ...valid, kept: [] });
     }
+  });
+
+  it('counts a vaccine held in a save from before they were kept as earned', () => {
+    const { vaccines, ...before } = { ...valid, immunity: { staph: IMMUNITY_MAX, film: 2, virus: IMMUNITY_MAX } };
+    expect(vaccines).toEqual([]);
+    expect(parseProfile(before)?.vaccines).toEqual(['staph', 'virus']);
+  });
+
+  it('never loses a save over its vaccines, and gives the body every one it names', () => {
+    for (const vaccines of [undefined, null, 'film', {}, ['gone', 3, null]]) {
+      expect(parseProfile({ ...valid, vaccines })).toEqual(valid);
+    }
+    const parsed = parseProfile({ ...valid, vaccines: ['film', 'film'] });
+    expect(parsed?.vaccines).toEqual(['film']);
+    expect(parsed?.immunity).toEqual({ ...valid.immunity, film: IMMUNITY_MAX });
   });
 
   it('reads back no more than a body could have kept, and nothing twice', () => {

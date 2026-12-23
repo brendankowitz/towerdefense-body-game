@@ -27,6 +27,11 @@ export interface Profile {
   readonly patient: PatientId;
   /** Mutations carried into every case for the rest of this body, in the order they were kept. */
   readonly kept: readonly MutationId[];
+  /**
+   * The strains vaccinated for good, in the order they were earned. The one thing here that outlives
+   * the body: every later one starts with them, however this one ends.
+   */
+  readonly vaccines: readonly StrainId[];
 }
 
 /** How many mutations a body can carry from case to case. */
@@ -37,17 +42,22 @@ export const KEPT_SLOTS = 3;
  * own: the app draws one, and from there `front.rngState` carries the run, so a reload continues
  * the same body. A new object every call, so nothing that spreads or stores a profile can reach
  * back and change what the next new body starts from.
+ *
+ * `vaccines` is what earlier bodies earned. Each is full immunity from the first day; to every other
+ * strain the body brings only what its patient knows.
  */
-export function createProfile(patient: PatientId, seed: number): Profile {
+export function createProfile(patient: PatientId, seed: number, vaccines: readonly StrainId[] = []): Profile {
   const { immunity, bank } = PATIENTS[patient];
+  const vaccinated = Object.fromEntries(vaccines.map((strain) => [strain, IMMUNITY_MAX]));
   return {
     cleared: [],
-    immunity: { ...immunity },
+    immunity: { ...immunity, ...vaccinated },
     bank: bank ?? FRESH_PROFILE.bank,
     kills: 0,
     front: createFront(seed),
     patient,
     kept: [],
+    vaccines: [...vaccines],
   };
 }
 
@@ -81,6 +91,7 @@ export function createFreshProfile(): Profile {
 export function clearCase(profile: Profile, caseId: CaseId, totalKills: number): Profile {
   const strain = CASE_BY_ID[caseId].credits;
   const lastStand = isLastStand(caseId);
+  const learned = Math.min(IMMUNITY_MAX, profile.immunity[strain] + PATIENTS[profile.patient].learns);
   return {
     ...profile,
     cleared: lastStand || profile.cleared.includes(caseId)
@@ -88,13 +99,27 @@ export function clearCase(profile: Profile, caseId: CaseId, totalKills: number):
       : [...profile.cleared, caseId],
     immunity: {
       ...profile.immunity,
-      [strain]: Math.min(IMMUNITY_MAX, profile.immunity[strain] + PATIENTS[profile.patient].learns),
+      [strain]: learned,
     },
+    // For good from this moment, not from the end of the run: a body given up on has still earned it.
+    vaccines: learned < IMMUNITY_MAX || profile.vaccines.includes(strain)
+      ? profile.vaccines
+      : [...profile.vaccines, strain],
     bank: profile.bank + CASE_CLEAR_BANK,
     kills: totalKills,
     front: lastStand ? holdCore(profile.front) : holdRegion(profile.front, nodeOf(caseId)),
   };
 }
+
+/** What winning this case would do for the strain it teaches, for the result that announces it. */
+export function lessonOf(profile: Profile, caseId: CaseId): Lesson {
+  const strain = CASE_BY_ID[caseId].credits;
+  if (profile.vaccines.includes(strain)) return 'known';
+  return clearCase(profile, caseId, profile.kills).vaccines.includes(strain) ? { vaccine: strain } : 'learned';
+}
+
+/** Nothing new, immunity gone up, or a vaccine earned by this very win. */
+export type Lesson = 'known' | 'learned' | { readonly vaccine: StrainId };
 
 /**
  * The last stand lost. `endDay` still runs afterward the same as any other fight the player
@@ -229,6 +254,7 @@ export interface StrainRow {
   readonly name: string;
   readonly effect: string;
   readonly progress: string;
+  /** Vaccinated, which is for good: this body and every later one. */
   readonly held: boolean;
 }
 
