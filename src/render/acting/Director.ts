@@ -184,7 +184,8 @@ export class Director {
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
   #tissue = 0;
-  #inflamed = 0;
+  #overreactions = 0;
+  #inflammation = 0;
   #breaks = 0;
   #reservesSpent = 0;
   #secondWinds = 0;
@@ -512,11 +513,14 @@ export class Director {
       } else if ((hurt || reservesSpent > this.#reservesSpent) && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
         this.news.push({ kind: 'burned' });
       }
-      if (state.losses.overreaction > this.#inflamed) this.news.push({ kind: 'inflamed' });
+      // Paid for in energy it is no pip lost, but the count still starts again, as it also does at a break.
+      const paid = reservesSpent > this.#reservesSpent && breaks === this.#breaks && state.inflammation < this.#inflammation;
+      if (paid || state.losses.overreaction > this.#overreactions) this.news.push({ kind: 'inflamed' });
     }
     this.#temperature = temperature;
     this.#tissue = state.tissue;
-    this.#inflamed = state.losses.overreaction;
+    this.#overreactions = state.losses.overreaction;
+    this.#inflammation = state.inflammation;
     this.#breaks = breaks;
     this.#reservesSpent = reservesSpent;
     this.#secondWinds = secondWinds;

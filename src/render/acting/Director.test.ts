@@ -332,6 +332,23 @@ describe('Director: the body', () => {
     expect(director.news).toEqual([{ kind: 'burned' }, { kind: 'inflamed' }]);
   });
 
+  it('says an overreaction is one when energy is what paid for it, and not when a break calmed it', () => {
+    const state = simFor();
+    state.inflammation = 11;
+    heated(state, 39);
+    const paid = watching(state);
+    const calmed = watching(state);
+
+    state.inflammation = 0;
+    heated(state, 39, { reservesSpent: 1 });
+    paid.observe(state, FRAME, 'full');
+    expect(paid.news).toEqual([{ kind: 'inflamed' }]);
+
+    heated(state, 37, { breaks: 1 });
+    calmed.observe(state, FRAME, 'full');
+    expect(calmed.news).toMatchObject([{ kind: 'relief' }]);
+  });
+
   it('says once a case that something got out and did no harm, and never of a germ that does', () => {
     const state = simFor();
     const director = watching(state);
