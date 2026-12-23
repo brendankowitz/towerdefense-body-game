@@ -687,4 +687,17 @@ describe('FightPage', () => {
     tickFrame(0.6);
     expect(screen.queryByTestId('keep-picks')).not.toBeInTheDocument();
   });
+
+  it('counts the tissue a toddler lost in the fight, not what it came without', async () => {
+    localStorage.setItem(STORAGE_KEY, encode({ ...PROFILE, patient: 'toddler' }));
+    await renderFight();
+    if (captured.state === undefined) throw new Error('createSimState was never called');
+    const opened = captured.state.tissue;
+    expect(opened).toBeLessThan(TISSUE_PIPS);
+    captured.state.tissue = 0;
+    captured.state.result = 'lost';
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(screen.getByTestId('result-leaks').textContent).toBe(String(opened));
+  });
 });

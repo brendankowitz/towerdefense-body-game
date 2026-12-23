@@ -61,6 +61,9 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   // A case that is lost or won both leave this screen (`endDay` and a route push) rather than
   // rebuilding the board in place, so nothing here ever needs to replace the loop after mount.
   const [loop] = useState<GameLoop>(() => createLoop(caseId, profile));
+  // Read before a frame has run: a patient can open a case with tissue already missing, and that is
+  // not tissue this fight lost.
+  const [openingTissue] = useState(() => loop.state.tissue);
   /**
    * Which placed cell is open for reabsorbing or growing. It lives here rather than inside
    * PlacedCells so that tapping the cell on the board opens it too — that is the gesture a
@@ -327,6 +330,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               kills={hud.waveKills}
               leaks={hud.waveLeaks}
               tissue={hud.tissue}
+              openingTissue={openingTissue}
               caseTitle={definition.title}
               lastStand={lastStand}
               offer={hud.offer}
