@@ -115,7 +115,8 @@ export interface Kill {
 export type News =
   | { readonly kind: 'rank'; readonly performer: number; readonly x: number; readonly y: number; readonly stage: 1 | 2 }
   | { readonly kind: 'relief'; readonly payout: number }
-  | { readonly kind: 'burned' };
+  | { readonly kind: 'burned' }
+  | { readonly kind: 'inflamed' };
 
 /** What a germ looked like on the last frame that had it, which is all that is left once it dies. */
 interface Trace {
@@ -179,6 +180,7 @@ export class Director {
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
   #tissue = 0;
+  #inflamed = 0;
   #breaks = 0;
   #reservesSpent = 0;
   #secondWinds = 0;
@@ -488,9 +490,11 @@ export class Director {
       } else if ((hurt || reservesSpent > this.#reservesSpent) && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
         this.news.push({ kind: 'burned' });
       }
+      if (state.losses.overreaction > this.#inflamed) this.news.push({ kind: 'inflamed' });
     }
     this.#temperature = temperature;
     this.#tissue = state.tissue;
+    this.#inflamed = state.losses.overreaction;
     this.#breaks = breaks;
     this.#reservesSpent = reservesSpent;
     this.#secondWinds = secondWinds;

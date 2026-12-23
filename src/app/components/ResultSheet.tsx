@@ -1,9 +1,10 @@
-import { CASE_CLEAR_BANK, WAVE_CLEAR_ENERGY } from '@game/content/rules';
+import { CASE_CLEAR_BANK, FEVER_BURN_AT, INFLAMMATION_PER_PIP, WAVE_CLEAR_ENERGY } from '@game/content/rules';
 import { STRAIN_NAME } from '@game/content/vaccines';
 import type { Lesson } from '@game/progression';
 import { palette } from '@theme/tokens';
 import { GERM_RAMPS } from '@render/art/palette';
-import type { MutationId, ResultKind } from '@game/types';
+import type { LossCause, MutationId, ResultKind } from '@game/types';
+import { useThermometer } from '@app/temperature';
 import { KeepPicks, type KeepChoice } from './KeepPicks';
 import { MutationPicks } from './MutationPicks';
 import { RiseSheet } from './RiseSheet';
@@ -12,12 +13,11 @@ interface ResultSheetProps {
   readonly result: ResultKind;
   readonly waveIndex: number;
   readonly waveCount: number;
+  /** Of the wave, or of the whole case on a loss, which is what `losses` has to add up against. */
   readonly kills: number;
   readonly leaks: number;
-  /** Pips remaining. On a loss the sheet reports the case total, not this wave's. */
-  readonly tissue: number;
-  /** Pips the case opened with, which is not the same for every patient. */
-  readonly openingTissue: number;
+  /** Pips the whole case has cost, by what took them. */
+  readonly losses: Readonly<Record<LossCause, number>>;
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;
@@ -41,6 +41,8 @@ interface ResultSheetProps {
 interface Copy {
   readonly kicker: string;
   readonly title: string;
+  /** What took the tissue, when it was not simply germs getting through. */
+  readonly cause?: string;
   readonly body: string;
   readonly cta: string;
   readonly accent: string;
@@ -51,11 +53,49 @@ interface Copy {
   readonly leaksCaption: string;
 }
 
+const CAUSE: Readonly<Record<LossCause, (pips: string) => string>> = {
+  through: (pips) => `Germs that got through took ${pips}.`,
+  overreaction: (pips) => `Every ${String(INFLAMMATION_PER_PIP)} kills inflamed the tissue: ${pips}\u00a0lost.`,
+  burn: (pips) => `The fever burned ${pips}.`,
+};
+
+interface Blame {
+  readonly title: string;
+  /** Null when germs getting through is all there was, which the title has already said. */
+  readonly cause: string | null;
+  /** What to do about it, when most of it was the body's own doing. */
+  readonly hint: string | null;
+}
+
+/** Why the tissue went, most of it first. */
+function blameFor(losses: ResultSheetProps['losses'], words: (text: string) => string): Blame {
+  const { through, overreaction, burn } = losses;
+  const own = overreaction + burn;
+  if (own === 0) return { title: 'It got into the blood.', cause: null, hint: null };
+
+  const said = (['through', 'overreaction', 'burn'] as const)
+    .filter((cause) => losses[cause] > 0)
+    .sort((a, b) => losses[b] - losses[a])
+    .map((cause) => CAUSE[cause](String(losses[cause])));
+  // Not "nothing got through": pollen may well have, and is meant to.
+  if (through === 0) said.unshift('Nothing that got through did harm.');
+  const cause = said.join(' ');
+  if (own <= through) return { title: 'It got into the blood.', cause, hint: null };
+
+  return {
+    title: through === 0 ? 'Your own body did this.' : 'Your own body did most of this.',
+    cause,
+    hint: overreaction >= burn
+      ? 'Next time, let pollen pass: it does no harm. Breaking a hot fever calms the tissue.'
+      : words(`Next time, break the fever before it reaches ${String(FEVER_BURN_AT)}°.`),
+  };
+}
+
 /**
  * The reward line reports what was actually awarded rather than a fixed `+50` (decision D5),
  * and it reads the constant rather than restating it: a tuning pass moves both together.
  */
-function copyFor(props: ResultSheetProps): Copy {
+function copyFor(props: ResultSheetProps, words: (text: string) => string): Copy {
   const wave = props.waveIndex + 1;
 
   switch (props.result) {
@@ -90,19 +130,21 @@ function copyFor(props: ResultSheetProps): Copy {
         leaks: props.leaks,
         leaksCaption: 'Got through',
       };
-    case 'lost':
+    case 'lost': {
+      const { title, cause, hint } = blameFor(props.losses, words);
       return {
         kicker: props.lastStand
           ? `THE CORE FAILED · WAVE ${String(wave)}`
           : `TISSUE FAILED · WAVE ${String(wave)}`,
-        title: props.lastStand ? 'The sickness reached the heart.' : 'It got into the blood.',
+        title: props.lastStand ? 'The sickness reached the heart.' : title,
+        ...(cause === null ? {} : { cause }),
         // The ordinary loss is a bad day and says so. The last stand is the end of the run, and
         // the same words — a region lost "for today", a call to come back tomorrow — would
         // promise a tomorrow the map is about to say does not exist. Stated as a fact, once,
         // because that is all it is.
         body: props.lastStand
           ? `This run is over. A new body starts from day one.${props.vaccinated ? ' Your vaccines go with you.' : ''}`
-          : 'The region is lost for today. What you learned stays with you.',
+          : `The region is lost for today. ${hint ?? 'What you learned stays with you.'}`,
         cta: props.lastStand ? 'End the run' : 'Come back tomorrow',
         accent: palette.threat.css,
         reward: '0',
@@ -111,11 +153,12 @@ function copyFor(props: ResultSheetProps): Copy {
         canLeave: !props.lastStand,
         // The wave figure is what made this sheet confusing in play: losing the last pip after
         // four earlier waves reported "1 got through", which reads as one leak ending the run.
-        // The case total is the number that explains the loss.
-        leaks: Math.max(0, props.openingTissue - Math.max(0, props.tissue)),
+        // The case total is the number that explains the loss, and it is what the causes add up to.
+        leaks: props.losses.through + props.losses.overreaction + props.losses.burn,
         // Not "got through": a fever and an allergy both take pips that nothing leaked for.
         leaksCaption: 'Tissue lost',
       };
+    }
   }
 }
 
@@ -124,7 +167,8 @@ function copyFor(props: ResultSheetProps): Copy {
  * (`text-wrap: balance`), so the sentence reads correctly to a screen reader.
  */
 export function ResultSheet(props: ResultSheetProps) {
-  const copy = copyFor(props);
+  const { words } = useThermometer();
+  const copy = copyFor(props, words);
   const vaccine = props.result === 'case' && typeof props.lesson === 'object' ? props.lesson.vaccine : null;
 
   return (
@@ -138,6 +182,7 @@ export function ResultSheet(props: ResultSheetProps) {
           {copy.kicker}
         </span>
         <h2 className="result-title" data-testid="result-title">{copy.title}</h2>
+        {copy.cause !== undefined && <p className="result-cause" data-testid="result-cause">{copy.cause}</p>}
         <p className="result-body">{copy.body}</p>
         {vaccine !== null && (
           <p className="result-vaccine" data-testid="result-vaccine">

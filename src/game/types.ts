@@ -206,6 +206,9 @@ export interface Heat {
   secondWinds: number;
 }
 
+/** What took a pip: a germ at the end of the vessel, the kills themselves, or too hot a fever. */
+export type LossCause = 'through' | 'overreaction' | 'burn';
+
 export interface SimState {
   readonly caseId: CaseId;
   /**
@@ -240,6 +243,11 @@ export interface SimState {
 
   energy: number;
   tissue: number;
+  /**
+   * Pips this case has cost, by what took them, so that a loss can say why. A pip paid for in energy
+   * is not one of them. Nothing in the simulation reads this, so it is not in the hash.
+   */
+  readonly losses: Record<LossCause, number>;
   selected: DefenderKind | null;
   fast: boolean;
 

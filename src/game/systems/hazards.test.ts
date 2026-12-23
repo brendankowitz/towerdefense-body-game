@@ -599,6 +599,7 @@ describe('overreaction — your own response is the damage', () => {
 
     applyInflammation(state);
     expect(state.tissue).toBe(before - 1);
+    expect(state.losses).toEqual({ through: 0, overreaction: 1, burn: 0 });
   });
 
   it('keeps charging, one pip per threshold, as the kills go on', () => {

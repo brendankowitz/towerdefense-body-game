@@ -4,6 +4,7 @@ import { DEFENDERS } from '@game/content/defenders';
 import { BODY_TEMPERATURE, FEVER_BURN_AT, FEVER_SCALDS_FROM } from '@game/content/rules';
 import { hashState } from '@game/hash';
 import { step } from '@game/step';
+import { loseTissue } from '@game/systems/heat';
 import { addEnemy, addTower, addTowerOnPath, arrivedAt, mountPosition, simFor } from '@game/testing';
 import type { Heat, MutationId, SimState } from '@game/types';
 import { Director, MOVE_SECONDS, SECOND_WIND_SECONDS, arrivalKey, memoryStage } from './Director';
@@ -312,6 +313,23 @@ describe('Director: the body', () => {
     heated(state, FEVER_BURN_AT - 1, { reservesSpent: 1 });
     director.observe(state, FRAME, 'full');
     expect(director.news).toMatchObject([{ kind: 'burned' }]);
+  });
+
+  it('tells an overreaction from a burn, and says both when both came at once', () => {
+    const state = simFor();
+    heated(state, FEVER_BURN_AT);
+    const director = watching(state);
+    loseTissue(state, 1, 'overreaction');
+    director.observe(state, FRAME, 'full');
+    expect(director.news).toEqual([{ kind: 'inflamed' }]);
+    director.observe(state, FRAME, 'full');
+    expect(director.news).toHaveLength(0);
+
+    loseTissue(state, 1, 'overreaction');
+    loseTissue(state, 1, 'burn');
+    heated(state, FEVER_BURN_AT - 1);
+    director.observe(state, FRAME, 'full');
+    expect(director.news).toEqual([{ kind: 'burned' }, { kind: 'inflamed' }]);
   });
 
   it('simmers only while the fever is what is hurting the germs', () => {

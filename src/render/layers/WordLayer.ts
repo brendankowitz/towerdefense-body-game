@@ -12,11 +12,12 @@ const COMBO_COLOR = 0xfff3a0;
 const RANK_COLOR = 0xdccbff;
 const RELIEF_COLOR = 0x7ff5e4;
 const BURNED_COLOR = 0xff9a5c;
+const INFLAMED_COLOR = 0xff8fc4;
 
 const POP_SECONDS = 0.12;
 const FADE_SECONDS = 0.4;
 
-/** Combo counts and the few things worth a word: a promotion, a fever broken, a burn. */
+/** Combo counts and the few things worth a word: a promotion, a fever broken, a burn, an overreaction. */
 export class WordLayer {
   readonly container = new Container();
   readonly #counters = new Counters();
@@ -67,6 +68,10 @@ export class WordLayer {
           break;
         case 'burned':
           this.#counters.say('Burning yourself!', BOARD_WIDTH / 2, 100, 28, BURNED_COLOR);
+          break;
+        case 'inflamed':
+          // Under a burn, not over it: the two can come on one frame, and both are worth reading.
+          this.#counters.say('Overreacting!', BOARD_WIDTH / 2, 150, 28, INFLAMED_COLOR);
           break;
       }
     }
