@@ -107,7 +107,8 @@ function tagTip(state: SimState): Tip | null {
   return state.selected === 'anti'
     ? { text: 'Place it where its circle covers the vessel.', target: { on: 'spot', spot } }
     : {
-      text: 'Pick the antibody: germs it tags pay more and lose armour.',
+      // By the name on its card, which is what the player is looking for.
+      text: `Pick ${DEFENDERS.anti.label}: germs it marks pay more and lose armour.`,
       target: { on: 'card', kind: 'anti' },
     };
 }

@@ -52,8 +52,10 @@
 
 .tip-spot circle {
   fill: none;
-  stroke: var(--bone);
-  stroke-width: 4;
+  /* Gold, which nothing else on the board's floor is, over a dark edge that keeps it off the pink. */
+  stroke: var(--energy);
+  stroke-width: 7;
+  filter: drop-shadow(0 0 3px var(--tissue-deep)) drop-shadow(0 0 6px var(--energy));
   animation: tip-glow 1.4s ease-in-out infinite alternate;
 }
 
@@ -65,7 +67,7 @@
 
 @keyframes tip-glow {
   from { stroke-opacity: 1; }
-  to { stroke-opacity: 0.35; }
+  to { stroke-opacity: 0.7; }
 }
 
 @keyframes tip-pulse {

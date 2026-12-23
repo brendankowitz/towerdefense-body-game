@@ -23,7 +23,10 @@ export function toFahrenheit(celsius: number): number {
   return celsius * 1.8 + 32;
 }
 
-/** Rewrites every temperature in a sentence, "40°" to "104°", with a decimal only where it has one. */
+/**
+ * Rewrites every temperature in a sentence, "40°" to "104°", with a decimal only where it has one.
+ * Only for where the thermometer stands: a difference, such as "1° hotter", converts another way.
+ */
 export function inFahrenheit(words: string): string {
   return words.replace(/(\d+(?:\.\d+)?)°/g, (_, degrees: string) => (
     `${String(Math.round(toFahrenheit(Number(degrees)) * 10) / 10)}°`

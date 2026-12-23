@@ -52,7 +52,7 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
     await expectClear(page);
     await followRing(page);
 
-    await expect(tip).toContainText('Pick the antibody');
+    await expect(tip).toContainText('Pick Tag');
     await expectClear(page);
     await onScreen(page, 'dock-card-anti').click();
     await expect(tip).toContainText('Place it');

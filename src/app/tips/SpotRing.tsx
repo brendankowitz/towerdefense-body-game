@@ -3,7 +3,7 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from '@game/content/rules';
 import type { CaseId } from '@game/types';
 
 /** Clear of the socket it goes round, and of the cell-sized art inside it. */
-const RING_RADIUS = 25;
+const RING_RADIUS = 27;
 
 /**
  * A ring round one build spot. The viewBox is the board and `meet` is the same contain fit the canvas

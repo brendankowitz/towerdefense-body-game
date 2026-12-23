@@ -779,7 +779,7 @@ describe('the tips of the first fight', () => {
 
     tapSpot(board(), Number(screen.getByTestId('tip-spot').dataset['spot']));
     tickFrame(0);
-    expect(tip()).toContain('Pick the antibody');
+    expect(tip()).toContain('Pick Tag');
     expect(screen.getByTestId('dock-card-anti').dataset['tip']).toBe('true');
 
     act(() => { screen.getByTestId('dock-card-anti').click(); });
