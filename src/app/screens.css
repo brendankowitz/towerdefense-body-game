@@ -25,6 +25,20 @@
   color: var(--label);
 }
 
+/* Days went by while nobody was looking. Said in the day's own line, so nothing moves to say it. */
+.kicker[data-slept] {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Late in a run the bank has four digits and the day three. On the narrowest phones that leaves no
+   room for the unit, which the day beside it has already said. */
+@media (max-width: 359px) {
+  .kicker .slept-unit { display: none; }
+}
+
 .screen-heading-sm {
   font-size: 20px;
   font-weight: 700;

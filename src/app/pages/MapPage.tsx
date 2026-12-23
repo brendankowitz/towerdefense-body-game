@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { IonContent, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { CASE_REGIONS } from '@game/content/body';
@@ -22,8 +23,11 @@ function regionOf(caseId: CaseId): string {
 
 export function MapPage() {
   const history = useHistory();
-  const { profile, shoreUp, endDay } = useProfile();
+  const { profile, shoreUp, sleep } = useProfile();
   const front = profile.front;
+  /** The last sleep taken here, and the morning it ended on: any later day is just a morning. */
+  const [slept, setSlept] = useState<{ readonly days: number; readonly until: number } | null>(null);
+  const sleptUntilToday = slept !== null && slept.until === front.day;
   /**
    * The sickness standing on the core. Nothing in the app read this before — a run could reach
    * it and the map would keep offering the day's choices forever, with no signal the body was
@@ -76,7 +80,13 @@ export function MapPage() {
             <div className="map-patient">
               <PatientPortrait patient={profile.patient} size={44} />
               <div className="screen-title">
-                <span className="mono kicker">{`DAY ${String(front.day)} · MORNING`}</span>
+                {/* A status, so that a screen reader hears how much time a tap on Sleep took. */}
+                <span className="mono kicker" role="status" data-testid="day" data-slept={sleptUntilToday || undefined}>
+                  {`DAY ${String(front.day)} · ${sleptUntilToday ? `SLEPT ${String(slept.days)}` : 'MORNING'}`}
+                  {sleptUntilToday && (
+                    <span className="slept-unit">{slept.days === 1 ? ' DAY' : ' DAYS'}</span>
+                  )}
+                </span>
                 <span className="screen-heading-sm" data-testid="patient">{PATIENTS[profile.patient].name}</span>
               </div>
             </div>
@@ -198,15 +208,18 @@ export function MapPage() {
                 )}
                 {today.length === 0 && (
                   // Nothing is on fire, so there is nothing to fight into — but the sickness
-                  // still gets its step, the same as it would on a day spent fighting or
-                  // shoring up.
+                  // still gets its step for every day slept, the same as it would on a day spent
+                  // fighting or shoring up.
                   <div className="footer-actions">
                     <button
                       type="button"
                       className="primary"
                       data-testid="sleep"
                       style={{ background: palette.frontline.css }}
-                      onClick={() => { endDay(); }}
+                      onClick={() => {
+                        const days = sleep();
+                        setSlept({ days, until: front.day + days });
+                      }}
                     >
                       Sleep
                     </button>

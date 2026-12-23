@@ -3,7 +3,8 @@ import {
 } from 'react';
 import { endDay as advanceFront } from '@game/front';
 import {
-  clearCase, createFreshProfile, createProfile, frontRules, keepMutation, recordCoreLoss, shoreUpRegion, type Profile,
+  clearCase, createFreshProfile, createProfile, frontRules, keepMutation, recordCoreLoss, shoreUpRegion,
+  sleep as sleepUntilNeeded, type Profile,
 } from '@game/progression';
 import { createProgressRepository } from '@progress/createProgressRepository';
 import type { BodyNodeId, CaseId, MutationId, PatientId } from '@game/types';
@@ -19,6 +20,8 @@ interface ProfileContextValue {
   readonly keep: (id: MutationId, replacing: MutationId | null) => void;
   readonly shoreUp: (node: BodyNodeId) => void;
   readonly endDay: () => void;
+  /** Ends days until one of them needs the player, and returns how many went by. */
+  readonly sleep: () => number;
   readonly startBody: (patient: PatientId) => void;
   readonly dismissSaveError: () => void;
 }
@@ -89,7 +92,7 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
       persist({ ...shored, front: advanceFront(shored.front, shored.immunity, frontRules(shored)) });
     },
     // The sickness's whole turn: what a cleared case, a lost case and a reinforced wall all
-    // spend one of, and what an idle day spends on its own when nothing needs the player.
+    // spend one of.
     endDay: () => {
       persist({
         ...profileRef.current,
@@ -97,6 +100,11 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
           profileRef.current.front, profileRef.current.immunity, frontRules(profileRef.current),
         ),
       });
+    },
+    sleep: () => {
+      const slept = sleepUntilNeeded(profileRef.current);
+      persist(slept.profile);
+      return slept.days;
     },
     startBody: (patient) => { persist(createProfile(patient, drawSeed())); },
     dismissSaveError: () => { setSaveError(false); },
