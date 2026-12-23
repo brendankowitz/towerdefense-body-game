@@ -5,6 +5,7 @@ import { Brief } from './Brief';
 import { arrivalKindFor, strainOf } from '@game/arrivals';
 import { CASES, CASE_BY_ID, caseHasRule, type CaseDefinition } from '@game/content/cases';
 import { DEFENDER_ORDER } from '@game/content/defenders';
+import { MUTATIONS } from '@game/content/mutations';
 import { IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
 import type { StrainId } from '@game/types';
@@ -46,14 +47,14 @@ beforeEach(() => {
 
 describe('Brief', () => {
   it('states the region, the title and the story', () => {
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getByText(forearm.region)).toBeInTheDocument();
     expect(screen.getByText(forearm.title)).toBeInTheDocument();
     expect(screen.getByText(forearm.story)).toBeInTheDocument();
   });
 
   it('states the case rule and its sub-line', () => {
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     const [rule] = forearm.rules;
     expect(screen.getByText(rule.label)).toBeInTheDocument();
     expect(screen.getByText(rule.sub)).toBeInTheDocument();
@@ -68,7 +69,7 @@ describe('Brief', () => {
     expect(compound, 'no case in the season carries more than one rule').toBeDefined();
     if (compound === undefined) return;
 
-    render(<Brief definition={compound} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={compound} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getAllByTestId('brief-rule')).toHaveLength(compound.rules.length);
     for (const rule of compound.rules) {
       expect(screen.getByText(rule.sub)).toBeInTheDocument();
@@ -85,13 +86,13 @@ describe('Brief', () => {
     expect(novel, 'no novel case in the season').toBeDefined();
     if (novel === undefined) return;
 
-    render(<Brief definition={novel} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={novel} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.queryAllByTestId('brief-enemy')).toHaveLength(0);
     expect(screen.getByTestId('brief-unknown')).toBeInTheDocument();
   });
 
   it('lists every pathogen kind in the case with its whole-case total', () => {
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     const rows = screen.getAllByTestId('brief-enemy');
     const entries = forearm.waves.flat();
     const kinds = new Set(entries.map((e) => e.kind));
@@ -102,19 +103,19 @@ describe('Brief', () => {
   });
 
   it('lists every defender kind as a way to stop them', () => {
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getAllByTestId('brief-verb')).toHaveLength(DEFENDER_ORDER.length);
   });
 
   it('shows progress copy when the credited strain has not reached the immunity max', () => {
-    render(<Brief definition={forearm} strainClears={1} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={1} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getByTestId('brief-shield')).toHaveTextContent(
       `No vaccine for this strain yet — 1 of ${String(IMMUNITY_MAX)} clears done. Earned, never bought.`,
     );
   });
 
   it('shows the held copy once the credited strain reaches the immunity max', () => {
-    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     const heldCopy = STRAIN_ROWS.find((row) => row.key === forearm.credits)?.heldCopy;
     expect(heldCopy).toBeDefined();
     if (heldCopy !== undefined) {
@@ -124,14 +125,14 @@ describe('Brief', () => {
 
   it('calls onStartCase when "Get in there" is tapped', () => {
     const onStartCase = vi.fn();
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={onStartCase} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={onStartCase} onBack={noop} />);
     fireEvent.click(screen.getByTestId('get-in-there'));
     expect(onStartCase).toHaveBeenCalledOnce();
   });
 
   it('calls onBack when "Back to the body" is tapped', () => {
     const onBack = vi.fn();
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={onBack} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={onBack} />);
     fireEvent.click(screen.getByText('Back to the body'));
     expect(onBack).toHaveBeenCalledOnce();
   });
@@ -140,7 +141,7 @@ describe('Brief', () => {
     // Rendered at full memory rather than none, so the memory line is on screen and inside the
     // check — copy that only appears for a vaccinated player is still copy this holds.
     const { container } = render(
-      <Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} onStartCase={noop} onBack={noop} />,
+      <Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />,
     );
     const text = container.textContent;
     expect(text).not.toMatch(/!/);
@@ -155,7 +156,7 @@ describe('Brief', () => {
  */
 describe('the memory line', () => {
   it('says nothing when no strain the case sends has memory behind it', () => {
-    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.queryByTestId('brief-memory')).not.toBeInTheDocument();
   });
 
@@ -177,7 +178,7 @@ describe('the memory line', () => {
       <Brief
         definition={sending}
         strainClears={0}
-        memory={{ ...NO_MEMORY, [uncredited]: IMMUNITY_MAX }}
+        memory={{ ...NO_MEMORY, [uncredited]: IMMUNITY_MAX }} kept={[]}
         onStartCase={noop}
         onBack={noop}
       />,
@@ -193,7 +194,7 @@ describe('the memory line', () => {
     for (let held = 1; held < IMMUNITY_MAX; held += 1) {
       const memory = { staph: held, film: held, virus: held };
       const { unmount } = render(
-        <Brief definition={forearm} strainClears={held} memory={memory} onStartCase={noop} onBack={noop} />,
+        <Brief definition={forearm} strainClears={held} memory={memory} kept={[]} onStartCase={noop} onBack={noop} />,
       );
       expect(screen.getByTestId('brief-memory'), `${String(held)} clears`)
         .toHaveAttribute('data-response', 'marks');
@@ -208,7 +209,7 @@ describe('the memory line', () => {
    */
   it('promises killers at full memory for as long as the mix sends any', () => {
     const reachable = arrivalKindFor(IMMUNITY_MAX, 0) === 'killer';
-    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getByTestId('brief-memory'))
       .toHaveAttribute('data-response', reachable ? 'killers' : 'marks');
   });
@@ -221,21 +222,34 @@ describe('the memory line', () => {
     expect(sends(novel).length, 'the novel case sends no tracked strain, so this proves nothing')
       .toBeGreaterThan(0);
 
-    render(<Brief definition={novel} strainClears={0} memory={FULL_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={novel} strainClears={0} memory={FULL_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.queryByTestId('brief-memory')).not.toBeInTheDocument();
   });
 
   /** A promise the build cannot keep: with the feature off, no arrival ever lands. */
   it('says nothing while no arrival can land', () => {
     const { unmount } = render(
-      <Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} onStartCase={noop} onBack={noop} />,
+      <Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />,
     );
     expect(screen.getByTestId('brief-memory'), 'the same board promises nothing with the flag on')
       .toBeInTheDocument();
     unmount();
 
     arrivals.enabled = false;
-    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} onStartCase={noop} onBack={noop} />);
+    render(<Brief definition={forearm} strainClears={IMMUNITY_MAX} memory={FULL_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.queryByTestId('brief-memory')).not.toBeInTheDocument();
+  });
+
+  it('lists what the body carries in, and says nothing when it carries nothing', () => {
+    const props = { definition: forearm, strainClears: 0, memory: NO_MEMORY, onStartCase: noop, onBack: noop };
+    const { rerender } = render(<Brief {...props} kept={[]} />);
+    expect(screen.queryByTestId('brief-kept')).not.toBeInTheDocument();
+
+    rerender(<Brief {...props} kept={['longArms', 'hotBlooded']} />);
+    const kept = screen.getByTestId('brief-kept');
+    for (const id of ['longArms', 'hotBlooded'] as const) {
+      expect(kept).toHaveTextContent(MUTATIONS[id].name);
+      expect(kept).toHaveTextContent(MUTATIONS[id].text);
+    }
   });
 });

@@ -1,0 +1,25 @@
+{
+  "version": 3,
+  "profile": {
+    "cleared": [
+      "forearm"
+    ],
+    "immunity": {
+      "staph": 1,
+      "film": 0,
+      "virus": 0
+    },
+    "bank": 420,
+    "kills": 77,
+    "front": {
+      "infected": [],
+      "held": [
+        "forearm"
+      ],
+      "siege": {},
+      "day": 2,
+      "rngState": 1831565819,
+      "lost": false
+    }
+  }
+}

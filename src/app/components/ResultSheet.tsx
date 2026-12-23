@@ -1,6 +1,7 @@
-import { CASE_CLEAR_BANK, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
+import { CASE_CLEAR_BANK, WAVE_CLEAR_ENERGY } from '@game/content/rules';
 import { palette } from '@theme/tokens';
 import type { MutationId, ResultKind } from '@game/types';
+import { KeepPicks, type KeepChoice } from './KeepPicks';
 import { MutationPicks } from './MutationPicks';
 import { RiseSheet } from './RiseSheet';
 
@@ -12,13 +13,19 @@ interface ResultSheetProps {
   readonly leaks: number;
   /** Pips remaining. On a loss the sheet reports the case total, not this wave's. */
   readonly tissue: number;
+  /** Pips the case opened with, which is not the same for every patient. */
+  readonly openingTissue: number;
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;
   /** Mutations to choose from. While there are any, choosing one is how the player goes on. */
   readonly offer: readonly MutationId[];
   readonly onTake: (id: MutationId) => void;
-  readonly onPrimary: () => void;
+  /** What was drafted in a case just won that this body could carry on. */
+  readonly keepable: readonly MutationId[];
+  readonly kept: readonly MutationId[];
+  /** The way on. Carries what the player chose to keep, when there was anything to choose. */
+  readonly onPrimary: (keep: KeepChoice | null) => void;
   readonly onLeave: () => void;
 }
 
@@ -93,7 +100,7 @@ function copyFor(props: ResultSheetProps): Copy {
         // The wave figure is what made this sheet confusing in play: losing the last pip after
         // four earlier waves reported "1 got through", which reads as one leak ending the run.
         // The case total is the number that explains the loss.
-        leaks: TISSUE_PIPS - Math.max(0, props.tissue),
+        leaks: Math.max(0, props.openingTissue - Math.max(0, props.tissue)),
         // Not "got through": a fever and an allergy both take pips that nothing leaked for.
         leaksCaption: 'Tissue lost',
       };
@@ -139,13 +146,17 @@ export function ResultSheet(props: ResultSheetProps) {
       </div>
 
       <div className="result-actions">
-        {props.offer.length > 0 ? <MutationPicks offer={props.offer} onTake={props.onTake} /> : (
+        {props.offer.length > 0 && <MutationPicks offer={props.offer} onTake={props.onTake} />}
+        {props.keepable.length > 0 && (
+          <KeepPicks keepable={props.keepable} kept={props.kept} onDone={props.onPrimary} />
+        )}
+        {props.offer.length === 0 && props.keepable.length === 0 && (
           <button
             type="button"
             className="fight-primary"
             data-testid="result-cta"
             style={{ background: copy.accent }}
-            onClick={props.onPrimary}
+            onClick={() => { props.onPrimary(null); }}
           >
             {copy.cta}
           </button>
