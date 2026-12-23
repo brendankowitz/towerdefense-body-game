@@ -138,6 +138,8 @@ test('one tap on Sleep passes every empty day, says how many, and moves nothing'
   );
   const day = onScreen(page, 'day');
   await expect(day).toHaveText(`DAY ${String(body.front.day)} · MORNING`);
+  // The words sit half a pixel higher until their font has loaded.
+  await page.evaluate(async () => { await document.fonts.ready; });
   const before = await layout();
 
   await onScreen(page, 'sleep').click();
