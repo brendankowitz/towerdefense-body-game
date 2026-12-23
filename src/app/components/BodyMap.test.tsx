@@ -117,7 +117,7 @@ describe('BodyMap', () => {
 
   it('writes every word after it has drawn every region, so no region covers another one\'s', () => {
     const front = fresh({ infected: ['lungR'], held: ['throat', 'heart'], siege: { throat: 1, heart: 2 } });
-    const { container } = render(<BodyMap front={front} onSelectCase={noop} canShoreUp />);
+    const { container } = render(<BodyMap front={front} onSelectCase={noop} />);
     const drawn = [...container.querySelectorAll('circle, text')].map((element) => element.tagName);
     expect(drawn.lastIndexOf('circle')).toBeLessThan(drawn.indexOf('text'));
   });
@@ -175,47 +175,9 @@ describe('BodyMap', () => {
     expect(style?.textContent).toBe(ORBIT_KEYFRAMES);
   });
 
-  /**
-   * The shore-up hint drawn here is exactly that — a hint. `<svg role="img">` flattens
-   * everything inside it for assistive technology, so this text can never be the actionable
-   * control (that is a real button `MapPage` renders in its own DOM); these tests only cover
-   * what the map itself promises: the hint appears on ground the page says is held and
-   * affordable, and it is never an interactive element pretending otherwise.
-   */
-  describe('the shore-up hint', () => {
-    const held: Front = { infected: [], held: ['forearm'], siege: {}, day: 1, rngState: 1, lost: false };
-
-    it('draws the hint on a held region when the page says the bank can afford it', () => {
-      render(<BodyMap front={held} onSelectCase={noop} canShoreUp />);
-      expect(screen.getByTestId('map-shoreup-forearm')).toBeInTheDocument();
-    });
-
-    it('draws the hint on a besieged region too, alongside the days it has left', () => {
-      const besieged: Front = { infected: [], held: ['forearm'], siege: { forearm: 2 }, day: 1, rngState: 1, lost: false };
-      render(<BodyMap front={besieged} onSelectCase={noop} canShoreUp />);
-      expect(screen.getByTestId('map-siege-forearm')).toHaveTextContent('2');
-      expect(screen.getByTestId('map-shoreup-forearm')).toBeInTheDocument();
-    });
-
-    it('never lets the hint intercept a tap — it carries no click behaviour of its own', () => {
-      render(<BodyMap front={held} onSelectCase={noop} canShoreUp />);
-      const hint = screen.getByTestId('map-shoreup-forearm');
-      expect(hint).toHaveAttribute('pointer-events', 'none');
-    });
-
-    it('withholds the hint when the page says the bank cannot afford it', () => {
-      render(<BodyMap front={held} onSelectCase={noop} canShoreUp={false} />);
-      expect(screen.queryByTestId('map-shoreup-forearm')).not.toBeInTheDocument();
-    });
-
-    it('never draws the hint on ground that is not held', () => {
-      render(<BodyMap front={fresh()} onSelectCase={noop} canShoreUp />);
-      expect(screen.queryByTestId('map-shoreup-forearm')).not.toBeInTheDocument();
-    });
-
-    it('draws no hint at all when the page has not said whether it can afford one', () => {
-      render(<BodyMap front={held} onSelectCase={noop} />);
-      expect(screen.queryByTestId('map-shoreup-forearm')).not.toBeInTheDocument();
-    });
+  it('gives a region that can be tapped room for a thumb, however small it is drawn', () => {
+    render(<BodyMap front={fresh({ infected: ['throat'] })} onSelectCase={noop} />);
+    const target = screen.getByTestId('map-node-throat').parentElement?.querySelector('circle');
+    expect(Number(target?.getAttribute('r'))).toBeGreaterThanOrEqual(22);
   });
 });
