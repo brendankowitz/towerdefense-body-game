@@ -40,6 +40,13 @@
   color: var(--bone);
 }
 
+/* The narrowest phones. Two lines have to fit with room to spare: engines differ on how wide words are. */
+@media (max-width: 359px) {
+  .tip-bar[data-saying='true'] { gap: 4px; }
+  .tip-text { font-size: 13px; }
+  .fight .tip-skip { padding: 0 10px; }
+}
+
 /* Out of the flow, or the grid would move the canvas out from under it. */
 .tip-spot {
   position: absolute;
