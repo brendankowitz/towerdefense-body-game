@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Body Defense</title>
+    <!-- Added to a Home Screen, the game opens full screen with its own icon. iOS takes its icon from the
+         link and not from the manifest. The status bar is left opaque, because its text would be white
+         on this pale background if the page went underneath it. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="Body Defense" />
+    <meta name="theme-color" content="#FBF7F0" />
     <!-- Shows #entry-failed when the game's own code or styles do not arrive, which nothing inside the
          game can report. Once the game has drawn itself, CouldNotLoad.tsx is what answers instead. -->
     <script>

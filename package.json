@@ -23,6 +23,7 @@
     "sweep:runs": "vitest run --config vitest.sweep-runs.config.ts",
     "sweep:arrivals": "vitest run --config vitest.sweep-arrivals.config.ts",
     "verify": "npm run lint && npm run typecheck && npm run typecheck:game && npm run test && npm run build",
+    "icons": "node tools/icon/print.ts",
     "cap:sync": "npm run build && npx cap sync ios"
   },
   "dependencies": {
