@@ -1,0 +1,157 @@
+.heat {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* As tall as the plain bar it replaced: the board under it gets no smaller. */
+  height: 30px;
+  padding: 0 18px 10px;
+}
+
+.heat-figure {
+  /* Room for "105.8°", so the gauge is the same length in either unit. */
+  width: 56px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.heat-glass {
+  --mercury: var(--threat);
+  position: relative;
+  flex: 1;
+  height: 12px;
+  /* Where the bulb is. Everything else is measured along the tube. */
+  margin-left: 15px;
+}
+
+.heat[data-level='fever'] .heat-glass,
+.heat[data-level='burning'] .heat-glass {
+  --mercury: var(--fever);
+}
+
+.heat-tube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0 6px 6px 0;
+  background: var(--surface);
+  /* The edge of the glass, and the light along the top of it. */
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 28%, transparent), inset 0 3px 0 0 white;
+}
+
+.heat-bulb {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: -16px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, white 0 9%, transparent 26%), var(--mercury);
+  box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--ink) 28%, transparent);
+}
+
+.heat-fill {
+  position: absolute;
+  inset: 3px auto 3px 0;
+  border-radius: 0 3px 3px 0;
+  background: var(--mercury);
+}
+
+/* Only as a broken fever lets go. The rest of the time it follows the body frame by frame. */
+.heat[data-relief='true'] .heat-fill {
+  transition: width 350ms ease-out;
+}
+
+.heat-burn {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: color-mix(in oklch, var(--fever) 32%, transparent);
+}
+
+.heat-tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 3px;
+  background: color-mix(in oklch, var(--ink) 60%, transparent);
+}
+
+.heat-tick[data-whole='true'] {
+  height: 5px;
+}
+
+/* From here on a fever can be broken: a line across the tube with a pointer over it. A thick bar here
+   looked like a slider to be dragged. */
+.heat-break {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.heat-break::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 6px solid var(--ink);
+  border-bottom: 0;
+}
+
+.heat-flame {
+  position: absolute;
+  right: 3px;
+  top: -3px;
+  width: 17px;
+  height: 17px;
+  fill: var(--fever);
+  stroke: var(--screen-paper);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
+.heat[data-level='burning'] .heat-figure {
+  color: var(--fever);
+}
+
+.heat-note {
+  position: absolute;
+  top: 50%;
+  right: 24px;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--screen-paper);
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--fever);
+}
+
+.heat-note:empty {
+  padding: 0;
+}
+
+.heat[data-relief='true']:not([data-level='burning']) .heat-note {
+  color: color-mix(in oklch, var(--support) 65%, black);
+}
+
+/* A pulse, quicker the hotter it is. */
+@media (prefers-reduced-motion: no-preference) {
+  .heat[data-level='fever'] .heat-bulb { animation: heat-pulse 1.1s ease-in-out infinite; }
+  .heat[data-level='burning'] .heat-bulb { animation: heat-pulse 0.45s ease-in-out infinite; }
+  .heat[data-level='burning'] .heat-flame { animation: heat-pulse 0.45s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat[data-relief='true'] .heat-fill { transition: none; }
+}
+
+@keyframes heat-pulse {
+  50% { transform: scale(1.18); }
+}

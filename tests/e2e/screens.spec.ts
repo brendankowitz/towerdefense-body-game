@@ -65,11 +65,11 @@ test('the season and immunity screens reach each other and the map', async ({ pa
   await page.goto('/');
   await screen(page).getByRole('button', { name: 'Season' }).click();
   await expect(page).toHaveURL('/season');
-  await expect(onScreen(page, 'vaccine-row')).toHaveCount(VACCINES.length);
   await expect(onScreen(page, 'season-row').first()).toBeVisible();
 
-  await screen(page).getByRole('button', { name: "What I'm immune to" }).click();
+  await screen(page).getByRole('button', { name: 'Immunity' }).click();
   await expect(page).toHaveURL('/immunity');
+  await expect(onScreen(page, 'vaccine-row')).toHaveCount(VACCINES.length);
   await expect(onScreen(page, 'stat-days')).toHaveText(String(createFreshProfile().front.day));
   await expect(onScreen(page, 'stat-kills')).toHaveText('0');
   await expect(onScreen(page, 'stat-regions')).toHaveText('0');
@@ -77,7 +77,7 @@ test('the season and immunity screens reach each other and the map', async ({ pa
     await expect(onScreen(page, `strain-${row.key}`)).toContainText('0/3');
   }
 
-  await screen(page).getByRole('button', { name: 'Season & vaccines' }).click();
+  await screen(page).getByRole('button', { name: 'The season so far' }).click();
   await expect(page).toHaveURL('/season');
 
   await screen(page).getByRole('button', { name: 'Back to the body' }).click();

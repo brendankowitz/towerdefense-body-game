@@ -221,35 +221,24 @@ describe('the amnesia wipe', () => {
 
 describe('vaccine reachability', () => {
   it('credits every case to a strain that has a vaccine', () => {
-    const strainsWithVaccines = new Set(
-      VACCINES.map((v) => v.strain).filter((strain) => strain !== undefined),
-    );
+    const strainsWithVaccines = new Set(STRAIN_ROWS.map((row) => row.key));
     for (const c of CASES) {
       expect(strainsWithVaccines, `case ${c.id} credits ${c.credits}, which has no vaccine`).toContain(c.credits);
-    }
-  });
-
-  it('gives every earnable vaccine at least one case that credits it — spec success criterion 6', () => {
-    const credited = new Set(CASES.map((c) => c.credits));
-    for (const v of VACCINES) {
-      if (v.strain === undefined) continue;
-      expect(credited, `no case credits ${v.strain}; ${v.name} can never be earned`).toContain(v.strain);
     }
   });
 
   /**
    * The third time this class of defect has shipped: `film` immunity that was never incremented,
    * then Chickenpox at `gate: 99` against a maximum of three clears. A gate the player cannot
-   * reach renders as LOCKED forever, which reads as something they are failing at.
+   * reach is a row that never fills, which reads as something they are failing at.
    *
    * Bounded by `CASE_REGIONS`, not by `CASES`. `clearCase` keeps the last stand out of `cleared`
    * on purpose — the core is defended, never held — so the count a gate is compared against tops
    * out one below the number of cases the season has. Written against `CASES.length` this guard
-   * would pass a gate of eleven, which is exactly the LOCKED-forever row it exists to catch.
+   * would pass a gate of eleven, which is exactly the never-filled row it exists to catch.
    */
   it('gates every gated vaccine at a number of clears the player can actually reach', () => {
     for (const v of VACCINES) {
-      if (v.gate === undefined) continue;
       expect(
         v.gate,
         `${v.name} opens at ${String(v.gate)} clears; a run can only ever clear ${String(CASE_REGIONS.length)}`,
@@ -283,11 +272,6 @@ describe('vaccine reachability', () => {
         `${String(credits)} case(s) credit ${row.key}; ${String(IMMUNITY_MAX)} clears are needed to hold ${row.name}`,
       ).toBeGreaterThanOrEqual(IMMUNITY_MAX);
     }
-  });
-
-  it('lists a strain row for every earnable vaccine, one to one', () => {
-    const strains = VACCINES.map((v) => v.strain).filter((strain) => strain !== undefined).sort();
-    expect(STRAIN_ROWS.map((r) => r.key).sort()).toEqual(strains);
   });
 
   /**

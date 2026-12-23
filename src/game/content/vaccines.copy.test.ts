@@ -46,9 +46,9 @@ function bouncesStaph(caseId: CaseId): boolean {
 }
 
 /**
- * The season screen's own header: EARNED, NEVER BOUGHT. MMR used to carry a `cost` field, and
- * Chickenpox a promise nothing in the simulation performed — both broke the rule the header
- * states. `'cost' in vaccine` rather than `vaccine.cost` because `VaccineDefinition` no longer
+ * Vaccines are earned, never bought. MMR used to carry a `cost` field, and
+ * Chickenpox a promise nothing in the simulation performed — both broke that
+ * rule. `'cost' in vaccine` rather than `vaccine.cost` because `VaccineDefinition` no longer
  * declares the field at all: the fix is that a cost cannot be typed onto a row here again, not
  * merely that today's rows happen not to have one.
  */
@@ -84,14 +84,12 @@ describe('the Tetanus shield', () => {
    * over an empty list, and the failure this exists to prevent is copy that goes unchecked.
    */
   it('says where it works in every line of copy the player is shown', () => {
-    const vaccine = VACCINES.find((entry) => entry.strain === 'staph');
     const row = STRAIN_ROWS.find((entry) => entry.key === 'staph');
-    expect(vaccine, 'no staph vaccine on the season screen').toBeDefined();
     expect(row, 'no staph row on the immunity screen').toBeDefined();
-    if (vaccine === undefined || row === undefined) return;
+    if (row === undefined) return;
 
-    // The season screen, the immunity screen, and the brief's shield line.
-    const shown = [vaccine.effect, row.effect, row.heldCopy];
+    // The immunity screen, and the brief's shield line.
+    const shown = [row.effect, row.heldCopy];
     for (const line of shown) {
       expect(
         line.toLowerCase(),

@@ -25,8 +25,10 @@ const POSES: Readonly<Record<PortraitPose, {
   dizzy: { look: Math.PI / 2, dizzy: true },
 };
 
-/** The two that are wider than their square, and would show up at the edge of their neighbour's. */
-const FITTED: Partial<Record<PathogenKind, number>> = { strep: 0.88, vesper: 0.92 };
+/** The ones that are bigger than their square, and would show up at the edge of their neighbour's. */
+const FITTED: Partial<Record<PathogenKind, number>> = { strep: 0.88, vesper: 0.92, virus: 0.96 };
+/** The same for a dizzy cell, which has stars over its head. */
+const FITTED_UNDER_STARS = 0.86;
 
 function cell(art: Art, kind: DefenderKind, pose: PortraitPose): Container {
   const figure = new CellFigure(art, kind);
@@ -36,7 +38,12 @@ function cell(art: Art, kind: DefenderKind, pose: PortraitPose): Container {
     full: 0, stage: 1, snapping: false, flash: 0, strain: 0, hurt: 0, heat: 0, relief: 0,
     clock: 0, seed: 0, ...how,
   });
-  return figure;
+  if (!dizzy) return figure;
+  // On something of its own, because posing a figure sets its scale.
+  const fitted = new Container();
+  fitted.addChild(figure);
+  fitted.scale.set(FITTED_UNDER_STARS);
+  return fitted;
 }
 
 function germ(art: Art, kind: PathogenKind, pose: PortraitPose): Container {
@@ -48,6 +55,32 @@ function germ(art: Art, kind: PathogenKind, pose: PortraitPose): Container {
     simmering: false, swallowed: 0, towardsMouth: 0, clock: 0, ...how,
   });
   return figure;
+}
+
+/**
+ * Stops the printing if anybody reaches the edge of their square: past it they would be in somebody
+ * else's picture, and a pose shown for one second in seven is easy to miss by eye.
+ */
+function checkEdges(sheet: HTMLCanvasElement): void {
+  const flat = document.createElement('canvas');
+  flat.width = sheet.width;
+  flat.height = sheet.height;
+  const pen = flat.getContext('2d');
+  if (pen === null) throw new Error('No canvas to check the portraits on');
+  pen.drawImage(sheet, 0, 0);
+  const side = sheet.width / CAST.length;
+  CAST.forEach((character, column) => {
+    PORTRAIT_POSES.forEach((pose, row) => {
+      const [x, y] = [column * side, row * side];
+      const edges = [[x, y, side, 1], [x, y + side - 1, side, 1], [x, y, 1, side], [x + side - 1, y, 1, side]] as const;
+      for (const [left, top, width, height] of edges) {
+        const { data } = pen.getImageData(left, top, width, height);
+        if (data.some((value, index) => index % 4 === 3 && value > 0)) {
+          throw new Error(`${character}, ${pose}, reaches the edge of its square: make it smaller in FITTED`);
+        }
+      }
+    });
+  });
 }
 
 /** Everybody, a column each and a row to a pose, as a WebP data URL. `print.ts` opens this page and saves it. */
@@ -69,6 +102,7 @@ async function drawPortraits(): Promise<string> {
     target: page, resolution: RESOLUTION, clearColor: [0, 0, 0, 0],
     frame: new Rectangle(0, 0, SQUARE * CAST.length, SQUARE * PORTRAIT_POSES.length),
   }) as HTMLCanvasElement;
+  checkEdges(sheet);
   return sheet.toDataURL('image/webp', 0.9);
 }
 

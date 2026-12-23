@@ -87,7 +87,7 @@ ready. Lose that fight and the body is lost, but the vaccines are not.
 <img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
 <img src="docs/screenshots/keep.png" width="19%" alt="A case won, with a choice of which of its mutations to keep for this body" />
 <img src="docs/screenshots/immunity.png" width="19%" alt="The immunity screen, tracking progress toward each vaccine" />
-<img src="docs/screenshots/season.png" width="19%" alt="The season screen, with the cases under attack and the vaccination schedule" />
+<img src="docs/screenshots/season.png" width="19%" alt="The season screen, a short timeline of ground won and cases under attack" />
 <img src="docs/screenshots/last-stand.png" width="19%" alt="All ten regions held, and the sickness gathered at the heart for a last stand" />
 </div>
 

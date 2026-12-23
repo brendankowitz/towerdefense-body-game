@@ -10,7 +10,7 @@ import {
   nodeOf,
   wallStatus, type Front, type FrontRules,
 } from './front';
-import type { BodyNodeId, CaseId, MutationId, PatientId, StrainId, Tier } from './types';
+import type { BodyNodeId, CaseId, MutationId, PatientId, StrainId, CaseRuleKind } from './types';
 
 /** Everything a run carries between cases. The simulation reads it; only this module writes it. */
 export interface Profile {
@@ -196,14 +196,14 @@ export function shoreUpRegion(profile: Profile, node: BodyNodeId): Profile {
   };
 }
 
-/** The one row in `VACCINES` each gated effect answers to, found by the name the season shows it under. */
+/** The one row in `VACCINES` each gated effect answers to, found by the name the immunity screen shows it under. */
 function gateOf(name: string): number | undefined {
   return VACCINES.find((vaccine) => vaccine.name === name)?.gate;
 }
 
 /**
  * MMR's whole effect: past its gate, the amnesia wipe `createSimState` would otherwise apply does
- * not happen. Reading the gate straight off `VACCINES` is what keeps this and the AVAILABLE label
+ * not happen. Reading the gate straight off `VACCINES` is what keeps this and the DONE that
  * `vaccineRows` shows for the same row from ever disagreeing about when the block starts — there
  * is no second number here to fall out of step with the one the player sees.
  */
@@ -286,30 +286,26 @@ export function strainRows(profile: Profile): readonly StrainRow[] {
   });
 }
 
-export type VaccineStatus = 'held' | 'progress' | 'available' | 'locked' | 'none';
-
+/** A vaccine that comes with cases cleared, and goes with this body. */
 export interface VaccineRow {
   readonly name: string;
   readonly effect: string;
-  readonly label: string;
-  readonly status: VaccineStatus;
+  readonly symbol: CaseRuleKind;
+  readonly progress: string;
+  /** Working, for as long as this body lasts. */
+  readonly held: boolean;
 }
 
 export function vaccineRows(profile: Profile): readonly VaccineRow[] {
-  return VACCINES.map((vaccine) => {
-    let status: VaccineStatus = 'none';
-    let label = 'NONE EXISTS';
-
-    if (vaccine.strain !== undefined) {
-      const count = profile.immunity[vaccine.strain];
-      status = count >= IMMUNITY_MAX ? 'held' : 'progress';
-      label = status === 'held' ? 'HELD' : `${String(count)}/${String(IMMUNITY_MAX)}`;
-    } else if (vaccine.gate !== undefined) {
-      status = profile.cleared.length >= vaccine.gate ? 'available' : 'locked';
-      label = status === 'available' ? 'AVAILABLE' : 'LOCKED';
-    }
-
-    return { name: vaccine.name, effect: vaccine.effect, label, status };
+  return VACCINES.map(({ name, effect, symbol, gate }) => {
+    const held = profile.cleared.length >= gate;
+    return {
+      name,
+      effect,
+      symbol,
+      held,
+      progress: held ? 'DONE' : `${String(profile.cleared.length)}/${String(gate)}`,
+    };
   });
 }
 
@@ -317,17 +313,17 @@ export function vaccineRows(profile: Profile): readonly VaccineRow[] {
  * What a row records having happened. A forecast needed `next` for a case not yet reached and
  * `warn`/`unknown` for promises the season had not built yet — a front line has neither: which
  * ground catches fire next is not knowable ahead of the day it happens, and `LATER` is retired
- * for the same reason. What is left is only ever one of two facts about a region: the body took
- * it and still has it, or the sickness is standing on it right now.
+ * for the same reason. What is left is only ever one of three facts about a region: the body took
+ * it and still has it, or has it with the sickness at its wall, or the sickness is standing on it
+ * right now.
  */
-export type SeasonState = 'done' | 'now';
+export type SeasonState = 'done' | 'siege' | 'now';
 
 export interface SeasonRow {
+  readonly id: CaseId;
   readonly name: string;
   readonly region: string;
-  readonly note: string;
   readonly status: string;
-  readonly tier: Tier;
   readonly state: SeasonState;
 }
 
@@ -342,8 +338,8 @@ function regionName(region: string): string {
  * The season timeline, read off the front line instead of the case order: ground the body took
  * and still holds, chronological in the order it was taken because that is the order `held`
  * itself grows in, followed by every region on fire today. A region can be both cleared once and
- * on fire now — the sickness took it back — and that is carried as a note on the burning row
- * rather than a third state, because to the player today it is exactly as fightable as ground
+ * on fire now — the sickness took it back — and the burning row's status says so
+ * rather than a state of its own, because to the player today it is exactly as fightable as ground
  * that has never been held.
  */
 export function seasonRows(profile: Profile): readonly SeasonRow[] {
@@ -355,12 +351,11 @@ export function seasonRows(profile: Profile): readonly SeasonRow[] {
     const definition = CASE_BY_ID[caseId];
     const besieged = front.siege[node] !== undefined;
     return [{
+      id: caseId,
       name: definition.title,
       region: regionName(definition.region),
-      note: besieged ? 'Cleared — the wall is under siege' : 'Cleared — this region is holding',
-      status: wallStatus(front, node),
-      tier: definition.tier,
-      state: 'done',
+      status: besieged ? `Under siege, ${wallStatus(front, node)}` : wallStatus(front, node),
+      state: besieged ? 'siege' : 'done',
     }];
   });
 
@@ -368,11 +363,10 @@ export function seasonRows(profile: Profile): readonly SeasonRow[] {
     const definition = CASE_BY_ID[caseId];
     const retaken = profile.cleared.includes(caseId);
     return {
+      id: caseId,
       name: definition.title,
       region: regionName(definition.region),
-      note: retaken ? 'Lost — the sickness has retaken this ground' : '',
-      status: 'UNDER ATTACK',
-      tier: definition.tier,
+      status: retaken ? 'Under attack again' : 'Under attack',
       state: 'now',
     };
   });
