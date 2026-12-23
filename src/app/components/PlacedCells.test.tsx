@@ -127,6 +127,7 @@ describe('PlacedCells', () => {
     render(<Host loop={loop} />);
     fireEvent.click(screen.getByTestId('cell-chip-0'));
 
+    expect(screen.getByTestId('mature')).toHaveAccessibleName(`Grow: ${form.name}, ${String(form.cost)} energy`);
     expect(screen.getByTestId('mature').textContent).toContain(`Grow: ${form.name}−${String(form.cost)}Gains`);
   });
 
@@ -258,7 +259,7 @@ describe('PlacedCells', () => {
     fireEvent.click(screen.getByTestId('cell-chip-0'));
 
     expect(screen.queryByTestId('mature')).not.toBeInTheDocument();
-    expect(screen.getByTestId('no-growth')).toHaveTextContent('Grown as far as it goes');
+    expect(screen.getByTestId('no-growth')).toHaveTextContent('This cell does not grow.');
     expect(screen.getByTestId('reabsorb')).toBeInTheDocument();
   });
 

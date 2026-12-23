@@ -6,7 +6,7 @@ import { BUILD_SPOT_RADIUS, REABSORB_REFUND } from '../../src/game/content/rules
 import type { Point } from '../../src/game/types';
 import { createFreshProfile } from '../../src/game/progression';
 import type { Page } from '@playwright/test';
-import { onScreen, openCase, placeCell, screen, seedProfile, tapSpot, tapWorld } from './helpers';
+import { onScreen, openCase, placeCell, playFast, screen, seedProfile, tapSpot, tapWorld } from './helpers';
 
 /**
  * Spec §13.4 — the build phase's mechanics, exercised through a real canvas.
@@ -203,30 +203,40 @@ async function expectPanelHoldsItsWords(page: Page): Promise<void> {
   expect(past).toBeLessThanOrEqual(1);
 }
 
+const boardBox = (page: Page) => onScreen(page, 'board-canvas').boundingBox();
+
+/** Two phagocytes on the forearm, on the first day they can grow, and the board's box before either. */
+async function openGrowableFight(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  // Nothing here is about what is drawn, and drawing is what makes a long test slow on CI.
+  await playFast(page);
+  const form = maturedFormOf('phago');
+  if (form === null) throw new Error('The phagocyte is meant to have a form');
+  const fresh = createFreshProfile();
+  await seedProfile(page, { ...fresh, front: { ...fresh.front, day: form.unlock + 1 } });
+  await openCase(page, 'forearm');
+  const empty = await boardBox(page);
+
+  await placeCell(page, 'forearm', 'phago', 0);
+  await placeCell(page, 'forearm', 'phago', 1);
+  const close = onScreen(page, 'cell-close');
+  if (await close.count() > 0) await close.click();
+  expect(await boardBox(page), 'with cells in place').toEqual(empty);
+  return { empty, form, panel: onScreen(page, 'cell-panel'), chip: onScreen(page, 'cell-chip-0') };
+}
+
 for (const [width, height] of [[390, 844], [320, 568]] as const) {
-  test(`opening, growing and closing a cell never moves the board at ${String(width)}x${String(height)}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    const form = maturedFormOf('phago');
-    if (form === null) throw new Error('The phagocyte is meant to have a form');
-    const fresh = createFreshProfile();
-    await seedProfile(page, { ...fresh, front: { ...fresh.front, day: form.unlock + 1 } });
-    await openCase(page, 'forearm');
+  const size = `${String(width)}x${String(height)}`;
 
-    const boxNow = () => onScreen(page, 'board-canvas').boundingBox();
-    const empty = await boxNow();
-    const energy = onScreen(page, 'energy');
-    const panel = onScreen(page, 'cell-panel');
+  test(`tapping cells open and closed never moves the board at ${size}`, async ({ page }) => {
+    const { empty, panel } = await openGrowableFight(page, width, height);
     const ring = onScreen(page, 'chosen-cell');
-
-    await placeCell(page, 'forearm', 'phago', 0);
-    await placeCell(page, 'forearm', 'phago', 1);
-    if (await panel.count() > 0) await onScreen(page, 'cell-close').click();
-    expect(await boxNow(), 'with cells in place').toEqual(empty);
+    const energy = onScreen(page, 'energy');
 
     await tapSpot(page, 'forearm', 0);
     await expect(ring).toHaveAttribute('data-spot', '0');
     await expect(panel).toBeFocused();
-    expect(await boxNow(), 'with a cell open').toEqual(empty);
+    expect(await boardBox(page), 'with a cell open').toEqual(empty);
     await expectPanelHoldsItsWords(page);
 
     // Another cell goes straight to it, and the same one again closes it.
@@ -243,9 +253,13 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await expect(panel).toHaveCount(0);
     await expect(onScreen(page, 'cell-chip-2')).toHaveCount(0);
     await expect(energy).toHaveText(before ?? '');
+    expect(await boardBox(page), 'with it closed').toEqual(empty);
+  });
 
-    // By keyboard: in through the chip, back out to it, and somewhere sensible once it is gone.
-    const chip = onScreen(page, 'cell-chip-0');
+  test(`a keyboard opens, grows and reabsorbs a cell, and the board stays put at ${size}`, async ({ page }) => {
+    const { empty, form, panel, chip } = await openGrowableFight(page, width, height);
+
+    // In through the chip, back out to it, and somewhere sensible once it is gone.
     await chip.focus();
     await page.keyboard.press('Enter');
     await expect(panel).toBeFocused();
@@ -257,7 +271,7 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await onScreen(page, 'mature').click();
     await expect(onScreen(page, 'cell-open')).toHaveText(form.name);
     await expect(panel).toBeFocused();
-    expect(await boxNow(), 'with a cell grown').toEqual(empty);
+    expect(await boardBox(page), 'with a cell grown').toEqual(empty);
     await expectPanelHoldsItsWords(page);
 
     await onScreen(page, 'reabsorb').focus();
@@ -268,7 +282,7 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await onScreen(page, 'reabsorb').focus();
     await page.keyboard.press('Enter');
     await expect(onScreen(page, 'dock-card-phago')).toBeFocused();
-    expect(await boxNow(), 'with every cell gone').toEqual(empty);
+    expect(await boardBox(page), 'with every cell gone').toEqual(empty);
   });
 }
 

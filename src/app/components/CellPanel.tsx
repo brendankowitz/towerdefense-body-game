@@ -122,7 +122,8 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
           className="cell-growth"
           data-testid="mature"
           disabled={short > 0}
-          aria-label={`Mature into ${offer.name} for ${String(offer.cost)} energy${short > 0 ? `, ${String(short)} short` : ''}`}
+          // Starts with the words on it, so that a player who says what they see presses it.
+          aria-label={`${short > 0 ? '' : 'Grow: '}${offer.name}, ${String(offer.cost)} energy${short > 0 ? `, ${String(short)} short` : ''}`}
           aria-describedby={TRADE_ID}
           onClick={() => { run(() => { matureDefender(state, tower.spotIndex); }); }}
         >
@@ -142,7 +143,9 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
           {/* A form the season has not opened names its day, so a player can plan for it. The
               simulation counts days gone by, and the map counts from one. */}
           <span className="cell-growth-title">
-            {form === null ? <span>Grown as far as it goes.</span> : (
+            {form === null ? (
+              <span>{tower.matured ? 'Grown as far as it goes.' : 'This cell does not grow.'}</span>
+            ) : (
               <>
                 <span className="cell-growth-name">{form.name}</span>
                 <span className="cell-growth-when">{`Can grow from day ${String(form.unlock + 1)}`}</span>
