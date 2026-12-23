@@ -10,10 +10,13 @@ import { strainRows } from '@game/progression';
 import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
 import { BodyMap, StateDot } from '@app/components/BodyMap';
+import { GermPortrait } from '@app/components/CellPortrait';
 import { MapProgress } from '@app/components/MapProgress';
 import { PatientPortrait } from '@app/components/PatientPortrait';
+import { RuleSymbol } from '@app/components/RuleSymbol';
 import { VaccineList } from '@app/components/VaccineList';
 import { useProfile } from '@app/state/ProfileProvider';
+import { usePortraits } from '@app/state/usePortraits';
 import '../screens.css';
 
 /** Where on the body a case is fought, in the words the map uses for the place. */
@@ -25,6 +28,7 @@ function regionOf(caseId: CaseId): string {
 export function MapPage() {
   const history = useHistory();
   const { profile, shoreUp, sleep } = useProfile();
+  usePortraits();
   const front = profile.front;
   /** The last sleep taken here, and the morning it ended on: any later day is just a morning. */
   const [slept, setSlept] = useState<{ readonly days: number; readonly until: number } | null>(null);
@@ -157,7 +161,7 @@ export function MapPage() {
                 {today.length === 0
                   ? (
                     <div className="pick">
-                      <span className="pick-swatch" style={{ background: palette.frontline.css }} />
+                      <span className="pick-mark"><StateDot state="held" /></span>
                       <div className="pick-text">
                         <span className="pick-name">All clear</span>
                         <span className="pick-sub">Nothing needs you today</span>
@@ -175,7 +179,9 @@ export function MapPage() {
                             data-testid={`pick-${definition.id}`}
                             onClick={() => { goToBrief(definition.id); }}
                           >
-                            <span className="pick-swatch" style={{ background: palette.threat.css }} />
+                            {definition.poster === undefined
+                              ? <RuleSymbol rule={definition.rules[0].kind} />
+                              : <GermPortrait kind={definition.poster} size={48} alive />}
                             <div className="pick-text">
                               <span className="pick-name">{definition.title}</span>
                               <span className="pick-sub">

@@ -133,8 +133,8 @@ Nothing on the play surface round-trips through React state.
 **Every drawing and sound is made in code.** The cells, germs and effects are painted once into a
 single texture when a board opens, and the board is sprites cut from it, so a busy wave draws in a
 handful of calls. `render/acting` compares each frame's state with the last to decide what everybody
-is doing, and never writes to the simulation. The dock's portraits are printed from the same figures,
-and the sound is synthesised with Web Audio. There are no image or audio files to load.
+is doing, and never writes to the simulation. The sound is synthesised with Web Audio. The faces on
+the other screens are the one picture that is loaded, drawn ahead of time from the same figures.
 
 **Content is tunable, and the tools assume it.** Every cost, range, rate and wave table is data.
 A dev-only panel edits them against the *running* simulation and exports a diff against
@@ -305,4 +305,6 @@ still needs a connection to open. iOS keeps its storage apart from Safari's, so 
 does not come along.
 
 The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board;
-commit what it writes to `public/`. Set `CHROMIUM_PATH` to use a browser other than Playwright's own.
+commit what it writes to `public/`. `npm run portraits` does the same for the faces on the screens
+outside the board: run it when a character changes. Set `CHROMIUM_PATH` to use a browser other than
+Playwright's own.

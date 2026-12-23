@@ -7,7 +7,7 @@ import { noise } from '../art/noise';
 import { UNIT } from '../art/stencils';
 import { Face, centred } from './Face';
 import { Stretch } from './Stretch';
-import { cellExpression, type CellMood } from './expressions';
+import { cellExpression, idling, type CellMood, type Idle } from './expressions';
 
 const R = UNIT;
 
@@ -20,6 +20,7 @@ export interface CellPose extends CellMood {
   readonly flash: number;
   /** Tells two of a kind apart, so they do not breathe in step. */
   readonly seed: number;
+  readonly idle?: Idle;
 }
 
 /** What one kind of cell does with its body. Its face is the same machinery for all of them. */
@@ -63,7 +64,7 @@ export class CellFigure extends Container {
     this.#stretch.position.set(0, 0);
     this.#stretch.squash(1, 1);
     this.#costume.pose(pose);
-    this.#face.show(cellExpression(pose), pose.look, pose.clock);
+    this.#face.show(idling(cellExpression(pose), pose.idle), pose.look, pose.clock);
 
     // Seeing stars. Nothing else goes round a cell, so it is the one mark that means "knocked out".
     this.#stars.forEach((star, i) => {

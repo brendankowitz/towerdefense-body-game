@@ -4,8 +4,7 @@ import type { Ramp } from '@render/art/palette';
 
 /**
  * Four characters modelled the way the board's cells are: one lump with a light on it, two dots
- * for eyes and a mouth. Drawn here rather than printed by the board, because the map needs one
- * before any board has been opened.
+ * for eyes and a mouth.
  */
 interface Look {
   readonly ramp: Ramp;

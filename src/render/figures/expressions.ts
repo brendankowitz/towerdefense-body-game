@@ -33,6 +33,18 @@ const AT_EASE: Expression = {
   eyes: 'open', mouth: 'smile', open: 0, turn: 0.1, puff: 0, blush: 0, glow: 0, sweat: false,
 };
 
+/** What a face does to pass the time, over whatever expression it has. Only portraits have any. */
+export interface Idle {
+  readonly blinking: boolean;
+  /** How far the head is turned, in body radii. */
+  readonly turn: number;
+}
+
+export function idling(expression: Expression, idle: Idle | undefined): Expression {
+  if (idle === undefined) return expression;
+  return { ...expression, eyes: idle.blinking ? 'sleep' : expression.eyes, turn: Math.max(expression.turn, idle.turn) };
+}
+
 /** The state of a cell, as far as its face is concerned. Every share is 0 to 1. */
 export interface CellMood {
   readonly kind: DefenderKind;

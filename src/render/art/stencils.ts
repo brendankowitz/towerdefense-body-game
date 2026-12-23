@@ -100,8 +100,10 @@ function gum(g: Graphics, r: number, ramp: Ramp, wobble = 0, lobes = 0, x = 0, y
   shine(g, r, x, y);
 }
 
-/** An arc as its own subpath, so it is not joined to whatever was drawn before it. */
-/** Point by point, because Pixi's own arc repeats the point it was moved to, and leaves that end square. */
+/**
+ * An arc as its own subpath, so it is not joined to whatever was drawn before it.
+ * Point by point, because Pixi's own arc repeats the point it was moved to, and leaves that end square.
+ */
 function arc(g: Graphics, x: number, y: number, r: number, from: number, to: number): void {
   const steps = 16;
   stroke(g, INK, LINE, Array.from({ length: steps + 1 }, (_, i): XY => {
