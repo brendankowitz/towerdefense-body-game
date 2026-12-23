@@ -8,6 +8,7 @@ import {
 } from '@game/progression';
 import { createProgressRepository } from '@progress/createProgressRepository';
 import type { BodyNodeId, CaseId, MutationId, PatientId } from '@game/types';
+import { isUntouched, saveTipsSeen } from '@app/tips/tipsSeen';
 import { drawSeed } from './drawSeed';
 
 interface ProfileContextValue {
@@ -107,7 +108,11 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
       persist(slept.profile);
       return slept.days;
     },
-    startBody: (patient) => { persist(createProfile(patient, drawSeed(), profileRef.current.vaccines)); },
+    startBody: (patient) => {
+      // Whoever gives up a body they have played has had their first fight, tips or none.
+      if (!isUntouched(profileRef.current)) void saveTipsSeen();
+      persist(createProfile(patient, drawSeed(), profileRef.current.vaccines));
+    },
     dismissSaveError: () => { setSaveError(false); },
   }), [profile, saveError, persist]);
 

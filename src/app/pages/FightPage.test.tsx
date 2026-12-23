@@ -10,9 +10,10 @@ import { endDay as gameEndDay, isFinalStand, isRunWon, nodeOf } from '@game/fron
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
 import type { MutationId, SimState } from '@game/types';
-import { bodyAtFinalStand } from '@game/testing';
+import { addEnemy, bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
+import { TIPS_KEY } from '@app/tips/tipsSeen';
 import { FightPage } from './FightPage';
 
 /**
@@ -177,6 +178,8 @@ function tapEmptyBoard(host: HTMLElement): void {
 
 beforeEach(() => {
   localStorage.clear();
+  // A player past the tips of the first fight; the tests about those take this away again.
+  localStorage.setItem(TIPS_KEY, 'seen');
   captured.state = undefined;
   frames.length = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: (timestamp: number) => void): number => {
@@ -761,5 +764,77 @@ describe('FightPage', () => {
     tickFrame(0.4);
     tickFrame(0.6);
     expect(screen.getByTestId('board-hint')).toHaveTextContent('BREAK THE FEVER TO CALM IT');
+  });
+});
+
+describe('the tips of the first fight', () => {
+  const tip = (): string => screen.queryByTestId('tip')?.textContent ?? 'no tips';
+
+  beforeEach(() => { localStorage.removeItem(TIPS_KEY); });
+
+  it('leads from the first cell to the first wave, by what is done', async () => {
+    await renderFight();
+    expect(tip()).toContain('Tap the glowing spot');
+    expect(screen.getByTestId('tip')).toHaveAttribute('role', 'status');
+
+    tapSpot(board(), Number(screen.getByTestId('tip-spot').dataset['spot']));
+    tickFrame(0);
+    expect(tip()).toContain('Pick the antibody');
+    expect(screen.getByTestId('dock-card-anti').dataset['tip']).toBe('true');
+
+    act(() => { screen.getByTestId('dock-card-anti').click(); });
+    expect(tip()).toContain('Place it');
+    tapSpot(board(), Number(screen.getByTestId('tip-spot').dataset['spot']));
+    expect(tip()).toContain('start the wave');
+    expect(screen.queryByTestId('tip-spot')).toBeNull();
+    expect(screen.getByTestId('start-wave').dataset['tip']).toBe('true');
+
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(tip()).toBe('');
+    expect(screen.getByTestId('board-hint')).toBeInTheDocument();
+  });
+
+  it('points at the fever once it is worth breaking, and is over for good when it is broken', async () => {
+    await renderFight();
+    const state = captured.state;
+    if (state?.heat == null) throw new Error('no fever in this case');
+    tapSpot(board(), 0);
+    act(() => { screen.getByTestId('start-wave').click(); });
+    addEnemy(state, 'staph', { tag: 5 });
+    state.heat.temperature = FEVER_BURN_AT - 0.5;
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(tip()).toContain('Break the fever');
+    expect(screen.getByTestId('break-fever').dataset['tip']).toBe('true');
+    expect(localStorage.getItem(TIPS_KEY)).toBeNull();
+
+    act(() => { screen.getByTestId('break-fever').click(); });
+    tickFrame(0.25);
+    expect(tip()).toBe('no tips');
+    expect(localStorage.getItem(TIPS_KEY)).toBe('seen');
+  });
+
+  it('locks nothing: a player who ignores them can start the wave at once', async () => {
+    await renderFight();
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.getByTestId('break-fever')).toBeInTheDocument();
+  });
+
+  it('ends them for good on "Skip tips"', async () => {
+    await renderFight();
+    act(() => { screen.getByTestId('skip-tips').click(); });
+    expect(tip()).toBe('no tips');
+    expect(screen.getByTestId('board-hint')).toBeInTheDocument();
+    expect(localStorage.getItem(TIPS_KEY)).toBe('seen');
+  });
+
+  it.each<[string, Profile]>([
+    ['a clear', { ...PROFILE, cleared: ['forearm'] }],
+    ['a vaccine', { ...PROFILE, vaccines: ['staph'] }],
+    ['a day behind it', { ...PROFILE, front: { ...PROFILE.front, day: 2 } }],
+  ])('never shows them to a save with %s', async (_, profile) => {
+    localStorage.setItem(STORAGE_KEY, encode(profile));
+    await renderFight();
+    expect(tip()).toBe('no tips');
   });
 });
