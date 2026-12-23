@@ -148,6 +148,15 @@ describe('listen', () => {
     }
   });
 
+  it('hears energy spent in place of tissue as the burn it was', () => {
+    const state = board('forearm', true);
+    const { names } = ear(state);
+    if (state.heat === null) throw new Error('Expected a case played with a fever');
+    state.heat.reservesSpent += 1;
+    expect(names()).toContain('burn');
+    expect(names()).not.toContain('burn');
+  });
+
   it('tells breaking a fever apart from burning', () => {
     const hot = board('forearm', true);
     startWave(hot);
