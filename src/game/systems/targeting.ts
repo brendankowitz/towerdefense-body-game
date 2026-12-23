@@ -1,10 +1,16 @@
 import { PATHOGENS } from '../content/pathogens';
 import { IMMUNITY_MAX } from '../content/rules';
 import { distance } from '../state';
+import { anyOf } from './effects';
 import type { Enemy, SimState, Tower } from '../types';
 
 export function isTagged(enemy: Enemy): boolean {
   return enemy.tag > 0;
+}
+
+/** Whether a mark takes on this body. The one place that answers it, for cells, arrivals and effects. */
+export function canTag(state: { readonly heat: SimState['heat'] }, enemy: Enemy): boolean {
+  return PATHOGENS[enemy.kind].noTag !== true || anyOf(state.heat, (effects) => effects.tagsAll);
 }
 
 /**
@@ -16,7 +22,7 @@ export function armourMultiplier(state: SimState, enemy: Enemy): number {
   const stats = PATHOGENS[enemy.kind];
   if (stats.armour === undefined) return 1;
   if (enemy.kind === 'film' && state.immunity.film >= IMMUNITY_MAX) return 1;
-  if (isTagged(enemy) && stats.noTag !== true) return 1;
+  if (isTagged(enemy) && canTag(state, enemy)) return 1;
   return stats.armour;
 }
 

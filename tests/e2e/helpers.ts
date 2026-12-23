@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { CASE_BY_ID } from '../../src/game/content/cases';
 import { BOARD_HEIGHT, BOARD_WIDTH } from '../../src/game/content/rules';
-import type { CaseId, DefenderKind } from '../../src/game/types';
+import type { CaseId, DefenderKind, MutationId } from '../../src/game/types';
 import type { Profile } from '../../src/game/progression';
 import { STORAGE_KEY, encode } from '../../src/progress/ProgressRepository';
 
@@ -88,6 +88,15 @@ export async function placeCell(
 export async function expectWaveRunning(page: Page): Promise<void> {
   await expect(onScreen(page, 'break-fever')).toBeVisible();
   await expect(onScreen(page, 'start-wave')).toHaveCount(0);
+}
+
+/** Takes the most wanted mutation on offer, or the first when none of them is wanted. */
+export async function takeMutation(page: Page, wanted: readonly MutationId[]): Promise<void> {
+  const cards = screen(page).locator('[data-testid^="mutation-"]');
+  await expect(cards.first()).toBeVisible();
+  const offered = await cards.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+  const pick = wanted.findIndex((id) => offered.includes(`mutation-${id}`));
+  await (pick < 0 ? cards.first() : onScreen(page, `mutation-${String(wanted[pick])}`)).click();
 }
 
 /** Takes the first mutation on offer, which is what goes on to the next wave. */

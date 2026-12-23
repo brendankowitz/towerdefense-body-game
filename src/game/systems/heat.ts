@@ -1,16 +1,18 @@
+import { CASE_BY_ID } from '../content/cases';
 import { DEFENDERS } from '../content/defenders';
-import { MUTATIONS, MUTATION_ORDER, type Effects } from '../content/mutations';
+import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
 import { PATHOGENS } from '../content/pathogens';
-import { PATIENTS } from '../content/patients';
 import {
   BODY_TEMPERATURE, BURST_ON_DEATH_RADIUS, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT,
-  FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE, FEVER_PAYOUT, FEVER_PER_KILL,
+  FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALS_FROM, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE,
+  FEVER_PAYOUT, FEVER_PER_KILL, FEVER_SCALDS_FROM, TISSUE_PIPS, WELL_FED_AT,
   MUTATION_CHOICES,
 } from '../content/rules';
 import { createRng, mixSeed } from '../rng';
 import { distance } from '../state';
-import type { Enemy, Heat, MutationId, PathogenKind, SimState } from '../types';
-import { isTagged } from './targeting';
+import type { Enemy, MutationId, PathogenKind, SimState } from '../types';
+import { anyOf, factorOf, sumOf } from './effects';
+import { canTag, isTagged } from './targeting';
 
 /**
  * The fever: kills raise the body's temperature, temperature speeds up every cell on the board,
@@ -20,18 +22,6 @@ import { isTagged } from './targeting';
  * Every function here does nothing when `state.heat` is null, which is a case played under the
  * rules every recorded clear rate was measured with.
  */
-
-/** The product of one factor over the patient and everything taken. One when none of them names it. */
-export function factorOf(heat: Heat, read: (effects: Effects) => number | undefined): number {
-  const patient = read(PATIENTS[heat.patient].effects) ?? 1;
-  return heat.mutations.reduce((product, id) => product * (read(MUTATIONS[id]) ?? 1), patient);
-}
-
-/** The sum of one flat effect over the patient and everything taken. */
-export function sumOf(heat: Heat, read: (effects: Effects) => number | undefined): number {
-  const patient = read(PATIENTS[heat.patient].effects) ?? 0;
-  return heat.mutations.reduce((sum, id) => sum + (read(MUTATIONS[id]) ?? 0), patient);
-}
 
 /** How far into the fever the body is: 0 at rest, 1 where it starts to burn, and never past it. */
 function feverShare(temperature: number): number {
@@ -48,6 +38,32 @@ export function feverPace(state: SimState): number {
   if (state.heat === null) return 1;
   const share = feverShare(state.heat.temperature);
   return 1 + share * share * FEVER_PACE;
+}
+
+/**
+ * How fast every cell runs this step, with everything that hurries all of them at once. The shares
+ * multiply the fever's pace, so what they are worth grows with it.
+ */
+export function cellPace(state: SimState): number {
+  const fed = Math.min(1, state.energy / WELL_FED_AT) * sumOf(state.heat, (effects) => effects.wellFed);
+  const cornered = state.tissue === 1 ? sumOf(state.heat, (effects) => effects.lastStand) : 0;
+  return feverPace(state) * (1 + fed) * (1 + cornered);
+}
+
+/**
+ * Takes tissue, or the energy that stands in for it (`Effects.tissuePrice`). Everything that costs
+ * a pip goes through here, so what pays for one pays for all of them.
+ */
+export function loseTissue(state: SimState, pips: number): void {
+  const price = sumOf(state.heat, (effects) => effects.tissuePrice);
+  for (let lost = 0; lost < pips; lost += 1) {
+    if (state.heat !== null && price > 0 && state.energy >= price) {
+      state.energy -= price;
+      state.heat.reservesSpent += 1;
+    } else {
+      state.tissue -= 1;
+    }
+  }
 }
 
 /**
@@ -97,7 +113,7 @@ export function applyFever(state: SimState, dt: number): void {
 
   heat.burnTimer = 0;
   heat.temperature = FEVER_AFTER_BURN;
-  if (state.tissue > 1) state.tissue -= 1;
+  if (state.tissue > 1) loseTissue(state, 1);
 }
 
 /**
@@ -128,8 +144,65 @@ export function sweatOut(state: SimState): void {
   for (const enemy of state.enemies) enemy.hp -= damage;
 }
 
+/** Tags every body that can carry one, for at least this long. */
+function tagEverything(state: SimState, seconds: number): void {
+  for (const enemy of state.enemies) {
+    if (canTag(state, enemy)) enemy.tag = Math.max(enemy.tag, seconds);
+  }
+}
+
+/** Wakes, empties and readies every cell, as if each had just been placed. What it learned stays. */
+function readyCells(state: SimState): void {
+  for (const tower of state.towers) {
+    tower.stun = 0;
+    if (tower.kind === 'phago') {
+      tower.rest = 0;
+      tower.digested = 0;
+    } else if (tower.kind !== 'clot') {
+      tower.cooldown = 0;
+    }
+  }
+}
+
+/** Everything else that breaking a fever has been given to do, while it is still up. */
+export function rewardBreak(state: SimState): void {
+  const { heat } = state;
+  if (heat === null) return;
+  tagEverything(state, sumOf(heat, (effects) => effects.flush));
+  if (anyOf(heat, (effects) => effects.breakReadies)) {
+    readyCells(state);
+    heat.secondWinds += 1;
+  }
+  if (heat.temperature >= FEVER_HEALS_FROM) {
+    const healed = Math.min(TISSUE_PIPS - state.tissue, sumOf(heat, (effects) => effects.breakHeals));
+    state.tissue += healed;
+    heat.tissueRegrown += healed;
+  }
+}
+
+/** Damage a fever does by itself. Runs with the cells, so what it kills is buried on the same step. */
+export function scaldBodies(state: SimState, dt: number): void {
+  if (state.heat === null || state.heat.temperature < FEVER_SCALDS_FROM) return;
+  const damage = sumOf(state.heat, (effects) => effects.scald) * dt;
+  if (damage === 0) return;
+  for (const enemy of state.enemies) enemy.hp -= damage;
+}
+
+/** Passes a dying body's tag to its neighbours. One that is still tagged keeps the tag it has. */
+export function spreadTag(state: SimState, enemy: Enemy, dead: ReadonlySet<number>): void {
+  if (!isTagged(enemy)) return;
+  const seconds = sumOf(state.heat, (effects) => effects.contagion);
+  if (seconds === 0) return;
+  for (const other of state.enemies) {
+    if (other.hp <= 0 || dead.has(other.id) || isTagged(other) || !canTag(state, other)) continue;
+    if (distance(enemy.x, enemy.y, other.x, other.y) <= BURST_ON_DEATH_RADIUS) other.tag = seconds;
+  }
+}
+
 function isUseful(state: SimState, id: MutationId): boolean {
-  const { needs } = MUTATIONS[id];
+  const { needs, against } = MUTATIONS[id];
+  const toCome = CASE_BY_ID[state.caseId].waves.slice(state.waveIndex + 1);
+  if (against !== undefined && !toCome.some((wave) => wave.some((entry) => against.includes(entry.kind)))) return false;
   return needs === undefined || needs.some((kind) => state.day - 1 >= DEFENDERS[kind].unlock);
 }
 
@@ -147,7 +220,8 @@ export function dealMutations(state: SimState): void {
   const pool = MUTATION_ORDER.filter((id) => !heat.mutations.includes(id) && isUseful(state, id));
   const rng = createRng(mixSeed(heat.seed, state.waveIndex + 1));
   const offer: MutationId[] = [];
-  while (offer.length < MUTATION_CHOICES && pool.length > 0) {
+  const choices = MUTATION_CHOICES + sumOf(heat, (effects) => effects.choices);
+  while (offer.length < choices && pool.length > 0) {
     offer.push(...pool.splice(Math.floor(rng.next() * pool.length), 1));
   }
   heat.offer = offer;

@@ -169,7 +169,11 @@ export interface Arrival {
 
 export type MutationId =
   | 'bottomless' | 'longArms' | 'kissOfDeath' | 'hotBlooded' | 'coldSweat'
-  | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells';
+  | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells'
+  | 'secondWind' | 'trueColours' | 'embers' | 'convalescence' | 'runningWarm' | 'boilingPoint'
+  | 'lastStand' | 'wellFed' | 'fatReserves' | 'calledUp' | 'rushHour' | 'openMind'
+  | 'messyEater' | 'barbedClots' | 'ironClots' | 'contagion' | 'masterKey'
+  | 'killingSpree' | 'mercy' | 'shove' | 'totalRecall';
 
 /** Whose body this is. See `PATIENTS`. */
 export type PatientId = 'ordinary' | 'marathoner' | 'toddler' | 'grandparent';
@@ -190,6 +194,13 @@ export interface Heat {
   mutations: readonly MutationId[];
   /** Waiting to be chosen from. Empty except between a held wave and the pick. */
   offer: readonly MutationId[];
+  /**
+   * Running counts for the case, for whoever has to show these happening: tissue paid for with
+   * energy, tissue healed by breaking a fever, and times breaking one readied every cell.
+   */
+  reservesSpent: number;
+  tissueRegrown: number;
+  secondWinds: number;
 }
 
 export interface SimState {
