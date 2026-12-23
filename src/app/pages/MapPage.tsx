@@ -2,6 +2,7 @@ import { IonContent, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { CASE_REGIONS } from '@game/content/body';
 import { CASE_BY_ID, ruleLabels } from '@game/content/cases';
+import { PATIENTS } from '@game/content/patients';
 import { SHORE_UP_COST } from '@game/content/rules';
 import { caseAt, heldRegionCount, hotCases, isRunLost, isRunWon, wallStatus } from '@game/front';
 import { strainRows } from '@game/progression';
@@ -9,12 +10,13 @@ import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
 import { BodyMap, StateDot } from '@app/components/BodyMap';
 import { MapProgress } from '@app/components/MapProgress';
+import { PatientPortrait } from '@app/components/PatientPortrait';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
 
 export function MapPage() {
   const history = useHistory();
-  const { profile, shoreUp, endDay, resetRun } = useProfile();
+  const { profile, shoreUp, endDay } = useProfile();
   const front = profile.front;
   /**
    * The sickness standing on the core. Nothing in the app read this before — a run could reach
@@ -64,9 +66,12 @@ export function MapPage() {
       <IonContent fullscreen scrollY={false}>
         <div className="screen">
           <header className="screen-header">
-            <div className="screen-title">
-              <span className="mono kicker">{`DAY ${String(front.day)} · MORNING`}</span>
-              <span className="screen-heading-sm">The body</span>
+            <div className="map-patient">
+              <PatientPortrait patient={profile.patient} size={44} />
+              <div className="screen-title">
+                <span className="mono kicker">{`DAY ${String(front.day)} · MORNING`}</span>
+                <span className="screen-heading-sm" data-testid="patient">{PATIENTS[profile.patient].name}</span>
+              </div>
             </div>
             <div className="energy-pill">
               <span className="energy-dot" />
@@ -114,7 +119,7 @@ export function MapPage() {
                     className="primary"
                     data-testid="reset-run"
                     style={{ background: endingColour }}
-                    onClick={() => { resetRun(); }}
+                    onClick={() => { history.push('/new-body'); }}
                   >
                     Start a new body
                   </button>

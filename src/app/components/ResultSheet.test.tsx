@@ -13,9 +13,12 @@ const base = {
   kills: 12,
   leaks: 1,
   tissue: TISSUE_PIPS,
+  openingTissue: TISSUE_PIPS,
   caseTitle: 'Deep cut',
   lastStand: false,
   offer: [],
+  keepable: [],
+  kept: [],
   onTake: () => undefined,
   onPrimary: () => undefined,
   onLeave: () => undefined,
@@ -34,6 +37,11 @@ describe('ResultSheet', () => {
     render(<ResultSheet {...base} result="lost" leaks={1} tissue={0} />);
     expect(screen.getByTestId('result-leaks').textContent).toBe(String(TISSUE_PIPS));
     expect(screen.getByText('Tissue lost')).toBeInTheDocument();
+  });
+
+  it('does not count tissue that was missing before the case began', () => {
+    render(<ResultSheet {...base} result="lost" openingTissue={TISSUE_PIPS - 1} tissue={0} />);
+    expect(screen.getByTestId('result-leaks').textContent).toBe(String(TISSUE_PIPS - 1));
   });
 
   it('still reports the wave figure when a wave is held', () => {

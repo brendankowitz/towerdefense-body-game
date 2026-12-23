@@ -1,10 +1,11 @@
 import { arrivalKindFor, strainOf } from '@game/arrivals';
 import { caseHasRule, type CaseDefinition } from '@game/content/cases';
 import { DEFENDER_BLURBS, DEFENDER_ORDER } from '@game/content/defenders';
+import { MUTATIONS } from '@game/content/mutations';
 import { PATHOGENS } from '@game/content/pathogens';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
-import type { PathogenKind, StrainId } from '@game/types';
+import type { MutationId, PathogenKind, StrainId } from '@game/types';
 import { GERM_RAMPS } from '@render/art/palette';
 import { cellColor } from './CellPortrait';
 
@@ -18,6 +19,8 @@ interface BriefProps {
    * like `strainClears` — this screen never sees a `Profile`.
    */
   readonly memory: Readonly<Record<StrainId, number>>;
+  /** Mutations this body carries into the case. */
+  readonly kept: readonly MutationId[];
   readonly onStartCase: () => void;
   readonly onBack: () => void;
 }
@@ -72,7 +75,7 @@ function memoryResponseFor(
 }
 
 /** The case brief: region, story, the rule, what's coming, how to stop it, the shield line. */
-export function Brief({ definition, strainClears, memory, onStartCase, onBack }: BriefProps) {
+export function Brief({ definition, strainClears, memory, kept, onStartCase, onBack }: BriefProps) {
   const totals = new Map<PathogenKind, number>();
   for (const wave of definition.waves) {
     for (const entry of wave) totals.set(entry.kind, (totals.get(entry.kind) ?? 0) + entry.count);
@@ -134,6 +137,21 @@ export function Brief({ definition, strainClears, memory, onStartCase, onBack }:
               </div>
             ))}
         </section>
+
+        {kept.length > 0 && (
+          <section data-testid="brief-kept">
+            <span className="mono kicker">YOU BRING WITH YOU</span>
+            {kept.map((id) => (
+              <div key={id} className="row row-stacked">
+                <span className="row-swatch" style={{ background: cellColor(MUTATIONS[id].kind) }} />
+                <div className="row-text">
+                  <span className="row-name">{MUTATIONS[id].name}</span>
+                  <span className="row-note">{MUTATIONS[id].text}</span>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
 
         <section>
           <span className="mono kicker">WAYS TO STOP THEM</span>

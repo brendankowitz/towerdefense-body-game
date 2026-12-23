@@ -8,7 +8,7 @@ import '../screens.css';
 
 export function ImmunityPage() {
   const history = useHistory();
-  const { profile, resetRun } = useProfile();
+  const { profile } = useProfile();
 
   return (
     <IonPage>
@@ -19,7 +19,7 @@ export function ImmunityPage() {
           kills={profile.kills}
           regionsHeld={heldRegionCount(profile.front)}
           onSeasonClick={() => { history.push('/season'); }}
-          onResetClick={() => { resetRun(); history.push('/'); }}
+          onResetClick={() => { history.push('/new-body'); }}
         />
       </IonContent>
     </IonPage>

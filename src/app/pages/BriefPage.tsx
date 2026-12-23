@@ -33,6 +33,7 @@ export function BriefPage() {
           definition={definition}
           strainClears={strainClears}
           memory={memory}
+          kept={profile.kept}
           onStartCase={() => { history.push(`/play/${caseId}`); }}
           onBack={() => { history.push('/'); }}
         />

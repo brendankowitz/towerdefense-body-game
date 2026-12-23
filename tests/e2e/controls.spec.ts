@@ -42,6 +42,7 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ['the brief', '/brief/forearm'],
   ['immunity', '/immunity'],
   ['the season', '/season'],
+  ['the choice of patient', '/new-body'],
 ];
 
 for (const [name, path] of SCREENS) {

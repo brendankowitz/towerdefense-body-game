@@ -5,9 +5,10 @@ import {
   advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
 } from '@game/commands';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
+import { MUTATIONS } from '@game/content/mutations';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
-import { blocksAmnesia, type Profile } from '@game/progression';
+import { blocksAmnesia, keepOffer, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import type { CaseId, SimState } from '@game/types';
@@ -19,6 +20,7 @@ import { DefenderDock } from '@app/components/DefenderDock';
 import { PlacedCells } from '@app/components/PlacedCells';
 import { EnergyPill } from '@app/components/EnergyPill';
 import { HeatGauge } from '@app/components/HeatGauge';
+import type { KeepChoice } from '@app/components/KeepPicks';
 import { ResultSheet } from '@app/components/ResultSheet';
 import { TissuePips } from '@app/components/TissuePips';
 import { useProfile } from '@app/state/ProfileProvider';
@@ -39,7 +41,11 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
     blocksAmnesia: blocksAmnesia(profile),
     // The run's own generator and the day, so the draft differs between bodies and between days but
     // backing out of the opening build cannot be used to shop for a better one.
-    heat: { seed: mixSeed(profile.front.rngState, profile.front.day) },
+    heat: {
+      seed: mixSeed(profile.front.rngState, profile.front.day),
+      patient: profile.patient,
+      kept: profile.kept,
+    },
   }));
 }
 
@@ -49,12 +55,15 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
  */
 function Fight({ caseId }: { readonly caseId: CaseId }) {
   const history = useHistory();
-  const { profile, recordClear, recordLoss, endDay } = useProfile();
+  const { profile, recordClear, recordLoss, keep, endDay } = useProfile();
 
   const rendererRef = useRef<BoardRenderer | null>(null);
   // A case that is lost or won both leave this screen (`endDay` and a route push) rather than
   // rebuilding the board in place, so nothing here ever needs to replace the loop after mount.
   const [loop] = useState<GameLoop>(() => createLoop(caseId, profile));
+  // Read before a frame has run: a patient can open a case with tissue already missing, and that is
+  // not tissue this fight lost.
+  const [openingTissue] = useState(() => loop.state.tissue);
   /**
    * Which placed cell is open for reabsorbing or growing. It lives here rather than inside
    * PlacedCells so that tapping the cell on the board opens it too — that is the gesture a
@@ -176,13 +185,14 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
     history.push('/');
   };
 
-  const onResultPrimary = (): void => {
+  const onResultPrimary = (choice: KeepChoice | null): void => {
     switch (hud.result) {
       case 'wave':
         run(() => { advanceToNextWave(loop.state); });
         return;
       case 'case':
         recordClear(caseId, loop.state.totalKills);
+        if (choice !== null) keep(choice.id, choice.replacing);
         spendDay();
         history.push('/');
         return;
@@ -258,6 +268,12 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
           </div>
 
           <footer className="fight-footer">
+            {profile.kept.length > 0 && (
+              <span className="fight-kept" data-testid="fight-kept">
+                <span className="mono">KEPT</span>
+                {profile.kept.map((id) => MUTATIONS[id].name).join(' · ')}
+              </span>
+            )}
             <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot} />
             <div className="dock-row">
               <DefenderDock
@@ -314,9 +330,12 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               kills={hud.waveKills}
               leaks={hud.waveLeaks}
               tissue={hud.tissue}
+              openingTissue={openingTissue}
               caseTitle={definition.title}
               lastStand={lastStand}
               offer={hud.offer}
+              keepable={hud.result === 'case' ? keepOffer(profile, caseId, loop.state.heat?.mutations ?? []) : []}
+              kept={profile.kept}
               onTake={(id) => { run(() => { if (takeMutation(loop.state, id)) advanceToNextWave(loop.state); }); }}
               onPrimary={onResultPrimary}
               onLeave={leaveFight}
