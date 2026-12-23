@@ -8,7 +8,7 @@ import './RunEnding.css';
 
 const CONFETTI_COLOURS = ['#ffd34d', '#ff8fa3', '#5fd9c8', '#b69cff', '#ff9d4d'] as const;
 
-/** Thrown from both sides of the patient. Placed by sum rather than chance, so every render agrees. */
+/** Thrown out to both sides from the middle. Placed by sum rather than chance, so every render agrees. */
 const CONFETTI: readonly CSSProperties[] = Array.from({ length: 24 }, (_, piece) => ({
   background: CONFETTI_COLOURS[piece % CONFETTI_COLOURS.length],
   '--across': `${String(((piece * 37) % 100) - 50)}vw`,

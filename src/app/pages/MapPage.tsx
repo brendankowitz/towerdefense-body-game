@@ -104,8 +104,7 @@ export function MapPage() {
 
           <div className="map-field" data-over={over}>
             <BodyMap front={front} onSelectCase={onSelectNode} />
-            {/* An ended run needs no key and no way on: the ending under it says how it went, and is
-                in front of where these would be. */}
+            {/* An ended run needs no key and no way on: the ending under it says how it went. */}
             {!over && (
               <>
                 <div className="map-legend">
