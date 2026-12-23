@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PATIENTS, PATIENT_ORDER } from '../../src/game/content/patients';
+import { STRAIN_ROWS } from '../../src/game/content/vaccines';
 import { createFreshProfile } from '../../src/game/progression';
 import { STORAGE_KEY } from '../../src/progress/ProgressRepository';
 import { onScreen, screen, seedProfile } from './helpers';
@@ -28,9 +29,27 @@ test('a lost body is followed by the patient chosen, and a reload is still that 
   expect(await saved()).toBe(started);
 });
 
+test('a vaccine earned by a lost body is there for the next one, and still is after a reload', async ({ page }) => {
+  await seedProfile(page, { ...FRESH, immunity: { staph: 2, film: 3, virus: 0 }, vaccines: ['film'], front: { ...FRESH.front, lost: true } });
+  await expect(onScreen(page, 'vaccine-film')).toBeVisible();
+  await onScreen(page, 'reset-run').click();
+  await expect(onScreen(page, 'vaccine-film')).toBeVisible();
+  await onScreen(page, 'patient-marathoner').click();
+  await expect(onScreen(page, 'patient')).toHaveText(PATIENTS.marathoner.name);
+
+  await page.reload();
+  await expect(onScreen(page, 'map-strain-film')).toHaveAttribute('data-held', 'true');
+  await expect(onScreen(page, 'map-strain-staph')).toHaveAttribute('data-held', 'false');
+  await expect(onScreen(page, 'map-strain-staph')).toContainText('0/');
+});
+
 test('every patient can be read and chosen on a small phone without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto('/new-body');
+  // With all there is to bring, so nothing taller can ever be above the list.
+  await seedProfile(page, { ...FRESH, vaccines: STRAIN_ROWS.map((row) => row.key) });
+  await onScreen(page, 'map-progress').click();
+  await onScreen(page, 'reset-run').click();
+  await expect(onScreen(page, 'vaccine-list')).toBeVisible();
   // Retried, because the page is still sliding into place when it is first there.
   await expect(onScreen(page, 'keep-body')).toBeInViewport({ ratio: 1 });
   const footer = await screen(page).locator('.screen-footer').boundingBox();

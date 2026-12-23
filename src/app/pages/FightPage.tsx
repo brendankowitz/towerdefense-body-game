@@ -9,7 +9,7 @@ import { MUTATIONS } from '@game/content/mutations';
 import { INFLAMMATION_PER_PIP } from '@game/content/rules';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
-import { blocksAmnesia, keepOffer, type Profile } from '@game/progression';
+import { blocksAmnesia, keepOffer, lessonOf, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import { sumOf } from '@game/systems/effects';
@@ -348,6 +348,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               caseTitle={definition.title}
               lastStand={lastStand}
               offer={hud.offer}
+              lesson={lessonOf(profile, caseId)}
               keepable={hud.result === 'case' ? keepOffer(profile, caseId, loop.state.heat?.mutations ?? []) : []}
               kept={profile.kept}
               onTake={(id) => { run(() => { if (takeMutation(loop.state, id)) advanceToNextWave(loop.state); }); }}

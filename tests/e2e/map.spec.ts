@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Front } from '../../src/game/front';
 import { IMMUNITY_MAX, OUTBREAK_INTERVAL } from '../../src/game/content/rules';
+import { STRAIN_ROWS } from '../../src/game/content/vaccines';
 import { SLEEP_CAP, createFreshProfile, sleep, type Profile } from '../../src/game/progression';
 import { onScreen, screen, seedProfile } from './helpers';
 
 const FRESH = createFreshProfile();
+
+/** Every vaccine, which is the most an ended run has to say. */
+const VACCINES = STRAIN_ROWS.map((row) => row.key);
 
 const PHONES = [{ width: 375, height: 667 }, { width: 390, height: 844 }] as const;
 
@@ -74,8 +78,10 @@ for (const phone of PHONES) {
   for (const [state, front] of Object.entries(BODIES)) {
     test(`the map can be read ${state} at ${String(phone.width)}x${String(phone.height)}`, async ({ page }) => {
       await page.setViewportSize(phone);
-      await seedProfile(page, { ...FRESH, front: { ...FRESH.front, ...front } });
+      await seedProfile(page, { ...FRESH, vaccines: VACCINES, front: { ...FRESH.front, ...front } });
       await expect(onScreen(page, 'map-label-heart')).toBeVisible();
+      const ended = front.lost === true || state === 'won';
+      await expect(onScreen(page, 'vaccine-list')).toHaveCount(ended ? 1 : 0);
 
       const things = await drawn(page);
       const clashes = things.flatMap((a, i) => things.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`));

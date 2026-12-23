@@ -4,7 +4,8 @@ import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PATIENTS, PATIENT_ORDER } from '@game/content/patients';
 import { IMMUNITY_MAX } from '@game/content/rules';
-import { clearCase, createFreshProfile, strainRows, type Profile } from '@game/progression';
+import { STRAIN_NAME } from '@game/content/vaccines';
+import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import { PatientPage } from './PatientPage';
@@ -59,13 +60,20 @@ describe('PatientPage', () => {
     expect(stored().front.day).toBe(1);
   });
 
-  it('leaves the vaccines of the last body behind', async () => {
-    const vaccinated = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
-    await renderChoice({ ...PLAYED, immunity: vaccinated });
-    fireEvent.click(screen.getByTestId('patient-grandparent'));
+  it('shows the vaccines that come along, and starts the new body with them and nothing else learned', async () => {
+    await renderChoice({ ...PLAYED, immunity: { staph: 2, film: IMMUNITY_MAX, virus: 0 }, vaccines: ['film'] });
+    expect(screen.getByTestId('vaccine-list')).toHaveTextContent(STRAIN_NAME.film);
+    expect(screen.queryByTestId('vaccine-staph')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('patient-ordinary'));
     await settle();
-    expect(stored().immunity).toEqual(PATIENTS.grandparent.immunity);
-    expect(strainRows(stored()).filter((row) => row.held)).toEqual([]);
+    expect(stored().vaccines).toEqual(['film']);
+    expect(stored().immunity).toEqual({ ...PATIENTS.ordinary.immunity, film: IMMUNITY_MAX });
+  });
+
+  it('says nothing about vaccines before there are any', async () => {
+    await renderChoice();
+    expect(screen.queryByTestId('vaccine-list')).not.toBeInTheDocument();
   });
 
   it('gives nothing up for going back', async () => {

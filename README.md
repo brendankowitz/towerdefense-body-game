@@ -68,8 +68,8 @@ appetite, but rests more than twice as long and costs more than twice as much â€
 the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
 place on the big armoured bodies. That is roughly what macrophages actually do.
 
-Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine for the rest
-of the run. The next body starts without it.
+Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine. That is
+for good: every body after it starts with the vaccine, however the run ended.
 
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />

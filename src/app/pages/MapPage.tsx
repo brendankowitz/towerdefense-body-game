@@ -12,6 +12,7 @@ import type { BodyNodeId, CaseId } from '@game/types';
 import { BodyMap, StateDot } from '@app/components/BodyMap';
 import { MapProgress } from '@app/components/MapProgress';
 import { PatientPortrait } from '@app/components/PatientPortrait';
+import { VaccineList } from '@app/components/VaccineList';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
 
@@ -136,6 +137,7 @@ export function MapPage() {
                     </span>
                   </div>
                 </div>
+                <VaccineList label="GOES WITH YOU" vaccines={profile.vaccines} />
                 <div className="footer-actions">
                   <button
                     type="button"

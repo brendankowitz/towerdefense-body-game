@@ -10,46 +10,55 @@ interface ImmunityProps {
   readonly onResetClick: () => void;
 }
 
-/** The immunity screen: every strain this body can earn a vaccine for, and how close each is. */
+/** One strain: what its vaccine does, and how much of it is learned. */
+function StrainCard({ row }: { readonly row: StrainRow }) {
+  return (
+    <div className="strain-card" data-testid={`strain-${row.key}`} data-held={String(row.held)}>
+      {/* The swatch identifies which strain, so it carries that pathogen's colour.
+          Whether it is held is carried by data-held, not by recolouring identity. */}
+      <span className="strain-swatch" style={{ background: GERM_RAMPS[row.key].base }} />
+      <div className="row-text">
+        <span className="row-name">{row.name}</span>
+        <span className="row-note">{row.effect}</span>
+      </div>
+      <span className="mono strain-progress">{row.progress}</span>
+    </div>
+  );
+}
+
+/**
+ * The immunity screen: the vaccines earned, which every later body starts with, and apart from them
+ * what this body has learned of the rest, which goes when it does.
+ */
 export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onResetClick }: ImmunityProps) {
-  const held = rows.filter((row) => row.held).length;
+  const kept = rows.filter((row) => row.held);
+  const learning = rows.filter((row) => !row.held);
 
   return (
     <div className="screen rise">
       <div className="screen-body">
         <div className="screen-title">
-          <span className="mono kicker">{`THIS BODY · ${String(held)} of ${String(rows.length)}`}</span>
           <h2 className="screen-heading">Immunity</h2>
           <p className="screen-lede">
             {/* No count of clears: patients start with different amounts and learn at different rates,
                 and each row already says how far along it is. */}
-            Every case you clear teaches this body its strain. Fill a row and the vaccine is kept
-            for as long as this body lasts.
+            Every case you clear teaches its strain. Fill a row, and every body after this one starts
+            with the vaccine.
           </p>
         </div>
 
-        <section>
-          {rows.map((row) => (
-            <div
-              key={row.key}
-              className="strain-card"
-              data-testid={`strain-${row.key}`}
-              data-held={String(row.held)}
-            >
-              {/* The swatch identifies which strain, so it carries that pathogen's colour.
-                  Whether it is held is carried by data-held, not by recolouring identity. */}
-              <span
-                className="strain-swatch"
-                style={{ background: GERM_RAMPS[row.key].base }}
-              />
-              <div className="row-text">
-                <span className="row-name">{row.name}</span>
-                <span className="row-note">{row.effect}</span>
-              </div>
-              <span className="mono strain-progress">{row.progress}</span>
-            </div>
-          ))}
-        </section>
+        {kept.length > 0 && (
+          <section data-testid="kept-for-good">
+            <span className="mono kicker">{`KEPT FOR GOOD · ${String(kept.length)} of ${String(rows.length)}`}</span>
+            {kept.map((row) => <StrainCard key={row.key} row={row} />)}
+          </section>
+        )}
+        {learning.length > 0 && (
+          <section data-testid="this-body">
+            <span className="mono kicker">THIS BODY ONLY</span>
+            {learning.map((row) => <StrainCard key={row.key} row={row} />)}
+          </section>
+        )}
 
         <div className="stats-card">
           <span className="mono kicker">RUN SO FAR</span>

@@ -3,6 +3,7 @@ import { useHistory } from 'react-router-dom';
 import { PATIENTS, PATIENT_ORDER } from '@game/content/patients';
 import { isRunLost, isRunWon } from '@game/front';
 import { PatientPortrait } from '@app/components/PatientPortrait';
+import { VaccineList } from '@app/components/VaccineList';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
 
@@ -22,6 +23,7 @@ export function PatientPage() {
               {/* Only true of a body still being played, and the one thing worth knowing first. */}
               {!over && <p className="screen-lede">This ends the body you are playing now.</p>}
             </div>
+            <VaccineList label="COMES WITH YOU" vaccines={profile.vaccines} />
             <div className="patients">
               {PATIENT_ORDER.map((id) => (
                 <button

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CASE_CLEAR_BANK, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
+import { STRAIN_NAME } from '@game/content/vaccines';
 import type { ResultKind } from '@game/types';
 import { ResultSheet } from './ResultSheet';
 
@@ -16,6 +17,7 @@ const base = {
   openingTissue: TISSUE_PIPS,
   caseTitle: 'Deep cut',
   lastStand: false,
+  lesson: 'learned' as const,
   offer: [],
   keepable: [],
   kept: [],
@@ -48,6 +50,25 @@ describe('ResultSheet', () => {
     render(<ResultSheet {...base} result="wave" leaks={2} tissue={TISSUE_PIPS - 2} />);
     expect(screen.getByTestId('result-leaks').textContent).toBe('2');
     expect(screen.getByText('Got through')).toBeInTheDocument();
+  });
+
+  it('announces a vaccine on the win that earns it, and says it is for good', () => {
+    render(<ResultSheet {...base} result="case" lesson={{ vaccine: 'virus' }} />);
+    expect(screen.getByTestId('result-vaccine')).toHaveTextContent(`${STRAIN_NAME.virus} vaccine earned`);
+    expect(screen.getByTestId('result-vaccine')).toHaveTextContent('Every body after this one');
+    expect(screen.queryByText(/Immunity to this strain went up/)).not.toBeInTheDocument();
+  });
+
+  it('claims no more was learned than was', () => {
+    const { rerender } = render(<ResultSheet {...base} result="case" lesson="learned" />);
+    expect(screen.getByText(/Immunity to this strain went up/)).toBeInTheDocument();
+    rerender(<ResultSheet {...base} result="case" lesson="known" />);
+    expect(screen.queryByText(/Immunity to this strain went up/)).not.toBeInTheDocument();
+    // Neither a wave nor a loss earns anything, whatever winning would have.
+    for (const result of ['wave', 'lost'] as const) {
+      rerender(<ResultSheet {...base} result={result} lesson={{ vaccine: 'virus' }} />);
+      expect(screen.queryByTestId('result-vaccine')).not.toBeInTheDocument();
+    }
   });
 
   it('states which wave was held and offers the next one', () => {

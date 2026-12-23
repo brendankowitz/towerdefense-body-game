@@ -31,15 +31,28 @@ describe('Immunity', () => {
     expect(screen.getByTestId('strain-film')).toHaveAttribute('data-held', 'false');
   });
 
-  it('counts held strains against the total in the kicker', () => {
+  it('sets what is kept for good apart from what goes with this body', () => {
     render(<Immunity rows={rows} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
-    expect(screen.getByText(`THIS BODY · 1 of ${String(rows.length)}`)).toBeInTheDocument();
+    const kept = screen.getByTestId('kept-for-good');
+    const learning = screen.getByTestId('this-body');
+    expect(kept).toHaveTextContent(`KEPT FOR GOOD · 1 of ${String(rows.length)}`);
+    for (const row of rows) {
+      const card = screen.getByTestId(`strain-${row.key}`);
+      expect((row.held ? kept : learning).contains(card), row.key).toBe(true);
+    }
   });
 
-  it('promises a vaccine for this body and no other', () => {
+  it('leaves out whichever of the two has nothing in it', () => {
+    const all = (held: boolean) => rows.map((row) => ({ ...row, held }));
+    const { rerender } = render(<Immunity rows={all(false)} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
+    expect(screen.queryByTestId('kept-for-good')).not.toBeInTheDocument();
+    rerender(<Immunity rows={all(true)} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
+    expect(screen.queryByTestId('this-body')).not.toBeInTheDocument();
+  });
+
+  it('promises a vaccine to every later body', () => {
     render(<Immunity rows={rows} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
-    expect(screen.getByText(/for as long as this body lasts/)).toBeInTheDocument();
-    expect(screen.queryByText(/every run|forever/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/every body after this one starts with the vaccine/)).toBeInTheDocument();
   });
 
   it('shows the run stats exactly as given', () => {
