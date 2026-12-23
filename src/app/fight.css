@@ -239,6 +239,11 @@
   color: var(--screen-paper);
 }
 
+/* A count sits beside every hint the strip has, so it has to fit beside the longest at 320 px. */
+.board-modifier[data-count='true'] {
+  letter-spacing: 0.04em;
+}
+
 .modifier-dot {
   width: 8px;
   height: 8px;
@@ -401,12 +406,17 @@
   color: var(--ink);
 }
 
+.result-cause,
 .result-body {
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
   text-wrap: pretty;
   color: var(--muted);
+}
+
+.result-cause {
+  color: var(--ink);
 }
 
 /* The one reward that outlives the body, so it is the one line on the sheet with a card to itself. */

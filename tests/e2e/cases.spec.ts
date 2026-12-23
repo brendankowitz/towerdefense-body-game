@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { CASE_REGIONS } from '../../src/game/content/body';
-import { CASES, ruleLabels } from '../../src/game/content/cases';
+import { CASES, caseHasRule, ruleLabels } from '../../src/game/content/cases';
 import { isLastStand, nodeOf } from '../../src/game/front';
 import { createFreshProfile, type Profile } from '../../src/game/progression';
 import type { CaseId } from '../../src/game/types';
@@ -149,7 +149,7 @@ for (const definition of CASES) {
     await onScreen(page, 'start-wave').click();
     await expectWaveRunning(page);
     await expect(onScreen(page, 'board-modifier'))
-      .toContainText(ruleLabels(definition).toUpperCase());
+      .toContainText(caseHasRule(definition, 'allergy') ? 'INFLAMED 0/12' : ruleLabels(definition).toUpperCase());
     await expect(onScreen(page, 'board-hint')).toContainText(/INCOMING|IN THE VESSEL/);
 
     // Every corner of the board is a build spot in some case, so its words stay off it altogether.

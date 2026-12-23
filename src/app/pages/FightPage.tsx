@@ -76,9 +76,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   // A case that is lost or won both leave this screen (`endDay` and a route push) rather than
   // rebuilding the board in place, so nothing here ever needs to replace the loop after mount.
   const [loop] = useState<GameLoop>(() => createLoop(caseId, profile));
-  // Read before a frame has run: a patient can open a case with tissue already missing, and that is
-  // not tissue this fight lost.
-  const [openingTissue] = useState(() => loop.state.tissue);
+  const [openingKills] = useState(() => loop.state.totalKills);
   // Held for the length of the fight, because winning it settles the very thing this asks.
   const [finalStand] = useState(() => isLastStand(caseId) && isFinalStand(profile.front));
   /**
@@ -233,7 +231,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
 
   // Said when it is both possible and worth something: a fever that can be broken, and a count
   // more than half way to its next pip. Every kill moves the snapshot, so this is never behind.
-  const isAboutToOverreact = caseHasRule(definition, 'allergy') && hud.feverPayout > 0
+  const allergic = caseHasRule(definition, 'allergy');
+  const isAboutToOverreact = allergic && hud.feverPayout > 0
     && loop.state.inflammation > INFLAMMATION_PER_PIP / 2;
 
   return (
@@ -305,14 +304,17 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 {chosen !== null ? 'TAP ELSEWHERE TO CLOSE'
                   : buildPhase
                   ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
-                  : isAboutToOverreact ? 'BREAK THE FEVER TO CALM IT'
+                  : isAboutToOverreact ? 'BREAK FEVER TO CALM'
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
               </span>
             )}
-            {tip === null && hud.phase === 'wave' && (
-              <span className="mono board-modifier" data-testid="board-modifier">
-                <span className="modifier-dot pulse" />
-                {ruleLabels(definition).toUpperCase()}
+            {tip === null && (allergic || hud.phase === 'wave') && (
+              <span className="mono board-modifier" data-testid="board-modifier" data-count={String(allergic)}>
+                {hud.phase === 'wave' && <span className="modifier-dot pulse" />}
+                {/* An allergy shows its count, between waves too, because the count is carried over them. */}
+                {allergic
+                  ? `INFLAMED ${String(loop.state.inflammation)}/${String(INFLAMMATION_PER_PIP)}`
+                  : ruleLabels(definition).toUpperCase()}
               </span>
             )}
           </div>
@@ -381,10 +383,9 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               result={hud.result}
               waveIndex={hud.waveIndex}
               waveCount={hud.waveCount}
-              kills={hud.waveKills}
+              kills={hud.result === 'lost' ? loop.state.totalKills - openingKills : hud.waveKills}
               leaks={hud.waveLeaks}
-              tissue={hud.tissue}
-              openingTissue={openingTissue}
+              losses={loop.state.losses}
               caseTitle={definition.title}
               lastStand={lastStand}
               finalStand={finalStand}

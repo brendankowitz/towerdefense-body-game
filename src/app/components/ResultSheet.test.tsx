@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { CASE_CLEAR_BANK, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
+import { CASE_CLEAR_BANK, INFLAMMATION_PER_PIP, TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '@game/content/rules';
 import { STRAIN_NAME } from '@game/content/vaccines';
 import type { ResultKind } from '@game/types';
 import { ResultSheet } from './ResultSheet';
@@ -13,8 +13,7 @@ const base = {
   waveCount: 5,
   kills: 12,
   leaks: 1,
-  tissue: TISSUE_PIPS,
-  openingTissue: TISSUE_PIPS,
+  losses: { through: 0, overreaction: 0, burn: 0 },
   caseTitle: 'Deep cut',
   lastStand: false,
   finalStand: false,
@@ -38,18 +37,67 @@ describe('ResultSheet', () => {
    * run. On a loss the number that explains it is the case total.
    */
   it('reports the case total on a loss, not the leaks of the final wave', () => {
-    render(<ResultSheet {...base} result="lost" leaks={1} tissue={0} />);
+    render(<ResultSheet {...base} result="lost" leaks={1} losses={{ ...base.losses, through: TISSUE_PIPS }} />);
     expect(screen.getByTestId('result-leaks').textContent).toBe(String(TISSUE_PIPS));
     expect(screen.getByText('Tissue lost')).toBeInTheDocument();
   });
 
-  it('does not count tissue that was missing before the case began', () => {
-    render(<ResultSheet {...base} result="lost" openingTissue={TISSUE_PIPS - 1} tissue={0} />);
-    expect(screen.getByTestId('result-leaks').textContent).toBe(String(TISSUE_PIPS - 1));
+  describe('says what took the tissue', () => {
+    const lose = (through: number, overreaction: number, burn: number, more = {}): string => {
+      const { unmount } = render(
+        <ResultSheet {...base} {...more} result="lost" losses={{ through, overreaction, burn }} />,
+      );
+      // Whatever the mix, the figure is the sum of the causes above it.
+      expect(screen.getByTestId('result-leaks').textContent).toBe(String(through + overreaction + burn));
+      const said = document.querySelector('.result-head')?.textContent ?? '';
+      unmount();
+      return said;
+    };
+
+    it('leaves a loss to germs as it was', () => {
+      expect(lose(5, 0, 0)).toContain('It got into the blood.');
+      expect(lose(5, 0, 0)).not.toMatch(/took|inflamed|burned/);
+    });
+
+    it('never says anything got into the blood when nothing did', () => {
+      for (const said of [lose(0, 5, 0), lose(0, 4, 1)]) {
+        expect(said).not.toContain('blood');
+        expect(said).toContain('Your own body did this.');
+        expect(said).toContain('Nothing that got through did harm.');
+        expect(said).toContain(`Every ${String(INFLAMMATION_PER_PIP)} kills`);
+        expect(said).toContain('let pollen pass');
+      }
+    });
+
+    it('lists what applies and nothing else, the most of it first', () => {
+      const said = lose(1, 3, 2);
+      const at = ['inflamed the tissue: 3', 'burned 2', 'got through took 1'].map((words) => said.indexOf(words));
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      expect(said).toContain('most of this');
+      expect(lose(4, 0, 1)).not.toContain('inflamed');
+      expect(lose(4, 0, 1)).toContain('It got into the blood.');
+    });
+
+    it('warns of the burn in the unit the player reads', () => {
+      const spy = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
+      expect(lose(1, 0, 4)).toContain('105.8°');
+      spy.mockReturnValue('en-GB');
+      expect(lose(1, 0, 4)).toContain('41°');
+      spy.mockRestore();
+    });
+
+    it('keeps the end of a run the end of a run', () => {
+      const said = lose(2, 0, 3, { lastStand: true });
+      expect(said).toContain('The sickness reached the heart.');
+      expect(said).toContain('The fever burned 3.');
+      expect(said).toContain('This run is over.');
+      expect(said).not.toContain('Next time');
+    });
   });
 
   it('still reports the wave figure when a wave is held', () => {
-    render(<ResultSheet {...base} result="wave" leaks={2} tissue={TISSUE_PIPS - 2} />);
+    render(<ResultSheet {...base} result="wave" leaks={2} />);
     expect(screen.getByTestId('result-leaks').textContent).toBe('2');
     expect(screen.getByText('Got through')).toBeInTheDocument();
   });

@@ -78,7 +78,7 @@ export function applyMovement(
       // What it costs is the pathogen's, not a constant: pollen reaching the core does nothing,
       // and a rule about over-defending needs something the player is allowed to let past.
       dead.add(enemy.id);
-      loseTissue(state, stats.leak ?? 1);
+      loseTissue(state, stats.leak ?? 1, 'through');
       state.waveLeaks += 1;
     }
 

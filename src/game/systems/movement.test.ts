@@ -220,6 +220,14 @@ describe('applyMovement', () => {
     // Still a leak: it got past everything, and the result sheet should say so.
     expect(harmless.waveLeaks).toBe(1);
   });
+
+  it('counts no more tissue lost than there was, however many arrive at once', () => {
+    const state = fresh();
+    state.tissue = 2;
+    for (let n = 0; n < 4; n += 1) spawn(state, 'staph', state.path.total - 1);
+    applyMovement(state, 1, new Set(), new Set());
+    expect(state.losses).toEqual({ through: 2, overreaction: 0, burn: 0 });
+  });
 });
 
 /**

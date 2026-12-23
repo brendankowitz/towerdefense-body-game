@@ -95,8 +95,7 @@ export function applyPoison(state: SimState, enemy: Enemy, dt: number): void {
  *
  * The remainder is carried rather than cleared, so a hundred kills cost the same whether they
  * arrive in one wave or spread over five. Clearing it would make a wave boundary a place to dump
- * kills for free, and the player cannot see the counter to exploit it deliberately anyway — which
- * would make it a hidden rule rather than a hard one.
+ * kills for free, and the player could plan on it: the count is on the strip under the board.
  */
 export function applyInflammation(state: SimState): void {
   if (!hasRule(state, 'allergy')) return;
@@ -105,7 +104,7 @@ export function applyInflammation(state: SimState): void {
   if (state.inflammation < INFLAMMATION_PER_PIP) return;
 
   state.inflammation -= INFLAMMATION_PER_PIP;
-  loseTissue(state, 1);
+  loseTissue(state, 1, 'overreaction');
 }
 
 /**

@@ -9,7 +9,7 @@ import {
 } from '../content/rules';
 import { createRng, mixSeed } from '../rng';
 import { distance } from '../state';
-import type { Enemy, MutationId, PathogenKind, SimState } from '../types';
+import type { LossCause, Enemy, MutationId, PathogenKind, SimState } from '../types';
 import { anyOf, factorOf, sumOf } from './effects';
 import { canTag, isTagged } from './targeting';
 
@@ -54,13 +54,15 @@ export function cellPace(state: SimState): number {
  * Takes tissue, or the energy that stands in for it (`Effects.tissuePrice`). Everything that costs
  * a pip goes through here, so what pays for one pays for all of them.
  */
-export function loseTissue(state: SimState, pips: number): void {
+export function loseTissue(state: SimState, pips: number, cause: LossCause): void {
   const price = sumOf(state.heat, (effects) => effects.tissuePrice);
   for (let lost = 0; lost < pips; lost += 1) {
     if (state.heat !== null && price > 0 && state.energy >= price) {
       state.energy -= price;
       state.heat.reservesSpent += 1;
     } else {
+      // Several germs can arrive on the step that ends the case. Only tissue that was there is lost.
+      if (state.tissue > 0) state.losses[cause] += 1;
       state.tissue -= 1;
     }
   }
@@ -114,7 +116,7 @@ export function applyFever(state: SimState, dt: number): void {
 
   heat.burnTimer = 0;
   heat.temperature = FEVER_AFTER_BURN;
-  if (state.tissue > 1) loseTissue(state, 1);
+  if (state.tissue > 1) loseTissue(state, 1, 'burn');
 }
 
 /**
