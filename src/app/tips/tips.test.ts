@@ -5,7 +5,7 @@ import { createFreshProfile } from '@game/progression';
 import { createSimState } from '@game/state';
 import { addEnemy } from '@game/testing';
 import type { SimState } from '@game/types';
-import { bestSpot, FEVER_TIP_FROM, isAllDone, noticeDone, NOTHING_DONE, tipFor, type TipsDone } from './tips';
+import { bestSpot, FEVER_TIP_FROM, FEVER_TIP_SLACK, isAllDone, noticeDone, NOTHING_DONE, tipFor, type TipsDone } from './tips';
 
 /** The fight a new player opens: the first case, on the first day. */
 function firstFight(): SimState {
@@ -98,10 +98,27 @@ describe('the fever', () => {
     expect(tipFor(NOTHING_DONE, feverish(FEVER_TIP_FROM))?.target).toEqual({ on: 'fever' });
   });
 
+  it('does not blink for a body that hovers at the mark', () => {
+    const shown = noticeDone(NOTHING_DONE, feverish(FEVER_TIP_FROM));
+    const dip = feverish(FEVER_TIP_FROM - 0.1);
+    expect(tipFor(noticeDone(shown, dip), dip)?.target).toEqual({ on: 'fever' });
+
+    // Gone once it has clearly fallen, and then it has to climb all the way back.
+    const fallen = noticeDone(shown, feverish(FEVER_TIP_FROM - FEVER_TIP_SLACK - 0.1));
+    expect(tipFor(fallen, dip)).toBeNull();
+  });
+
+  it('does not carry over to the next wave', () => {
+    const between = feverish(FEVER_TIP_FROM);
+    const shown = noticeDone(NOTHING_DONE, between);
+    between.phase = 'build';
+    expect(noticeDone(shown, between).feverish).toBe(false);
+  });
+
   it('is done when a fever is broken, which with the rest is everything', () => {
     const state = feverish(FEVER_TIP_FROM);
     breakFever(state);
-    const done = noticeDone({ placed: true, tagged: true, broke: false }, state);
+    const done = noticeDone({ ...NOTHING_DONE, placed: true, tagged: true }, state);
     expect(isAllDone(done)).toBe(true);
     expect(tipFor(done, state)).toBeNull();
   });

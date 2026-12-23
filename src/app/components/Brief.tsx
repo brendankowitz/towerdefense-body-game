@@ -6,6 +6,7 @@ import { PATHOGENS } from '@game/content/pathogens';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
 import type { MutationId, PathogenKind, StrainId } from '@game/types';
+import { useThermometer } from '@app/temperature';
 import { CellPortrait, GermPortrait } from './CellPortrait';
 import { RuleSymbol } from './RuleSymbol';
 
@@ -78,6 +79,7 @@ function memoryResponseFor(
 
 /** The case brief: region, story, the rule, what's coming, how to stop it, the shield line. */
 export function Brief({ definition, strainClears, memory, kept, onStartCase, onBack }: BriefProps) {
+  const { words } = useThermometer();
   const totals = new Map<PathogenKind, number>();
   for (const wave of definition.waves) {
     for (const entry of wave) totals.set(entry.kind, (totals.get(entry.kind) ?? 0) + entry.count);
@@ -144,7 +146,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
                 <CellPortrait kind={MUTATIONS[id].kind} size={PORTRAIT_SIZE} alive />
                 <div className="row-text">
                   <span className="row-name">{MUTATIONS[id].name}</span>
-                  <span className="row-note">{MUTATIONS[id].text}</span>
+                  <span className="row-note">{words(MUTATIONS[id].text)}</span>
                 </div>
               </div>
             ))}

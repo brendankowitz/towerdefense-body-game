@@ -13,9 +13,11 @@ export interface TipsDone {
   readonly placed: boolean;
   readonly tagged: boolean;
   readonly broke: boolean;
+  /** Not a thing done, and it does not stay: whether this fever has been worth breaking and still is. */
+  readonly feverish: boolean;
 }
 
-export const NOTHING_DONE: TipsDone = { placed: false, tagged: false, broke: false };
+export const NOTHING_DONE: TipsDone = { placed: false, tagged: false, broke: false, feverish: false };
 
 /** The one thing on the screen a tip is about. */
 export type TipTarget =
@@ -34,6 +36,9 @@ export interface Tip {
  * player told at the first chance would learn to throw it away.
  */
 export const FEVER_TIP_FROM = FEVER_BURN_AT - 1;
+
+/** Degrees the fever falls before that tip goes again, or a body hovering at the mark would blink it. */
+export const FEVER_TIP_SLACK = 0.5;
 
 /** How finely the vessel is measured, in board units. Far less than any cell's reach. */
 const PATH_STEP = 4;
@@ -70,13 +75,21 @@ function reaches(state: SimState, only?: DefenderKind): boolean {
   ));
 }
 
+function isFeverish(done: TipsDone, state: SimState): boolean {
+  if (state.heat === null || !canBreakFever(state)) return false;
+  return state.heat.temperature >= FEVER_TIP_FROM - (done.feverish ? FEVER_TIP_SLACK : 0);
+}
+
 /** Adds what the state shows was done. Hands back the same object when that is nothing new. */
 export function noticeDone(done: TipsDone, state: SimState): TipsDone {
   const placed = done.placed || reaches(state);
   const tagged = done.tagged || state.enemies.some(isTagged);
   const broke = done.broke || state.fever > 0;
-  if (placed === done.placed && tagged === done.tagged && broke === done.broke) return done;
-  return { placed, tagged, broke };
+  const feverish = isFeverish(done, state);
+  if (placed === done.placed && tagged === done.tagged && broke === done.broke && feverish === done.feverish) {
+    return done;
+  }
+  return { placed, tagged, broke, feverish };
 }
 
 export function isAllDone(done: TipsDone): boolean {
@@ -119,10 +132,9 @@ export function tipFor(done: TipsDone, state: SimState): Tip | null {
     if (!done.placed) return placeTip(state);
     return done.tagged ? null : tagTip(state);
   }
-  if (done.broke || !canBreakFever(state)) return null;
-  if (state.heat === null || state.heat.temperature < FEVER_TIP_FROM) return null;
+  if (done.broke || !isFeverish(done, state)) return null;
   return {
-    text: `Break the fever: it pays energy now, and burns tissue at ${String(FEVER_BURN_AT)}°.`,
+    text: `Break the fever for energy now. At ${String(FEVER_BURN_AT)}° it starts to burn tissue.`,
     target: { on: 'fever' },
   };
 }
