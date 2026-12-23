@@ -8,9 +8,10 @@ const isCi = process.env['CI'] !== undefined;
  * lazy route chunks loading at all — are properties of the built output and cannot be
  * observed through Vite's dev transform.
  *
- * One phone project. `devices['iPhone 13']` supplies the 390x844 viewport, touch and the
- * mobile flag; `browserName` is set back to chromium on purpose, because the device entry
- * defaults to WebKit and CI installs chromium only.
+ * Two phone projects share the iPhone 13 viewport, touch and mobile flag. Chromium is the
+ * engine the web build is served to today; WebKit is the engine the iPhone app will use, so
+ * the same suite has to pass in both. The Chromium project still overrides `browserName`,
+ * because the device entry defaults to WebKit.
  */
 export default defineConfig({
   testDir: './tests/e2e',
@@ -33,6 +34,10 @@ export default defineConfig({
     {
       name: 'phone',
       use: { ...devices['iPhone 13'], browserName: 'chromium' },
+    },
+    {
+      name: 'phone-webkit',
+      use: { ...devices['iPhone 13'] },
     },
   ],
   /**
