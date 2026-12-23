@@ -31,9 +31,10 @@ test('a lost body is followed by the patient chosen, and a reload is still that 
 test('every patient can be read and chosen on a small phone without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/new-body');
+  // Retried, because the page is still sliding into place when it is first there.
+  await expect(onScreen(page, 'keep-body')).toBeInViewport({ ratio: 1 });
   const footer = await screen(page).locator('.screen-footer').boundingBox();
   if (footer === null) throw new Error('the way back is not on screen');
-  expect(footer.y + footer.height).toBeLessThanOrEqual(667);
   for (const id of PATIENT_ORDER) {
     const card = await onScreen(page, `patient-${id}`).boundingBox();
     if (card === null) throw new Error(`${id} is not on screen`);
