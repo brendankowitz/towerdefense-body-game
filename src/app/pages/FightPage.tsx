@@ -11,6 +11,7 @@ import { GameLoop } from '@game/loop';
 import { blocksAmnesia, keepOffer, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
+import { sumOf } from '@game/systems/effects';
 import type { CaseId, SimState } from '@game/types';
 import type { BoardRenderer } from '@render/BoardRenderer';
 import { MuteButton } from '@app/audio/MuteButton';
@@ -219,7 +220,13 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 {`Wave ${String(hud.waveIndex + 1)} of ${String(hud.waveCount)}`}
               </span>
             </div>
-            <EnergyPill energy={hud.energy} />
+            {/* Read off the state rather than the snapshot. Whatever costs tissue changes something the
+                snapshot does publish — a leak or the temperature — so this is never left behind. */}
+            <EnergyPill
+              energy={hud.energy}
+              reservesSpent={loop.state.heat?.reservesSpent ?? 0}
+              tissuePrice={sumOf(loop.state.heat, (effects) => effects.tissuePrice)}
+            />
             <MuteButton muted={muted} onToggle={toggleMuted} />
             {hud.result === null && (
               // Hidden rather than disabled once a result is on screen — the sheet is the only
@@ -237,7 +244,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
             )}
           </header>
 
-          <TissuePips tissue={hud.tissue} />
+          <TissuePips tissue={hud.tissue} regrown={loop.state.heat?.tissueRegrown ?? 0} />
           {hud.temperature !== null && <HeatGauge temperature={hud.temperature} />}
 
           <div className="board">

@@ -36,7 +36,7 @@ export const PATIENTS: { readonly [K in PatientId]: Patient } = {
   },
   marathoner: {
     id: 'marathoner', name: 'Marathoner',
-    text: 'Kills raise the fever twice as fast. It also cools twice as fast, and burns you sooner.',
+    text: 'Kills raise the fever 60% faster. It also fades twice as fast between them.',
     effects: { warmth: 1.6, cooling: 2 },
     immunity: NOTHING_LEARNED,
     learns: 1,

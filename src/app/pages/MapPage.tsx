@@ -14,6 +14,12 @@ import { PatientPortrait } from '@app/components/PatientPortrait';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
 
+/** Where on the body a case is fought, in the words the map uses for the place. */
+function regionOf(caseId: CaseId): string {
+  const region = CASE_BY_ID[caseId].region.split(' · ')[0]?.toLowerCase() ?? '';
+  return `${region.charAt(0).toUpperCase()}${region.slice(1)}`;
+}
+
 export function MapPage() {
   const history = useHistory();
   const { profile, shoreUp, endDay } = useProfile();
@@ -57,7 +63,8 @@ export function MapPage() {
     return {
       node,
       title: caseId === null ? node : CASE_BY_ID[caseId].title,
-      status: wallStatus(front, node),
+      // The place as well as the case: the map only knows the place.
+      status: caseId === null ? wallStatus(front, node) : `${regionOf(caseId)} · ${wallStatus(front, node)}`,
     };
   });
 
@@ -80,12 +87,18 @@ export function MapPage() {
           </header>
 
           <div className="map-field">
-            <BodyMap front={front} onSelectCase={onSelectNode} canShoreUp={canAffordShoreUp} />
+            <BodyMap front={front} onSelectCase={onSelectNode} />
             <div className="map-legend">
               <span><StateDot state="hot" />UNDER ATTACK</span>
               <span><StateDot state="held" />HELD</span>
               <span><StateDot state="cold" />NOT REACHED</span>
             </div>
+            {/* On the map rather than under it: a row of its own there came out of the map's height. */}
+            {!over && (
+              <button type="button" className="map-season" onClick={() => { history.push('/season'); }}>
+                Season
+              </button>
+            )}
             <MapProgress
               regionsHeld={heldRegionCount(front)}
               regionsTotal={CASE_REGIONS.length}
@@ -140,7 +153,6 @@ export function MapPage() {
                   : (
                     <div className="day-choices" data-testid="day-choices">
                       {today.map((definition) => {
-                        const region = definition.region.split(' · ')[0]?.toLowerCase() ?? '';
                         return (
                           <button
                             key={definition.id}
@@ -153,7 +165,7 @@ export function MapPage() {
                             <div className="pick-text">
                               <span className="pick-name">{definition.title}</span>
                               <span className="pick-sub">
-                                {`${region.charAt(0).toUpperCase()}${region.slice(1)} · ${ruleLabels(definition).toLowerCase()} · ${String(definition.waves.length)} waves`}
+                                {`${regionOf(definition.id)} · ${ruleLabels(definition).toLowerCase()} · ${String(definition.waves.length)} waves`}
                               </span>
                             </div>
                             <span className="pick-go">Fight</span>
@@ -168,7 +180,7 @@ export function MapPage() {
                       <div key={node} className="wall-row" data-testid={`wall-${node}`}>
                         <div className="wall-text">
                           <span className="wall-name">{title}</span>
-                          <span className="mono wall-days">{status}</span>
+                          <span className="wall-days">{status}</span>
                         </div>
                         {canAffordShoreUp && (
                           <button
@@ -184,11 +196,11 @@ export function MapPage() {
                     ))}
                   </div>
                 )}
-                <div className="footer-actions">
-                  {today.length === 0 && (
-                    // Nothing is on fire, so there is nothing to fight into — but the sickness
-                    // still gets its step, the same as it would on a day spent fighting or
-                    // shoring up.
+                {today.length === 0 && (
+                  // Nothing is on fire, so there is nothing to fight into — but the sickness
+                  // still gets its step, the same as it would on a day spent fighting or
+                  // shoring up.
+                  <div className="footer-actions">
                     <button
                       type="button"
                       className="primary"
@@ -198,11 +210,8 @@ export function MapPage() {
                     >
                       Sleep
                     </button>
-                  )}
-                  <button type="button" className="tertiary" onClick={() => { history.push('/season'); }}>
-                    Season
-                  </button>
-                </div>
+                  </div>
+                )}
               </>
             )}
           </footer>

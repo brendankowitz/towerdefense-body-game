@@ -1,4 +1,5 @@
 import type { Container } from 'pixi.js';
+import { sumOf } from '@game/systems/effects';
 import type { SimState } from '@game/types';
 import { CELL_RADIUS, mouthOf } from '../acting/muzzle';
 import type { Director } from '../acting/Director';
@@ -6,6 +7,10 @@ import type { Art } from '../art/ArtSheet';
 import { Stamps } from '../art/Stamps';
 import { noise } from '../art/noise';
 import { REACH } from '../art/stencils';
+
+/** Barbs along each strand of a clot that hurts what it slows, on alternate sides of it. */
+const BARBS = 4;
+const BARB_TINT = 0xfff0d0;
 
 const STREAKS = 9;
 const STREAKS_PER_SECOND = 1.9;
@@ -30,12 +35,14 @@ export class TetherLayer {
 
   draw(state: SimState, director: Director): void {
     const { clock } = director;
+    const barbed = sumOf(state.heat, (effects) => effects.thorns) > 0;
     this.#stamps.begin();
 
     director.strands.forEach(({ tower, enemy }, i) => {
       const strand = this.#stamps.span('fibrin', REACH, tower.x, tower.y, enemy.x, enemy.y);
       // Sagging and springing back, alternately above the line and below it.
       strand.scale.y = (i % 2 === 0 ? 1 : -1) * (0.75 + Math.sin(clock * 5 + i * 2) * 0.35);
+      if (barbed) this.#barbs(tower.x, tower.y, enemy.x, enemy.y);
     });
 
     for (const tower of state.towers) {
@@ -46,6 +53,18 @@ export class TetherLayer {
       this.#inhale(tower.x + mouthX, tower.y + mouthY, prey.x, prey.y, clock);
     }
     this.#stamps.end();
+  }
+
+  /** Stops short of both ends, which are two faces. */
+  #barbs(fromX: number, fromY: number, toX: number, toY: number): void {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    for (let i = 0; i < BARBS; i += 1) {
+      const along = 0.3 + (i / (BARBS - 1)) * 0.4;
+      const barb = this.#stamps.stamp('streak', fromX + (toX - fromX) * along, fromY + (toY - fromY) * along);
+      barb.rotation = angle + (i % 2 === 0 ? 1 : -1) * 1.1;
+      barb.scale.set(0.75, 1.1);
+      barb.tint = BARB_TINT;
+    }
   }
 
   #inhale(mouthX: number, mouthY: number, preyX: number, preyY: number, clock: number): void {

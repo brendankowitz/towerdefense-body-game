@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Front } from '../../src/game/front';
+import { createFreshProfile } from '../../src/game/progression';
+import { onScreen, seedProfile } from './helpers';
+
+const FRESH = createFreshProfile();
+
+const PHONES = [{ width: 375, height: 667 }, { width: 390, height: 844 }] as const;
+
+/** The body on its first day, holding, hard pressed, and at each of its two ends. */
+const BODIES: Readonly<Record<string, Partial<Front>>> = {
+  'on the first day': {},
+  'part way through': { infected: ['throat', 'footR'], held: ['forearm', 'stomach'], siege: { stomach: 2 }, day: 5 },
+  'hard pressed': {
+    infected: ['lungL', 'lungR', 'throat', 'shoulderR', 'gut'],
+    held: ['heart', 'forearm', 'handR', 'sinus', 'stomach', 'footL', 'footR'],
+    siege: { heart: 2, handR: 1, sinus: 3, stomach: 2, footL: 1, footR: 2 },
+    day: 12,
+  },
+  lost: { infected: ['heart', 'lungL', 'lungR', 'stomach', 'gut'], held: ['forearm'], lost: true, day: 9 },
+  won: {
+    infected: [], day: 20,
+    held: ['sinus', 'throat', 'lungL', 'lungR', 'stomach', 'gut', 'forearm', 'handR', 'footL', 'footR'],
+  },
+};
+
+/** Under this a name has to be brought up to the eye. */
+const READABLE = 12;
+const MIN_TAP_TARGET = 44;
+
+interface Drawn { readonly name: string; readonly kind: 'words' | 'region' | 'control'; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+
+/** Everything on the map that must not sit on anything else, as it is really laid out. */
+async function drawn(page: Page): Promise<readonly Drawn[]> {
+  return page.locator('.ion-page:not(.ion-page-hidden) .map-field').evaluate((field) => {
+    const kinds = {
+      words: 'svg.body-map text, .map-legend span',
+      region: 'svg.body-map circle[data-state]:not([data-state="link"])',
+      control: '.map-season, .map-progress',
+    } as const;
+    return (['words', 'region', 'control'] as const).flatMap((kind) => (
+      [...field.querySelectorAll(kinds[kind])]
+        // A joint is a bend in a vessel, not a region.
+        .filter((element) => Number(element.getAttribute('r') ?? 99) > 4)
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          return {
+            name: element.getAttribute('data-testid') ?? element.textContent, kind,
+            x: box.x, y: box.y, w: box.width, h: box.height,
+          };
+        })
+    ));
+  });
+}
+
+/** How far into each other two things reach, with a circle treated as one and not as its box. */
+function overlaps(a: Drawn, b: Drawn): boolean {
+  if (a.kind === 'region' && b.kind === 'region') {
+    return Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < (a.w + b.w) / 2;
+  }
+  if (a.kind === 'region' || b.kind === 'region') {
+    const [circle, box] = a.kind === 'region' ? [a, b] : [b, a];
+    const cx = circle.x + circle.w / 2;
+    const cy = circle.y + circle.h / 2;
+    const dx = cx - Math.max(box.x, Math.min(cx, box.x + box.w));
+    const dy = cy - Math.max(box.y, Math.min(cy, box.y + box.h));
+    return Math.hypot(dx, dy) < circle.w / 2;
+  }
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+for (const phone of PHONES) {
+  for (const [state, front] of Object.entries(BODIES)) {
+    test(`the map can be read ${state} at ${String(phone.width)}x${String(phone.height)}`, async ({ page }) => {
+      await page.setViewportSize(phone);
+      await seedProfile(page, { ...FRESH, front: { ...FRESH.front, ...front } });
+      await expect(onScreen(page, 'map-label-heart')).toBeVisible();
+
+      const things = await drawn(page);
+      const clashes = things.flatMap((a, i) => things.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`));
+      expect(clashes).toEqual([]);
+      for (const thing of things) {
+        expect(thing.x, thing.name).toBeGreaterThanOrEqual(0);
+        expect(thing.x + thing.w, thing.name).toBeLessThanOrEqual(phone.width);
+      }
+
+      const sizes = await page.locator('.ion-page:not(.ion-page-hidden) .map-label').evaluateAll((labels) => labels.map((label) => {
+        const scale = (label as SVGTextElement).getScreenCTM()?.a ?? 0;
+        return parseFloat(getComputedStyle(label).fontSize) * scale;
+      }));
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(READABLE);
+
+      const targets = await page.locator('.ion-page:not(.ion-page-hidden) circle[fill="transparent"]').evaluateAll(
+        (circles) => circles.map((circle) => circle.getBoundingClientRect().width),
+      );
+      for (const width of targets) expect(width).toBeGreaterThanOrEqual(MIN_TAP_TARGET - 0.01);
+    });
+  }
+
+  test(`two cases show without scrolling at ${String(phone.width)}x${String(phone.height)}`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    await seedProfile(page, { ...FRESH, front: { ...FRESH.front, ...BODIES['hard pressed'] } });
+    const list = onScreen(page, 'day-choices');
+    await expect(list).toBeVisible();
+    const hidden = await list.evaluate((element) => {
+      const bottom = element.getBoundingClientRect().bottom;
+      return [...element.children].slice(0, 2).filter((row) => row.getBoundingClientRect().bottom > bottom).length;
+    });
+    expect(hidden).toBe(0);
+  });
+}

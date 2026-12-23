@@ -78,6 +78,7 @@
    pushed the day's choices off the bottom of a short phone. */
 .body-map {
   position: absolute;
+  overflow: visible;
   inset: 8px 0 56px;
   width: 100%;
   height: calc(100% - 64px);
@@ -85,8 +86,7 @@
 
 /* The dark edge keeps a name readable where it crosses from the figure to the ground behind it. */
 .map-label,
-.map-siege,
-.map-shoreup {
+.map-siege {
   paint-order: stroke;
   stroke: var(--tissue-deep);
   stroke-width: 3px;
@@ -95,8 +95,10 @@
 
 .map-label {
   fill: var(--bone);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-words);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   pointer-events: none;
 }
 
@@ -108,10 +110,22 @@
   pointer-events: none;
 }
 
-.map-shoreup {
-  font-size: 9px;
-  letter-spacing: 0.05em;
-  fill: var(--energy);
+.map-season {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--bone) 14%, var(--tissue-deep));
+  color: var(--bone);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-season:active {
+  opacity: 0.85;
 }
 
 .map-legend {
@@ -129,7 +143,7 @@
   align-items: center;
   gap: 7px;
   font-family: var(--font-numbers);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--bone);
 }
@@ -227,7 +241,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 22vh;
+  /* Two and the top of a third, so that more than two looks like more than two. */
+  max-height: max(113px, 17vh);
   overflow-y: auto;
 }
 
@@ -258,7 +273,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: min(132px, 18vh);
+  max-height: clamp(84px, 12.5vh, 132px);
   overflow-y: auto;
 }
 
@@ -287,7 +302,7 @@
 }
 
 .wall-days {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -352,7 +367,6 @@ button {
 }
 
 .primary,
-.tertiary,
 .secondary {
   cursor: pointer;
   user-select: none;
@@ -377,23 +391,6 @@ button {
 
 .primary:active {
   opacity: 0.85;
-}
-
-.tertiary {
-  width: 112px;
-  height: 54px;
-  border-radius: var(--radius-control);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--surface);
-}
-
-.tertiary:active {
-  background: var(--surface-strong);
 }
 
 .secondary {

@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { breakFever } from '@game/commands';
 import { DEFENDERS } from '@game/content/defenders';
-import { FEVER_BURN_AT } from '@game/content/rules';
+import { BODY_TEMPERATURE, FEVER_BURN_AT, FEVER_SCALDS_FROM } from '@game/content/rules';
 import { hashState } from '@game/hash';
 import { step } from '@game/step';
 import { addEnemy, addTower, addTowerOnPath, arrivedAt, mountPosition, simFor } from '@game/testing';
-import type { SimState } from '@game/types';
-import { Director, MOVE_SECONDS, arrivalKey, memoryStage } from './Director';
+import type { Heat, MutationId, SimState } from '@game/types';
+import { Director, MOVE_SECONDS, SECOND_WIND_SECONDS, arrivalKey, memoryStage } from './Director';
 
 const FRAME = 1 / 60;
 const SPOT = { x: 100, y: 100 } as const;
 
-function heated(state: SimState, temperature: number): void {
+function heated(state: SimState, temperature: number, more: Partial<Heat> = {}): void {
   state.heat = {
     temperature, burnTimer: 0, seed: 1, patient: 'ordinary', kept: [], mutations: [], offer: [],
-    breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0,
+    breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, ...more,
   };
 }
 
@@ -258,7 +259,7 @@ describe('Director: the body', () => {
     const director = watching(state);
     expect(director.relief).toBe(0);
 
-    heated(state, 37);
+    heated(state, 37, { breaks: 1 });
     director.observe(state, FRAME, 'full');
     expect(director.relief).toBeGreaterThan(0);
     expect(director.news).toMatchObject([{ kind: 'relief' }]);
@@ -272,6 +273,74 @@ describe('Director: the body', () => {
     director.observe(state, FRAME, 'full');
     expect(director.news).toHaveLength(0);
     expect(director.relief).toBe(0);
+  });
+
+  it('breathes out at a break that leaves embers, and not at a burn', () => {
+    const state = simFor();
+    heated(state, FEVER_BURN_AT);
+    const broken = watching(state);
+    const burnt = watching(state);
+
+    heated(state, BODY_TEMPERATURE + 2);
+    burnt.observe(state, FRAME, 'full');
+    expect(burnt.relief).toBe(0);
+
+    heated(state, BODY_TEMPERATURE + 2, { breaks: 1 });
+    broken.observe(state, FRAME, 'full');
+    expect(broken.relief).toBeGreaterThan(0);
+  });
+
+  it('breathes out again when embers are broken a second time straight after', () => {
+    const state = simFor();
+    state.phase = 'wave';
+    heated(state, FEVER_BURN_AT, { mutations: ['embers'] });
+    const director = watching(state);
+    for (let time = 0; time < 2; time += 1) {
+      const paid = breakFever(state);
+      expect(paid).toBeGreaterThan(0);
+      director.observe(state, FRAME, 'full');
+      expect(director.news).toMatchObject([{ kind: 'relief', payout: paid }]);
+      director.observe(state, FRAME, 'full');
+      expect(director.news).toHaveLength(0);
+    }
+  });
+
+  it('says a burn is a burn when energy is what paid for it', () => {
+    const state = simFor();
+    heated(state, FEVER_BURN_AT);
+    const director = watching(state);
+    heated(state, FEVER_BURN_AT - 1, { reservesSpent: 1 });
+    director.observe(state, FRAME, 'full');
+    expect(director.news).toMatchObject([{ kind: 'burned' }]);
+  });
+
+  it('simmers only while the fever is what is hurting the germs', () => {
+    const state = simFor();
+    state.phase = 'wave';
+    const simmeringAt = (temperature: number, mutations: MutationId[]): boolean => {
+      heated(state, temperature, { mutations });
+      return watching(state).simmering;
+    };
+    expect(simmeringAt(FEVER_SCALDS_FROM, ['boilingPoint'])).toBe(true);
+    expect(simmeringAt(FEVER_SCALDS_FROM - 0.1, ['boilingPoint'])).toBe(false);
+    expect(simmeringAt(FEVER_SCALDS_FROM, [])).toBe(false);
+    state.phase = 'build';
+    expect(simmeringAt(FEVER_SCALDS_FROM, ['boilingPoint'])).toBe(false);
+  });
+
+  it.each(['full', 'reduced'] as const)('lights the cells for one second wind and lets go, with %s motion', (motion) => {
+    const state = simFor();
+    heated(state, 37, { secondWinds: 1 });
+    const director = new Director();
+    director.observe(state, FRAME, motion);
+    // One from before the board was looked at is over.
+    expect(director.secondWind).toBe(0);
+
+    heated(state, 37, { secondWinds: 2 });
+    director.observe(state, FRAME, motion);
+    expect(director.secondWind).toBeGreaterThan(0);
+    director.observe(state, SECOND_WIND_SECONDS, motion);
+    expect(director.secondWind).toBe(0);
   });
 
   it('jolts when tissue is lost', () => {

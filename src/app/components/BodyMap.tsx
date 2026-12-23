@@ -1,7 +1,9 @@
-import { BODY_LINKS, BODY_MAP_VIEWBOX, BODY_NODES } from '@game/content/body';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BODY_LINKS, BODY_NODES } from '@game/content/body';
 import { stateOf as frontStateOf, type Front } from '@game/front';
 import { BODY_INTERIOR, palette } from '@theme/tokens';
 import type { BodyNodeId } from '@game/types';
+import { POSE_WIDTH, TALLEST, poseFor, poseHeightFor, type Pose } from './bodyPose';
 import { ORBIT_KEYFRAMES } from './orbit';
 
 type NodeState = 'held' | 'hot' | 'besieged' | 'core' | 'link' | 'cold';
@@ -9,14 +11,6 @@ type NodeState = 'held' | 'hot' | 'besieged' | 'core' | 'link' | 'cold';
 interface BodyMapProps {
   readonly front: Front;
   readonly onSelectCase: (node: BodyNodeId) => void;
-  /**
-   * Whether the page would let the player shore up ground right now — drawn as a hint on the
-   * ground itself, nothing more. `<svg>` is `role="img"`, which flattens everything inside it for
-   * assistive technology, so this can never be the control that actually spends the bank; that
-   * control is a real button the page renders itself, next to the day's choices. This prop only
-   * decides whether the map hints that the button exists.
-   */
-  readonly canShoreUp?: boolean;
 }
 
 /** A region nobody has reached: there, and not yet anybody's business. */
@@ -38,21 +32,12 @@ const STATE_TOKEN: Record<NodeState, string> = {
  * stroke. Drawn twice, the first a little fatter and lighter, which is what gives it an edge without
  * the limbs showing seams where they cross.
  */
-const LIMBS: readonly { readonly d: string; readonly width: number }[] = [
-  { d: 'M187 54 L187 56', width: 92 },
-  { d: 'M187 90 L187 130', width: 44 },
-  { d: 'M150 158 L224 158 L214 250 L216 326 L158 326 L160 250 Z', width: 62 },
-  { d: 'M136 156 L102 194 L64 256', width: 56 },
-  { d: 'M238 156 L272 194 L310 256', width: 56 },
-  { d: 'M160 330 L146 388 L146 452', width: 58 },
-  { d: 'M214 330 L228 388 L228 452', width: 58 },
-];
 const RIM = 5;
 
-function Figure() {
-  const coat = (extra: number, color: string) => LIMBS.map(({ d, width }) => (
+function Figure({ limbs }: { readonly limbs: Pose['limbs'] }) {
+  const coat = (extra: number, color: string) => limbs.map(({ name, d, width }) => (
     <path
-      key={d}
+      key={name}
       d={d}
       fill={color}
       stroke={color}
@@ -106,17 +91,22 @@ export function StateDot({ state }: { readonly state: NodeState }) {
 }
 
 /** Which side of a region its name goes, so that no name crosses a vessel, a neighbour or the screen's edge. */
-const NAME_SIDE: Readonly<Partial<Record<BodyNodeId, 'left' | 'below'>>> = {
-  lungL: 'left', footL: 'left', forearm: 'below', handR: 'below',
+const NAME_SIDE: Readonly<Partial<Record<BodyNodeId, 'left' | 'below' | 'under-right' | 'over-left'>>> = {
+  lungL: 'left', footL: 'left', forearm: 'below', handR: 'below', heart: 'under-right', stomach: 'under-right', gut: 'over-left',
 };
-const LINE_HEIGHT = 13;
+
+/**
+ * The least a region can be across and still be easy to hit with a thumb, as a radius. A little over
+ * the 22 that makes 44px, because the shortest phones draw the map slightly under full size.
+ */
+const TAP_RADIUS = 24;
 
 /**
  * Where a besieged region's days go: its upper left, unless a vessel or a neighbour is there. The
  * heart's would land on the left lung and read as the lung's own.
  */
 const DAYS_CORNER: Readonly<Partial<Record<BodyNodeId, readonly [x: -1 | 1, y: -1 | 1]>>> = {
-  lungR: [1, -1], handR: [1, -1], heart: [-1, 1],
+  lungR: [1, -1], stomach: [-1, 1], handR: [1, -1], heart: [-1, 1],
 };
 
 function daysPlace(node: { readonly id: BodyNodeId; readonly x: number; readonly y: number; readonly r: number }): NamePlace {
@@ -135,10 +125,13 @@ interface NamePlace {
 }
 
 function namePlace(node: { readonly id: BodyNodeId; readonly x: number; readonly y: number; readonly r: number }): NamePlace {
-  const side = NAME_SIDE[node.id];
-  if (side === 'below') return { x: node.x, y: node.y + node.r + 17, anchor: 'middle' };
-  if (side === 'left') return { x: node.x - node.r - 9, y: node.y + 4, anchor: 'end' };
-  return { x: node.x + node.r + 9, y: node.y + 4, anchor: 'start' };
+  switch (NAME_SIDE[node.id]) {
+    case 'below': return { x: node.x, y: node.y + node.r + 17, anchor: 'middle' };
+    case 'left': return { x: node.x - node.r - 7, y: node.y + 4, anchor: 'end' };
+    case 'under-right': return { x: node.x + node.r * 0.75 + 5, y: node.y + node.r + 9, anchor: 'start' };
+    case 'over-left': return { x: node.x - node.r - 6, y: node.y - 4, anchor: 'end' };
+    default: return { x: node.x + node.r + 7, y: node.y + 4, anchor: 'start' };
+  }
 }
 
 /**
@@ -154,7 +147,26 @@ function namePlace(node: { readonly id: BodyNodeId; readonly x: number; readonly
  * State is read straight off `Front` through `stateOf` rather than kept here, so the map and the
  * model it draws can never disagree about which ground is whose.
  */
-export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
+export function BodyMap({ front, onSelectCase }: BodyMapProps) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [height, setHeight] = useState<number>(TALLEST);
+  // Before the first paint, or the figure would be seen to change its stance.
+  useLayoutEffect(() => {
+    const element = svg.current;
+    if (element === null || typeof ResizeObserver === 'undefined') return;
+    const measure = (): void => {
+      const box = element.getBoundingClientRect();
+      // Nothing to stand in while the page is hidden behind another one.
+      if (box.width > 0 && box.height > 0) setHeight(poseHeightFor(box.width, box.height));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => { observer.disconnect(); };
+  }, []);
+  const { nodes, limbs } = useMemo(() => poseFor(height), [height]);
+  const nodeOfId = (id: BodyNodeId) => nodes.find((node) => node.id === id);
+
   const joints = new Set(BODY_NODES.filter((node) => node.connective === true).map((n) => n.id));
 
   /**
@@ -178,8 +190,9 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
 
   return (
     <svg
+      ref={svg}
       className="body-map"
-      viewBox={`0 0 ${String(BODY_MAP_VIEWBOX.width)} ${String(BODY_MAP_VIEWBOX.height)}`}
+      viewBox={`0 0 ${String(POSE_WIDTH)} ${String(height)}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label="The body"
@@ -188,13 +201,13 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
           motion rule that switches it off both live in typography.css. */}
       <style>{ORBIT_KEYFRAMES}</style>
 
-      <Figure />
+      <Figure limbs={limbs} />
 
       {/* Every vessel's wall goes down before any vessel's inside, so they join rather than cross. */}
       <path
         d={BODY_LINKS.map(([from, to]) => {
-          const a = BODY_NODES.find((n) => n.id === from);
-          const b = BODY_NODES.find((n) => n.id === to);
+          const a = nodeOfId(from);
+          const b = nodeOfId(to);
           return a === undefined || b === undefined ? '' : `M${String(a.x)} ${String(a.y)}L${String(b.x)} ${String(b.y)}`;
         }).join('')}
         fill="none"
@@ -205,8 +218,8 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
       />
 
       {BODY_LINKS.map(([from, to]) => {
-        const a = BODY_NODES.find((n) => n.id === from);
-        const b = BODY_NODES.find((n) => n.id === to);
+        const a = nodeOfId(from);
+        const b = nodeOfId(to);
         if (a === undefined || b === undefined) return null;
         const hot = stateOf(from) === 'hot' || stateOf(to) === 'hot';
         const held = isHeld(stateOf(from)) || isHeld(stateOf(to));
@@ -226,7 +239,7 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
 
       {/* Three passes rather than one: a region drawn later must not cover the words of one drawn
           earlier, and in a long siege most of them have a ring and something to say. */}
-      {BODY_NODES.map((node) => {
+      {nodes.map((node) => {
         const state = stateOf(node.id);
         return (
           <g key={node.id}>
@@ -241,7 +254,7 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
                 className={state === 'hot' ? 'orbit' : undefined}
                 cx={node.x}
                 cy={node.y}
-                r={node.r + 16}
+                r={node.r + 12}
                 fill={STATE_TOKEN.hot}
                 opacity={0.4}
               />
@@ -250,12 +263,17 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
         );
       })}
 
-      {BODY_NODES.map((node) => {
+      {nodes.map((node) => {
         const state = stateOf(node.id);
         const interactive = state === 'hot';
         const joint = joints.has(node.id);
         return (
-          <g key={node.id}>
+          <g
+            key={node.id}
+            style={{ cursor: interactive ? 'pointer' : 'default' }}
+            onClick={interactive ? () => { onSelectCase(node.id); } : undefined}
+          >
+            {interactive && <circle cx={node.x} cy={node.y} r={Math.max(TAP_RADIUS, node.r)} fill="transparent" />}
             <circle
               data-testid={`map-node-${node.id}`}
               data-state={state}
@@ -266,17 +284,14 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
               fill={STATE_TOKEN[state]}
               stroke={joint ? 'none' : BODY_INTERIOR.bone}
               strokeWidth={state === 'core' ? 4 : 3}
-              style={{ cursor: interactive ? 'pointer' : 'default' }}
-              onClick={interactive ? () => { onSelectCase(node.id); } : undefined}
             />
             {!joint && <Mark x={node.x} y={node.y} r={node.r} state={state} />}
           </g>
         );
       })}
 
-      {BODY_NODES.map((node) => {
+      {nodes.map((node) => {
         const state = stateOf(node.id);
-        const shoreable = isHeld(state) && canShoreUp === true;
         const name = namePlace(node);
         const days = daysPlace(node);
         return (
@@ -292,30 +307,17 @@ export function BodyMap({ front, onSelectCase, canShoreUp }: BodyMapProps) {
                 {String(front.siege[node.id] ?? 0)}
               </text>
             )}
-            {/* A hint only — never a control. The real, focusable "shore up" button lives in
-                the page's own DOM, next to the day's choices, because everything inside an
-                `role="img"` svg is invisible to assistive technology. */}
-            {shoreable && (
-              <text
-                className="mono map-shoreup"
-                data-testid={`map-shoreup-${node.id}`}
-                x={name.x}
-                y={name.y + LINE_HEIGHT}
-                textAnchor={name.anchor}
-                pointerEvents="none"
-              >
-                SHORE UP
-              </text>
-            )}
             {node.label !== undefined && (
               <text
-                className="mono map-label"
+                className="map-label"
                 x={name.x}
                 y={name.y}
                 textAnchor={name.anchor}
-                opacity={state === 'cold' ? 0.75 : 1}
+                data-testid={`map-label-${node.id}`}
+                opacity={state === 'cold' ? 0.85 : 1}
               >
-                {node.label}
+                {/* The heart's colour and symbol already say it is the core. */}
+                {node.label.split(' · ')[0]}
               </text>
             )}
           </g>

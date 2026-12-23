@@ -407,6 +407,10 @@ const ACTIONS = {
   cloud: (g) => { g.circle(0, 0, SPREAD).fill(soft('#ffffff', 1, 0.6)); },
   glow: (g) => { g.circle(0, 0, R).fill(soft('#ffffff', 1, 0.15)); },
   dot: (g) => { g.circle(0, 0, 5).fill(WHITE); },
+  /** One bubble of a germ on the boil. Pale and inked: the whole board is orange by the time it shows. */
+  bubble: (g) => {
+    g.circle(0, 0, R * 0.32).fill(0xfff6dc).stroke({ color: INK, width: R * 0.12 });
+  },
   photo: (g) => {
     g.rect(-11, -11, 26, 30).fill({ color: hex(BODY_INTERIOR.shade), alpha: 0.35 });
     g.rect(-13, -14, 26, 30).fill(WHITE);
