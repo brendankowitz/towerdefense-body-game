@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hashState } from '@game/hash';
+import { createSimState } from '@game/state';
 import { addEnemy, addTower, simFor } from '@game/testing';
 import type { SimState } from '@game/types';
 import { Director } from '../acting/Director';
@@ -50,6 +51,22 @@ describe('SplatLayer', () => {
 
     expect(centre(layer)).toEqual({ x: 120, y: 80 });
     layer.destroy();
+  });
+
+  it.each(['kissOfDeath', 'contagion'] as const)('shows how far a tagged death reaches with %s', (mutation) => {
+    const ringsAfter = (tag: number): number => {
+      const state = createSimState({
+        caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0,
+        heat: { seed: 1, kept: [mutation] },
+      });
+      const { layer, draw } = stage();
+      addEnemy(state, 'staph', { x: 120, y: 80, tag });
+      draw(state);
+      killAll(state);
+      draw(state);
+      return shown(layer.container).filter((sprite) => sprite.texture.label === 'ring').length;
+    };
+    expect(ringsAfter(5)).toBeGreaterThan(ringsAfter(0));
   });
 
   it('says nothing about a germ that got through', () => {

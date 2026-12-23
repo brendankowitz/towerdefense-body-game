@@ -1,6 +1,9 @@
 import { CASE_BY_ID } from '@game/content/cases';
 import { PATHOGENS } from '@game/content/pathogens';
-import { BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT } from '@game/content/rules';
+import {
+  BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_SCALDS_FROM,
+} from '@game/content/rules';
+import { sumOf } from '@game/systems/effects';
 import { feverPayout } from '@game/systems/heat';
 import { boardStats } from '@game/systems/stats';
 import { canTag } from '@game/systems/targeting';
@@ -29,6 +32,8 @@ export const MOVE_SECONDS = { anti: 0.34, nk: 0.42, mem: 0.55, mast: 0.5, gulp: 
 
 export const SNAP_SECONDS = 0.7;
 export const RELIEF_SECONDS = 1.1;
+/** How long every cell stays lit after a break readied all of them at once. */
+export const SECOND_WIND_SECONDS = 0.9;
 
 /** Kills closer together in time than this are one run of them. */
 export const COMBO_SECONDS = 1.6;
@@ -174,7 +179,12 @@ export class Director {
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
   #tissue = 0;
+  #fever = 0;
+  #reservesSpent = 0;
+  #secondWinds = 0;
   #relief = Number.POSITIVE_INFINITY;
+  #secondWind = Number.POSITIVE_INFINITY;
+  #simmering = false;
   #jolt = 0;
   #clock = 0;
 
@@ -186,6 +196,16 @@ export class Director {
   /** 1 as a fever breaks, falling to 0 as the board gets its breath back. */
   get relief(): number {
     return 1 - progress(this.#relief, RELIEF_SECONDS);
+  }
+
+  /** How brightly the cells are lit by having just been readied by a broken fever, 1 down to 0. */
+  get secondWind(): number {
+    return 1 - progress(this.#secondWind, SECOND_WIND_SECONDS);
+  }
+
+  /** Whether the fever itself is hurting every germ on the board at this moment. */
+  get simmering(): boolean {
+    return this.#simmering;
   }
 
   /** 1 as something hits home hard enough to feel, falling to 0. */
@@ -247,6 +267,7 @@ export class Director {
 
     if (motion === 'full') this.#clock += seconds;
     this.#relief += seconds;
+    this.#secondWind += seconds;
     this.#jolt = Math.max(0, this.#jolt - seconds * 3);
     this.kills.length = 0;
     this.news.length = 0;
@@ -282,6 +303,7 @@ export class Director {
     this.#combo = 0;
     this.#comboAge = Number.POSITIVE_INFINITY;
     this.#relief = Number.POSITIVE_INFINITY;
+    this.#secondWind = Number.POSITIVE_INFINITY;
     this.#jolt = 0;
   }
 
@@ -448,22 +470,32 @@ export class Director {
 
   #watchBody(state: SimState, opening: boolean): void {
     const temperature = state.heat?.temperature ?? BODY_TEMPERATURE;
+    const reservesSpent = state.heat?.reservesSpent ?? 0;
+    const secondWinds = state.heat?.secondWinds ?? 0;
+    this.#simmering = state.phase === 'wave' && temperature >= FEVER_SCALDS_FROM
+      && sumOf(state.heat, (effects) => effects.scald) > 0;
     if (!opening) {
       const fell = this.#temperature - temperature;
       const hurt = state.tissue < this.#tissue;
       if (hurt) this.#jolt = 1;
-      // Cooling loses hundredths of a degree a frame. A fever only drops like a stone two ways:
-      // the player broke it, which goes all the way down, or it burned a pip, which does not.
-      if (fell > 0.5 && this.#temperature >= FEVER_BREAK_FROM && temperature < BODY_TEMPERATURE + 0.5) {
+      if (secondWinds > this.#secondWinds) this.#secondWind = 0;
+      // Cooling loses hundredths of a degree a frame. A fever only drops like a stone two ways: the
+      // player broke it, or it burned a pip. A break goes all the way down unless embers are left,
+      // and starts the cells' burst of speed either way, which a burn never does.
+      const broke = temperature < BODY_TEMPERATURE + 0.5 || state.fever > this.#fever;
+      if (fell > 0.5 && this.#temperature >= FEVER_BREAK_FROM && broke) {
         this.#relief = 0;
         this.#jolt = Math.max(this.#jolt, 0.6);
         this.news.push({ kind: 'relief', payout: feverPayout(this.#temperature) });
-      } else if (hurt && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
+      } else if ((hurt || reservesSpent > this.#reservesSpent) && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
         this.news.push({ kind: 'burned' });
       }
     }
     this.#temperature = temperature;
     this.#tissue = state.tissue;
+    this.#fever = state.fever;
+    this.#reservesSpent = reservesSpent;
+    this.#secondWinds = secondWinds;
   }
 
   #trace(state: SimState): void {

@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js';
 import { BURST_ON_DEATH_RADIUS } from '@game/content/rules';
+import { sumOf } from '@game/systems/effects';
 import type { SimState } from '@game/types';
 import type { Director } from '../acting/Director';
 import type { Art } from '../art/ArtSheet';
@@ -25,7 +26,7 @@ interface Splat {
   readonly seed: number;
   /** Swallowed rather than burst: a few crumbs at the mouth, and nothing where it stood. */
   readonly swallowed: boolean;
-  /** How far a death throws damage, on a case where it does. */
+  /** How far a death throws damage or its tag, on a case where it does. */
   readonly blast: number;
   age: number;
 }
@@ -73,7 +74,9 @@ export class SplatLayer {
   }
 
   #open(state: SimState, director: Director): void {
-    const kisses = state.heat?.mutations.includes('kissOfDeath') === true;
+    // A burst that hurts and a tag that is passed on reach exactly as far, so one ring says both.
+    const spreads = sumOf(state.heat, (effects) => effects.burstOnDeath) > 0
+      || sumOf(state.heat, (effects) => effects.contagion) > 0;
     for (const kill of director.kills) {
       const eater = state.towers.find((tower) => tower.spotIndex === kill.eatenBy);
       const { lit, base } = GERM_RAMPS[kill.kind];
@@ -84,7 +87,7 @@ export class SplatLayer {
         tints: eater === undefined ? [hex(lit), hex(base)] : [GULP_TINT, GULP_TINT],
         seed: kill.id * 17,
         swallowed: eater !== undefined,
-        blast: kisses && kill.tagged ? BURST_ON_DEATH_RADIUS : 0,
+        blast: spreads && kill.tagged ? BURST_ON_DEATH_RADIUS : 0,
         age: 0,
       });
     }
