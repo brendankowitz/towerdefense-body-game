@@ -54,6 +54,8 @@
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -0.028em;
+  /* The font's own space is narrow, and drawing the letters in narrows it more. */
+  word-spacing: 0.08em;
   color: var(--ink);
 }
 
