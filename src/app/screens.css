@@ -21,6 +21,8 @@
 
 .kicker {
   font-size: 11px;
+  /* Its own, so the line is as tall in the font that stands in for this one until it has loaded. */
+  line-height: 1.3;
   letter-spacing: 0.13em;
   color: var(--label);
 }

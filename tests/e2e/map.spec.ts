@@ -133,6 +133,9 @@ test('one tap on Sleep passes every empty day, says how many, and moves nothing'
   await page.setViewportSize(PHONES[0]);
   const body = sleepyBody();
   const { days, profile: after } = sleep(body);
+  // Nothing on the map is bold in this font until the player has slept, so that is when its file is
+  // first asked for. Kept back, so the line is measured in the font that stands in for it.
+  await page.route(/dm-mono-latin-500/, () => undefined);
   await seedProfile(page, body);
 
   const layout = (): Promise<readonly number[]> => screen(page).evaluate(
