@@ -7,8 +7,9 @@ import { canBreakFever } from '@game/systems/heat';
 import { boardStats } from '@game/systems/stats';
 import { isTagged } from '@game/systems/targeting';
 import type { DefenderKind, SimState } from '@game/types';
+import type { TipSet } from './lesson';
 
-/** What a new player has done so far. Each stays done, even once the board no longer shows it. */
+/** What a new player has done so far in their first fight. Each stays done, even once the board no longer shows it. */
 export interface TipsDone {
   readonly placed: boolean;
   readonly tagged: boolean;
@@ -25,6 +26,8 @@ export type TipTarget =
   | { readonly on: 'card'; readonly kind: DefenderKind }
   | { readonly on: 'start' }
   | { readonly on: 'fever' }
+  /** The count a case rule keeps, in the strip the tip itself is in. */
+  | { readonly on: 'count' }
   | { readonly on: 'board' };
 
 export interface Tip {
@@ -76,7 +79,7 @@ function reaches(state: SimState, only?: DefenderKind): boolean {
   ));
 }
 
-function isFeverish(done: TipsDone, state: SimState): boolean {
+export function isFeverish(done: { readonly feverish: boolean }, state: SimState): boolean {
   if (state.heat === null || !canBreakFever(state)) return false;
   return state.heat.temperature >= FEVER_TIP_FROM - (done.feverish ? FEVER_TIP_SLACK : 0);
 }
@@ -139,3 +142,7 @@ export function tipFor(done: TipsDone, state: SimState): Tip | null {
     target: { on: 'fever' },
   };
 }
+
+export const FIRST_FIGHT: TipSet<TipsDone> = {
+  start: NOTHING_DONE, notice: noticeDone, tip: tipFor, isLearned: isAllDone, isOver: isAllDone,
+};

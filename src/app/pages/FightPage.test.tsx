@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { cleanup, act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useHistory, useLocation } from 'react-router-dom';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
@@ -16,7 +16,7 @@ import type { MutationId, SimState } from '@game/types';
 import { addEnemy, bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
-import { TIPS_KEY } from '@app/tips/tipsSeen';
+import { ALLERGY_TIPS_KEY, TIPS_KEY } from '@app/tips/tipsSeen';
 import { FightPage } from './FightPage';
 
 /**
@@ -181,8 +181,9 @@ function tapEmptyBoard(host: HTMLElement): void {
 
 beforeEach(() => {
   localStorage.clear();
-  // A player past the tips of the first fight; the tests about those take this away again.
+  // A player past all the tips; the tests about those take this away again.
   localStorage.setItem(TIPS_KEY, 'seen');
+  localStorage.setItem(ALLERGY_TIPS_KEY, 'seen');
   captured.state = undefined;
   frames.length = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: (timestamp: number) => void): number => {
@@ -926,6 +927,47 @@ describe('the tips of the first fight', () => {
     ['a day behind it', { ...PROFILE, front: { ...PROFILE.front, day: 2 } }],
   ])('never shows them to a save with %s', async (_, profile) => {
     localStorage.setItem(STORAGE_KEY, encode(profile));
+    await renderFight();
+    expect(tip()).toBe('no tips');
+  });
+});
+
+describe('the tips of the first allergy', () => {
+  const tip = (): string => screen.queryByTestId('tip')?.textContent ?? 'no tips';
+
+  beforeEach(() => { localStorage.removeItem(ALLERGY_TIPS_KEY); });
+
+  it('shows the count while it is what the tip is about, and is not shown twice', async () => {
+    await renderFight('/play/sinus');
+    const { state } = captured;
+    if (state === undefined) throw new Error('createSimState was never called');
+    expect(tip()).toContain('Pollen is harmless');
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.getByTestId('board-hint')).toBeInTheDocument();
+
+    applyInflammation(state);
+    state.waveKills += 1;
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(tip()).toContain('Each kill inflames you');
+    expect(screen.getByTestId('board-modifier').textContent).toBe(`INFLAMED 1/${String(INFLAMMATION_PER_PIP)}`);
+    expect(localStorage.getItem(ALLERGY_TIPS_KEY)).toBe('seen');
+    cleanup();
+
+    await renderFight('/play/sinus');
+    expect(tip()).toBe('no tips');
+  });
+
+  it('waits its turn behind the tips of the first fight, and skipping one does not skip the other', async () => {
+    localStorage.removeItem(TIPS_KEY);
+    await renderFight('/play/sinus');
+    expect(tip()).toContain('Tap the glowing spot');
+    act(() => { screen.getByRole('button', { name: 'Skip tips' }).click(); });
+    expect(tip()).toBe('no tips');
+    expect(localStorage.getItem(ALLERGY_TIPS_KEY)).toBeNull();
+  });
+
+  it('is only for a case with an allergy in it', async () => {
     await renderFight();
     expect(tip()).toBe('no tips');
   });

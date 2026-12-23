@@ -116,7 +116,9 @@ export type News =
   | { readonly kind: 'rank'; readonly performer: number; readonly x: number; readonly y: number; readonly stage: 1 | 2 }
   | { readonly kind: 'relief'; readonly payout: number }
   | { readonly kind: 'burned' }
-  | { readonly kind: 'inflamed' };
+  | { readonly kind: 'inflamed' }
+  /** The first germ of a case to get out that costs nothing by it. */
+  | { readonly kind: 'harmless'; readonly x: number; readonly y: number };
 
 /** What a germ looked like on the last frame that had it, which is all that is left once it dies. */
 interface Trace {
@@ -176,6 +178,8 @@ export class Director {
   #arrivals: readonly Arrival[] = [];
   #state: SimState | null = null;
   #waveKills = 0;
+  #waveLeaks = 0;
+  #spared = false;
   #combo = 0;
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
@@ -283,6 +287,7 @@ export class Director {
     this.#watchArrivals(state);
     this.#watchBeams(state);
     this.#watchDeaths(state, seconds);
+    this.#watchLeaks(state);
     this.#watchCells(state, opening);
     this.#watchBody(state, opening);
     this.#trace(state);
@@ -302,6 +307,8 @@ export class Director {
     this.#beams = new WeakSet();
     this.#arrivals = state.arrivals;
     this.#waveKills = state.waveKills;
+    this.#waveLeaks = state.waveLeaks;
+    this.#spared = false;
     this.#combo = 0;
     this.#comboAge = Number.POSITIVE_INFINITY;
     this.#relief = Number.POSITIVE_INFINITY;
@@ -422,6 +429,21 @@ export class Director {
         id, kind: trace.kind, x: trace.x, y: trace.y, radius: trace.radius, tagged: trace.tagged,
         eatenBy, combo: this.#combo,
       });
+    }
+  }
+
+  /** After the deaths, so that what is gone and was not killed is what got out. */
+  #watchLeaks(state: SimState): void {
+    const leaked = state.waveLeaks > this.#waveLeaks;
+    this.#waveLeaks = state.waveLeaks;
+    if (!leaked || this.#spared) return;
+
+    const accounted = new Set([...state.enemies, ...this.kills].map(({ id }) => id));
+    for (const [id, trace] of this.#traces) {
+      if (accounted.has(id) || PATHOGENS[trace.kind].leak !== 0) continue;
+      this.#spared = true;
+      this.news.push({ kind: 'harmless', x: trace.x, y: trace.y });
+      return;
     }
   }
 

@@ -332,6 +332,35 @@ describe('Director: the body', () => {
     expect(director.news).toEqual([{ kind: 'burned' }, { kind: 'inflamed' }]);
   });
 
+  it('says once a case that something got out and did no harm, and never of a germ that does', () => {
+    const state = simFor();
+    const director = watching(state);
+    const leaves = (kind: 'pollen' | 'staph'): readonly unknown[] => {
+      addEnemy(state, kind, { distance: state.path.total - 1 });
+      director.observe(state, FRAME, 'full');
+      state.enemies = [];
+      state.waveLeaks += 1;
+      director.observe(state, FRAME, 'full');
+      return director.news.map(({ kind: said }) => said);
+    };
+    expect(leaves('staph')).toEqual([]);
+    expect(leaves('pollen')).toEqual(['harmless']);
+    expect(leaves('pollen')).toEqual([]);
+  });
+
+  it('does not call a pollen harmless when it was killed as something else got out', () => {
+    const state = simFor();
+    addEnemy(state, 'pollen', { distance: 30 });
+    addEnemy(state, 'staph', { distance: state.path.total });
+    const director = watching(state);
+    state.enemies = [];
+    state.waveKills += 1;
+    state.waveLeaks += 1;
+    director.observe(state, FRAME, 'full');
+    expect(director.kills).toHaveLength(1);
+    expect(director.news).toEqual([]);
+  });
+
   it('simmers only while the fever is what is hurting the germs', () => {
     const state = simFor();
     state.phase = 'wave';
