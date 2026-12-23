@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CASE_BY_ID } from '../../src/game/content/cases';
+import { BOARD_WIDTH } from '../../src/game/content/rules';
+import { onScreen, openCase, placeCell, playFast, playSlow, takeFirstMutation } from './helpers';
+
+// Every other spec starts as a player past the tips. These start as a new one.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const { spots } = CASE_BY_ID.forearm;
+
+/** Taps where the glowing ring is, which only places a cell if the ring is on the spot. */
+async function followRing(page: Page): Promise<void> {
+  const ring = onScreen(page, 'tip-spot');
+  const spot = Number(await ring.getAttribute('data-spot'));
+  await expect(async () => {
+    const box = await ring.locator('circle').boundingBox();
+    if (box === null) throw new Error('The ring has no layout box');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(onScreen(page, `cell-chip-${String(spot)}`)).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 20_000 });
+}
+
+/** The words fit their strip, the strip is clear of the board, and everything to tap is on screen. */
+async function expectClear(page: Page): Promise<void> {
+  const tip = onScreen(page, 'tip');
+  const [words, canvas, skip, start] = await Promise.all([
+    tip.boundingBox(), onScreen(page, 'board-canvas').boundingBox(),
+    onScreen(page, 'skip-tips').boundingBox(), page.locator('.action-row').last().boundingBox(),
+  ]);
+  if (words === null || canvas === null || skip === null || start === null) throw new Error('Something has no box');
+  const size = page.viewportSize();
+  if (size === null) throw new Error('No viewport');
+
+  expect(Math.round(words.height)).toBeLessThanOrEqual(44);
+  expect(Math.round(words.y)).toBeGreaterThanOrEqual(Math.round(canvas.y + canvas.height));
+  expect(Math.round(skip.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(skip.x + skip.width)).toBeLessThanOrEqual(size.width);
+  expect(Math.round(start.y + start.height)).toBeLessThanOrEqual(size.height);
+  // Still big enough to hit: the narrowest phone draws the board at under full size already.
+  expect(canvas.width / BOARD_WIDTH).toBeGreaterThan(0.8);
+}
+
+for (const [width, height] of [[390, 664], [320, 568]] as const) {
+  test(`a new player is led through a first fight at ${String(width)}x${String(height)}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await playFast(page);
+    await openCase(page, 'forearm');
+
+    const tip = onScreen(page, 'tip');
+    await expect(tip).toContainText('Tap the glowing spot');
+    await expectClear(page);
+    await followRing(page);
+
+    await expect(tip).toContainText('Pick Tag');
+    await expectClear(page);
+    await onScreen(page, 'dock-card-anti').click();
+    await expect(tip).toContainText('Place it');
+    await followRing(page);
+
+    await expect(tip).toContainText('start the wave');
+    await expectClear(page);
+    for (const spot of spots.keys()) {
+      if (await onScreen(page, `cell-chip-${String(spot)}`).count() > 0) continue;
+      if (Number(await onScreen(page, 'energy').innerText()) < 40) break;
+      await placeCell(page, 'forearm', 'phago', spot);
+    }
+
+    for (let wave = 1; wave <= 2; wave += 1) {
+      await onScreen(page, 'start-wave').click();
+      await expect(onScreen(page, 'result-kicker')).toBeVisible({ timeout: 60_000 });
+      await takeFirstMutation(page);
+      // A germ was tagged in the first wave, so there is nothing left to say before a fever.
+      await expect(tip).toHaveText('');
+    }
+
+    // The third wave is the first hot enough, and the moment has to be caught.
+    await playSlow(page);
+    await onScreen(page, 'start-wave').click();
+    await expect(tip).toContainText('Break the fever', { timeout: 60_000 });
+    await expectClear(page);
+    await onScreen(page, 'break-fever').click();
+    await expect(tip).toHaveCount(0);
+
+    await page.reload();
+    await expect(onScreen(page, 'board-hint')).toBeVisible();
+    await expect(tip).toHaveCount(0);
+  });
+}
+
+test('"Skip tips" ends them for good and leaves the board as it was', async ({ page }) => {
+  await openCase(page, 'forearm');
+  const board = await onScreen(page, 'board-canvas').boundingBox();
+  await onScreen(page, 'skip-tips').click();
+  await expect(onScreen(page, 'tip')).toHaveCount(0);
+  await expect(onScreen(page, 'board-hint')).toHaveText('TAP A JUNCTION TO PLACE');
+  expect(await onScreen(page, 'board-canvas').boundingBox()).toEqual(board);
+  await page.reload();
+  await expect(onScreen(page, 'board-hint')).toBeVisible();
+  await expect(onScreen(page, 'tip')).toHaveCount(0);
+});
+
+for (const [locale, rest] of [['en-US', '98.6°'], ['en-GB', '37.0°']] as const) {
+  test.describe(`a phone set to ${locale}`, () => {
+    test.use({ locale });
+    test(`reads a body at rest as ${rest}`, async ({ page }) => {
+      await openCase(page, 'forearm');
+      await expect(onScreen(page, 'heat-temperature')).toHaveText(rest);
+    });
+  });
+}

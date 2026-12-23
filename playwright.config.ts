@@ -29,6 +29,14 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'on-first-retry',
+    // A player who has had the tips of the first fight, so every spec sees the ordinary screen. The key
+    // is `TIPS_KEY`; `tips.spec.ts` starts without it.
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: 'http://localhost:4173', localStorage: [{ name: 'body-defense:tips', value: 'seen' }],
+      }],
+    },
   },
   projects: [
     {

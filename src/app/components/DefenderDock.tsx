@@ -19,11 +19,13 @@ interface DefenderDockProps {
    * offer a purchase the simulation will not honour — the cards say so rather than failing quietly.
    */
   readonly buildPhase: boolean;
+  /** The card a tip of the first fight is about, if one is. */
+  readonly pointedAt?: DefenderKind | null;
   readonly onSelect: (kind: DefenderKind) => void;
 }
 
 export function DefenderDock({
-  energy, selected, daysElapsed, buildPhase, onSelect,
+  energy, selected, daysElapsed, buildPhase, pointedAt = null, onSelect,
 }: DefenderDockProps) {
   return (
     <div className="dock">
@@ -40,6 +42,7 @@ export function DefenderDock({
             type="button"
             data-testid={`dock-card-${kind}`}
             data-locked={String(locked)}
+            data-tip={String(pointedAt === kind)}
             aria-pressed={on}
             className="dock-card"
             disabled={!buildPhase}

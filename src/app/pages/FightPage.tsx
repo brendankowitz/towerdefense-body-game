@@ -29,6 +29,9 @@ import { useProfile } from '@app/state/ProfileProvider';
 import { usePortraits } from '@app/state/usePortraits';
 import { useGameLoop } from '@app/state/useGameLoop';
 import { useHud } from '@app/state/useHud';
+import { SpotRing } from '@app/tips/SpotRing';
+import { TipBar } from '@app/tips/TipBar';
+import { useTips } from '@app/tips/useTips';
 import '../fight.css';
 
 function isCaseId(value: string): value is CaseId {
@@ -79,6 +82,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   const [chosenSpot, setChosenSpot] = useState<number | null>(null);
 
   const hud = useHud(loop);
+  const { guided, active: tipsOn, tip, watch, skip } = useTips(profile, loop.state);
 
   // Dev-only: dynamically imported so the panel and tuning.ts's export machinery are absent
   // from a production build (spec §4.1). `import.meta.env.DEV` is a compile-time constant Vite
@@ -103,7 +107,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   const onFrame = useCallback((state: SimState, elapsedSeconds: number) => {
     rendererRef.current?.draw(state, elapsedSeconds);
     hear(state, elapsedSeconds);
-  }, [hear]);
+    watch(state);
+  }, [hear, watch]);
 
   useGameLoop(loop, onFrame);
 
@@ -261,7 +266,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
             <HeatGauge temperature={hud.temperature} relief={hud.phase === 'wave' && hud.feverSeconds > 0} />
           )}
 
-          <div className="board">
+          <div className="board" data-guided={String(guided)}>
             <BoardCanvas
               caseId={caseId}
               onRendererReady={onRendererReady}
@@ -275,13 +280,17 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 run(() => { placeDefender(loop.state, spot); });
               }}
             />
-            <span className="mono board-hint" data-testid="board-hint">
-              {buildPhase
-                ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
-                : isAboutToOverreact ? 'BREAK THE FEVER TO CALM IT'
-                : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
-            </span>
-            {hud.phase === 'wave' && (
+            {tip?.target.on === 'spot' && <SpotRing caseId={caseId} spot={tip.target.spot} />}
+            {tipsOn && <TipBar tip={tip} onSkip={skip} />}
+            {tip === null && (
+              <span className="mono board-hint" data-testid="board-hint">
+                {buildPhase
+                  ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
+                  : isAboutToOverreact ? 'BREAK THE FEVER TO CALM IT'
+                  : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
+              </span>
+            )}
+            {tip === null && hud.phase === 'wave' && (
               <span className="mono board-modifier" data-testid="board-modifier">
                 <span className="modifier-dot pulse" />
                 {ruleLabels(definition).toUpperCase()}
@@ -303,6 +312,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 selected={hud.selected}
                 daysElapsed={loop.state.day - 1}
                 buildPhase={buildPhase}
+                pointedAt={tip?.target.on === 'card' ? tip.target.kind : null}
                 onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
               />
             </div>
@@ -317,6 +327,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   data-testid="break-fever"
                   data-enabled={String(hud.feverPayout > 0)}
                   data-fever={String(hud.feverPayout > 0)}
+                  data-tip={String(tip?.target.on === 'fever')}
                   onClick={() => { run(() => { breakFever(loop.state); }); }}
                 >
                   {hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
@@ -328,6 +339,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   className="fight-primary"
                   data-testid="start-wave"
                   data-enabled={String(buildPhase)}
+                  data-tip={String(tip?.target.on === 'start')}
                   onClick={() => { run(() => { startWave(loop.state); }); }}
                 >
                   {buildPhase ? `Start wave ${String(hud.waveIndex + 1)}` : 'Wave in progress'}

@@ -1,0 +1,94 @@
+/* The tips of the first fight: a taller strip under the board, and a mark on what each is about. */
+
+.board[data-guided='true'] {
+  grid-template-rows: minmax(0, 1fr) 44px;
+}
+
+.tip-bar[data-saying='true'] {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+}
+
+.tip-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 600;
+  text-wrap: balance;
+  color: var(--bone);
+}
+
+/* Nothing to say: out of the layout's way, but still there to be read out when there is. */
+.tip-bar[data-saying='false'] {
+  position: absolute;
+}
+
+.fight .tip-skip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  color: var(--bone);
+}
+
+/* Narrow phones. Three lines have to fit the strip: the font shown until ours arrives can be much wider. */
+@media (max-width: 389px) {
+  .tip-text { font-size: 13px; line-height: 1.1; }
+}
+
+@media (max-width: 359px) {
+  .tip-bar[data-saying='true'] { gap: 4px; }
+  .fight .tip-skip { padding: 0 10px; }
+}
+
+/* Out of the flow, or the grid would move the canvas out from under it. */
+.tip-spot {
+  position: absolute;
+  inset: 0;
+  grid-area: 1 / 1 / 2 / -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tip-spot circle {
+  fill: none;
+  /* Gold, which nothing else on the board's floor is, over a dark edge that keeps it off the pink. */
+  stroke: var(--energy);
+  stroke-width: 7;
+  filter: drop-shadow(0 0 3px var(--tissue-deep)) drop-shadow(0 0 6px var(--energy));
+  animation: tip-glow 1.4s ease-in-out infinite alternate;
+}
+
+.fight [data-tip='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  animation: tip-pulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes tip-glow {
+  from { stroke-opacity: 1; }
+  to { stroke-opacity: 0.7; }
+}
+
+@keyframes tip-pulse {
+  from { outline-offset: 1px; }
+  to { outline-offset: 4px; }
+}
+
+/* The marks stay, and hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .tip-spot circle,
+  .fight [data-tip='true'] {
+    animation: none;
+  }
+}

@@ -5,10 +5,11 @@ import { Brief } from './Brief';
 import { arrivalKindFor, strainOf } from '@game/arrivals';
 import { CASES, CASE_BY_ID, caseHasRule, type CaseDefinition } from '@game/content/cases';
 import { DEFENDER_ORDER } from '@game/content/defenders';
-import { MUTATIONS } from '@game/content/mutations';
+import { MUTATION_ORDER, MUTATIONS } from '@game/content/mutations';
 import { IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
 import type { StrainId } from '@game/types';
+import { inFahrenheit } from '@app/temperature';
 
 /**
  * `ARRIVALS_ENABLED` shipped `false` while the response was being measured, so every assertion that the
@@ -241,6 +242,7 @@ describe('the memory line', () => {
   });
 
   it('lists what the body carries in, and says nothing when it carries nothing', () => {
+    const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
     const props = { definition: forearm, strainClears: 0, memory: NO_MEMORY, onStartCase: noop, onBack: noop };
     const { rerender } = render(<Brief {...props} kept={[]} />);
     expect(screen.queryByTestId('brief-kept')).not.toBeInTheDocument();
@@ -251,5 +253,17 @@ describe('the memory line', () => {
       expect(kept).toHaveTextContent(MUTATIONS[id].name);
       expect(kept).toHaveTextContent(MUTATIONS[id].text);
     }
+    language.mockRestore();
   });
+
+  it.each([['en-GB', (text: string) => text], ['en-US', inFahrenheit]] as const)(
+    'gives a temperature in the unit a phone set to %s uses', (language, reads) => {
+      const spy = vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
+      const warm = MUTATION_ORDER.filter((id) => MUTATIONS[id].text.includes('°'));
+      expect(warm.length).toBeGreaterThan(0);
+      render(<Brief definition={forearm} strainClears={0} memory={NO_MEMORY} kept={warm} onStartCase={noop} onBack={noop} />);
+      for (const id of warm) expect(screen.getByTestId('brief-kept')).toHaveTextContent(reads(MUTATIONS[id].text));
+      spy.mockRestore();
+    },
+  );
 });

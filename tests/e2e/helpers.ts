@@ -136,3 +136,32 @@ export async function seedProfile(page: Page, profile: Profile): Promise<void> {
   // Drawn before anything goes elsewhere, for the same reason.
   await expect(screen(page)).toBeVisible();
 }
+
+/**
+ * Runs the game as fast as the machine can, for a test that needs a long fight behind it. Call it before
+ * the app is opened. Nothing is drawn, and frames do not wait for the screen, which on CI refreshes
+ * slowly. Each is a quarter of a second, the most the game takes at once. It plays the same fixed steps
+ * either way. `playSlow` goes back to an ordinary pace, for a moment that has to be caught.
+ */
+export async function playFast(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const skip = (): void => undefined;
+    for (const context of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      context.prototype.drawElements = skip;
+      context.prototype.drawArrays = skip;
+    }
+    WebGL2RenderingContext.prototype.drawElementsInstanced = skip;
+    WebGL2RenderingContext.prototype.drawArraysInstanced = skip;
+
+    let clock = 0;
+    window.requestAnimationFrame = (callback) => {
+      const slow = document.documentElement.dataset['pace'] === 'slow';
+      return window.setTimeout(() => { clock += slow ? 16 : 250; callback(clock); }, slow ? 16 : 0);
+    };
+    window.cancelAnimationFrame = (handle) => { window.clearTimeout(handle); };
+  });
+}
+
+export async function playSlow(page: Page): Promise<void> {
+  await page.evaluate(() => { document.documentElement.dataset['pace'] = 'slow'; });
+}

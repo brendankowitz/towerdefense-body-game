@@ -1,4 +1,5 @@
 import { BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_MAX } from '@game/content/rules';
+import { useThermometer } from '@app/temperature';
 
 const share = (temperature: number): number =>
   (temperature - BODY_TEMPERATURE) / (FEVER_MAX - BODY_TEMPERATURE);
@@ -16,12 +17,13 @@ interface HeatGaugeProps {
  * They do not until the germs speed up again, so it says so for that long.
  */
 export function HeatGauge({ temperature, relief }: HeatGaugeProps) {
+  const { reading } = useThermometer();
   const burning = temperature >= FEVER_BURN_AT;
   const level = burning ? 'burning' : temperature >= FEVER_BREAK_FROM ? 'fever' : 'rest';
 
   return (
     <div className="heat" data-testid="heat" data-level={level} data-relief={String(relief)}>
-      <span className="mono heat-figure" data-testid="heat-temperature">{`${temperature.toFixed(1)}°`}</span>
+      <span className="mono heat-figure" data-testid="heat-temperature">{reading(temperature)}</span>
       <div className="heat-tube" aria-hidden="true">
         <div className="heat-burn" style={{ left: `${String(share(FEVER_BURN_AT) * 100)}%` }} />
         <div className="heat-fill" style={{ width: `${String(share(temperature) * 100)}%` }} />

@@ -4,7 +4,7 @@ import { DEFENDERS } from '../../src/game/content/defenders';
 import { TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '../../src/game/content/rules';
 import { bodyAtFinalStand } from '../../src/game/testing';
 import type { DefenderKind, MutationId } from '../../src/game/types';
-import { onScreen, openCase, placeCell, seedProfile, takeFirstMutation, takeMutation } from './helpers';
+import { onScreen, openCase, placeCell, playFast, seedProfile, takeFirstMutation, takeMutation } from './helpers';
 
 /**
  * THE ONLY BALANCE-COUPLED TESTS IN THIS SUITE: the two promises below, and the run at the end.
@@ -119,22 +119,7 @@ const LAST_BOARD: readonly DefenderKind[] = ['mast', 'mast', 'phago', 'phago', '
 test.describe('the end of a later body', () => {
   test('a vaccinated body makes a last stand at the heart and wins the run', async ({ page }) => {
     test.setTimeout(120_000);
-    // Nothing here looks at the board, so nothing is drawn and frames do not wait for the screen, which
-    // on CI refreshes slowly. Each is a quarter of a second, the most the game takes at once. It plays
-    // the same fixed steps either way.
-    await page.addInitScript(() => {
-      const skip = (): void => undefined;
-      for (const context of [WebGLRenderingContext, WebGL2RenderingContext]) {
-        context.prototype.drawElements = skip;
-        context.prototype.drawArrays = skip;
-      }
-      WebGL2RenderingContext.prototype.drawElementsInstanced = skip;
-      WebGL2RenderingContext.prototype.drawArraysInstanced = skip;
-
-      let clock = 0;
-      window.requestAnimationFrame = (callback) => window.setTimeout(() => { clock += 250; callback(clock); }, 0);
-      window.cancelAnimationFrame = (handle) => { window.clearTimeout(handle); };
-    });
+    await playFast(page);
     const body = bodyAtFinalStand();
     await seedProfile(page, {
       ...body, front: { ...body.front, day: 24 }, kept: ['kissOfDeath', 'messyEater', 'longArms'],
