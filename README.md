@@ -166,16 +166,20 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
-| forearm | 16.3% | 11.4% | sinus | 18.1% | 11.9% |
-| throat | 14.5% | 3.0% | bronchitis | 14.0% | 4.0% |
-| stomach | 7.9% | 1.4% | relapse | 17.9% | 6.7% |
-| hand | 15.5% | 5.6% | vesper | 17.3% | 16.6% |
-| blister | 4.9% | 1.9% | heart | 25.8% | 20.3% |
-| measles | 6.0% | 1.7% | | | |
+| forearm | 16.1% | 11.3% | sinus | 17.4% | 16.9% |
+| throat | 14.2% | 1.7% | bronchitis | 13.2% | 3.7% |
+| stomach | 7.9% | 1.3% | relapse | 17.7% | 6.8% |
+| hand | 15.5% | 5.4% | vesper | 16.0% | 15.9% |
+| blister | 4.9% | 2.0% | heart | 25.9% | 19.8% |
+| measles | 6.0% | 1.5% | | | |
 
 The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
 starts there, and it is where a player learns the fever. Waiting for 41°, where the fever starts to
-burn, is better still on the last two: 21.8% on vesper and 28.7% on heart.
+burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
+
+Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
+leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two phagocytes in
+good spots won 8 fights of 8.
 
 Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
 4 to 7 points on relapse, vesper and heart.
