@@ -87,6 +87,9 @@ export function cellExpression(mood: CellMood): Expression {
   if (mood.relief > 0 && !mood.holding) {
     return { ...AT_EASE, eyes: 'happy', mouth: 'o', open: 0.3 + mood.relief * 0.3 };
   }
+  if (mood.resting && !mood.holding && mood.act >= 1) {
+    return { ...body, eyes: 'sleep', mouth: 'o', open: 0.12 + Math.sin(mood.clock * 2.4) * 0.1, sweat: false };
+  }
   return { ...body, ...moodOf(mood) };
 }
 
@@ -96,7 +99,6 @@ function moodOf(mood: CellMood): Partial<Expression> {
     case 'phago':
       if (mood.holding) return { eyes: 'wide', mouth: 'o', open: 0.85 + Math.sin(mood.clock * 18) * 0.12, turn: 0.3 };
       if (acting) return { eyes: 'shut', mouth: 'flat', puff: 1 };
-      if (mood.resting) return { eyes: 'sleep', mouth: 'o', open: 0.12 + Math.sin(mood.clock * 2.4) * 0.1, sweat: false };
       if (mood.charge > 0) return { mouth: 'o', open: 0.3, turn: 0.2 };
       return {};
     case 'anti':

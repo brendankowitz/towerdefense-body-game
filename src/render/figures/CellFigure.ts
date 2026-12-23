@@ -49,6 +49,7 @@ export class CellFigure extends Container {
   readonly #face: Face;
   readonly #costume: Costume;
   readonly #stars: readonly Sprite[];
+  readonly #zeds: readonly Sprite[];
 
   constructor(art: Art, kind: DefenderKind) {
     super();
@@ -57,7 +58,8 @@ export class CellFigure extends Container {
     this.addChild(this.#stretch);
     this.#costume = this.#dress(art);
     this.#stars = Array.from({ length: STARS }, () => centred(art, 'star'));
-    this.addChild(...this.#stars);
+    this.#zeds = [centred(art, 'zed'), centred(art, 'zed')];
+    this.addChild(...this.#stars, ...this.#zeds);
   }
 
   pose(pose: CellPose): void {
@@ -73,6 +75,15 @@ export class CellFigure extends Container {
       const a = pose.clock * 4 + (i / STARS) * Math.PI * 2 + 0.5;
       star.position.set(Math.cos(a) * R * 1.05, -R * 1.2 + Math.sin(a) * R * 0.3);
       star.rotation = a;
+    });
+
+    this.#zeds.forEach((zed, i) => {
+      zed.visible = pose.resting && !pose.stunned;
+      if (!zed.visible) return;
+      const k = (pose.clock / ZED_PERIOD + i / this.#zeds.length + 0.35) % 1;
+      zed.position.set(R * (0.75 + k * 0.7), -R * (0.8 + k * 0.8));
+      zed.scale.set(0.6 + k * 0.7);
+      zed.alpha = Math.min(1, Math.sin(k * Math.PI) * 1.6);
     });
   }
 
@@ -93,13 +104,12 @@ export class CellFigure extends Container {
     const skin = centred(art, 'cell-phago');
     const belly = centred(art, 'phago-belly');
     belly.position.y = R * 0.74;
-    const zeds = [centred(art, 'zed'), centred(art, 'zed')];
     const bulk = new Container();
     bulk.addChild(edge, skin, belly);
-    this.#stretch.body.addChild(bulk, this.#face, ...zeds);
+    this.#stretch.body.addChild(bulk, this.#face);
 
     return {
-      pose: ({ holding, act, look, full, resting, stunned, clock, seed }) => {
+      pose: ({ holding, act, look, full, clock, seed }) => {
         if (holding) {
           const gasp = Math.sin(clock * 22) * 0.03;
           this.#stretch.position.set(Math.cos(look) * R * 0.16, Math.sin(look) * R * 0.16);
@@ -112,15 +122,6 @@ export class CellFigure extends Container {
         edge.rotation = clock * 0.4 + seed;
         belly.visible = full > 0.04;
         belly.scale.set(0.35 + full * 0.75);
-
-        zeds.forEach((zed, i) => {
-          zed.visible = resting && !stunned;
-          if (!zed.visible) return;
-          const k = (clock / ZED_PERIOD + i / zeds.length + 0.35) % 1;
-          zed.position.set(R * (0.75 + k * 0.7), -R * (0.8 + k * 0.8));
-          zed.scale.set(0.6 + k * 0.7);
-          zed.alpha = Math.min(1, Math.sin(k * Math.PI) * 1.6);
-        });
       },
     };
   }

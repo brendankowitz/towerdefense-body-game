@@ -11,6 +11,7 @@ import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
 import { applyInflammation } from '@game/systems/hazards';
 import { loseTissue } from '@game/systems/heat';
+import { isNapping } from '@game/state';
 import type { MutationId, SimState } from '@game/types';
 import { addEnemy, bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
@@ -161,9 +162,9 @@ function energy(): number {
   return Number(screen.getByTestId('energy').textContent);
 }
 
-function tapSpot(host: HTMLElement, spotIndex: number): void {
-  const spot = CASE.spots[spotIndex];
-  if (spot === undefined) throw new Error(`case ${CASE.id} has no spot ${String(spotIndex)}`);
+function tapSpot(host: HTMLElement, spotIndex: number, onCase = CASE): void {
+  const spot = onCase.spots[spotIndex];
+  if (spot === undefined) throw new Error(`case ${onCase.id} has no spot ${String(spotIndex)}`);
   // Identity viewport and jsdom's zero-origin bounding box make client == world here.
   act(() => {
     host.dispatchEvent(new MouseEvent('pointerdown', {
@@ -843,6 +844,18 @@ describe('FightPage', () => {
     expect(screen.getByTestId('result-kills').textContent).toBe(String(INFLAMMATION_PER_PIP + 1));
     expect(screen.getByTestId('result-leaks').textContent).toBe('1');
     expect(screen.getByTestId('result-title').textContent).toBe('Your own body did this.');
+  });
+
+  it('sends a cell for a nap when it is tapped in a wave of an allergy case', async () => {
+    await renderFight('/play/sinus');
+    if (captured.state === undefined) throw new Error('createSimState was never called');
+    const { state } = captured;
+    tapSpot(board(), 0, CASE_BY_ID.sinus);
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.getByTestId('board-hint')).toHaveTextContent('NAP');
+
+    tapSpot(board(), 0, CASE_BY_ID.sinus);
+    expect(state.towers.map(isNapping)).toEqual([true]);
   });
 });
 

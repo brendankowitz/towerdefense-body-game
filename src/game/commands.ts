@@ -4,10 +4,10 @@ import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
 import { MUTATIONS } from './content/mutations';
 import {
-  BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_LEFT, FEVER_LEFT_MAX, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
-  TOWER_MAX_HP,
+  BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_LEFT, FEVER_LEFT_MAX, NAP_SECONDS, NAP_WAIT_SECONDS,
+  REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS, TOWER_MAX_HP,
 } from './content/rules';
-import { DEFAULT_SELECTION, createSimState } from './state';
+import { DEFAULT_SELECTION, createSimState, hasRule } from './state';
 import { resolveDeaths } from './systems/deaths';
 import { sumOf } from './systems/effects';
 import { canBreakFever, feverPayout, feverShare, rewardBreak, sweatOut } from './systems/heat';
@@ -44,7 +44,7 @@ export function selectDefender(state: SimState, kind: DefenderKind): void {
 }
 
 function createTower(kind: DefenderKind, spotIndex: number, x: number, y: number): Tower {
-  const base = { spotIndex, x, y, hp: TOWER_MAX_HP, stun: 0, matured: false };
+  const base = { spotIndex, x, y, hp: TOWER_MAX_HP, stun: 0, nap: 0, matured: false };
   switch (kind) {
     case 'phago': return { ...base, kind, holdingEnemyId: null, digested: 0, rest: 0 };
     case 'clot': return { ...base, kind };
@@ -133,9 +133,31 @@ export function matureDefender(state: SimState, spotIndex: number): boolean {
   return true;
 }
 
+/** Whether a tap would send this cell to sleep now. A clot does nothing it could leave off. */
+export function canNap(state: SimState, tower: Tower): boolean {
+  return state.phase === 'wave' && hasRule(state, 'allergy') && tower.kind !== 'clot' && tower.nap <= 0;
+}
+
+/**
+ * Sends a cell to sleep for a moment. Only where killing is what costs the player: cells choose their
+ * own targets, so without this the rule could be understood and still not be acted on. Anywhere else
+ * a stray tap would only lose a fight.
+ *
+ * A mouthful is let go rather than finished, because finishing it is the kill the player is refusing.
+ */
+export function takeNap(state: SimState, spotIndex: number): boolean {
+  const tower = towerAt(state, spotIndex);
+  if (tower === null || !canNap(state, tower)) return false;
+
+  tower.nap = NAP_SECONDS + NAP_WAIT_SECONDS;
+  if (tower.kind === 'phago') tower.holdingEnemyId = null;
+  return true;
+}
+
 export function startWave(state: SimState): void {
   if (!isBuildPhase(state)) return;
 
+  for (const tower of state.towers) tower.nap = 0;
   state.queue = buildQueue(state);
   state.spawnTimer = SPAWN_FIRST_DELAY;
   state.phase = 'wave';

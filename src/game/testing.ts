@@ -85,6 +85,7 @@ interface TowerBase {
   readonly y: number;
   hp: number;
   stun: number;
+  nap: number;
   matured: boolean;
 }
 
@@ -106,7 +107,7 @@ export function addTower<K extends DefenderKind>(
   y = 0,
   matured = false,
 ): Extract<Tower, { kind: K }> {
-  const tower = TOWER_BUILDERS[kind]({ spotIndex, x, y, hp: TOWER_MAX_HP, stun: 0, matured });
+  const tower = TOWER_BUILDERS[kind]({ spotIndex, x, y, hp: TOWER_MAX_HP, stun: 0, nap: 0, matured });
   state.towers.push(tower);
   return tower;
 }

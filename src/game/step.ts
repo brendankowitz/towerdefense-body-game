@@ -77,6 +77,8 @@ export function step(state: SimState, dt: number): void {
   }
 
   for (const tower of state.towers) {
+    // By the clock and not by the fever's pace: a nap is as long as the player has learned it is.
+    if (tower.nap > 0) tower.nap -= dt;
     if (tower.kind === 'mast' && tower.flash > 0) tower.flash -= dt;
   }
 

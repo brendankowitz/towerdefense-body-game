@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   isUnlocked, matureDefender, placeDefender, reabsorbDefender, reabsorbValue, refundOf,
-  selectDefender, startWave, toggleSpeed, towerAt, unlockedDefenders,
+  selectDefender, startWave, takeNap, toggleSpeed, towerAt, unlockedDefenders,
 } from './commands';
 import { createSimState } from './state';
+import { step } from './step';
+import { addEnemy, addTowerOnPath, simFor } from './testing';
 import { statsFor } from './systems/stats';
 import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf } from './content/maturation';
 import {
-  REABSORB_REFUND, SPAWN_FIRST_DELAY, TOWER_MAX_HP,
+  NAP_SECONDS, NAP_WAIT_SECONDS, REABSORB_REFUND, SPAWN_FIRST_DELAY, STEP_SECONDS, TOWER_MAX_HP,
 } from './content/rules';
 import type { DefenderKind, SimState } from './types';
 
@@ -536,5 +538,70 @@ describe('toggleSpeed', () => {
     expect(state.fast).toBe(true);
     toggleSpeed(state);
     expect(state.fast).toBe(false);
+  });
+});
+
+describe('sending a cell for a nap', () => {
+  const run = (state: SimState, seconds: number): void => {
+    for (let i = 0; i < Math.round(seconds / STEP_SECONDS); i += 1) step(state, STEP_SECONDS);
+  };
+
+  it('stops it harming what passes until it wakes by itself', () => {
+    for (const kind of ['phago', 'anti', 'nk', 'mast', 'mem'] as const) {
+      const state = simFor('sinus');
+      const cell = addTowerOnPath(state, kind, 100);
+      expect(takeNap(state, cell.spotIndex)).toBe(true);
+      const passing = addEnemy(state, 'pollen', { distance: 100 });
+      const { hp } = passing;
+      run(state, 0.5);
+      expect([passing.hp, passing.tag], kind).toEqual([hp, 0]);
+
+      run(state, NAP_SECONDS);
+      const next = addEnemy(state, 'pollen', { distance: 100 });
+      run(state, 0.5);
+      expect(next.hp < hp || next.tag > 0, kind).toBe(true);
+    }
+  });
+
+  it('cannot be had again until the wait is over, however often it is asked for', () => {
+    const state = simFor('sinus');
+    addEnemy(state, 'pollen', { distance: 0 });
+    const cell = addTowerOnPath(state, 'nk', 500);
+    let naps = 0;
+    const seconds = NAP_SECONDS + NAP_WAIT_SECONDS;
+    for (let i = 0; i < Math.round(seconds / STEP_SECONDS) - 1; i += 1) {
+      if (takeNap(state, cell.spotIndex)) naps += 1;
+      step(state, STEP_SECONDS);
+    }
+    expect(naps).toBe(1);
+    run(state, 0.1);
+    expect(takeNap(state, cell.spotIndex)).toBe(true);
+  });
+
+  it('lets go of a mouthful alive', () => {
+    const state = simFor('sinus');
+    const cell = addTowerOnPath(state, 'phago', 100);
+    const germ = addEnemy(state, 'pollen', { distance: 100 });
+    run(state, 0.3);
+    expect(cell.holdingEnemyId).toBe(germ.id);
+
+    takeNap(state, cell.spotIndex);
+    const { distance } = germ;
+    run(state, 0.3);
+    expect(state.enemies).toContain(germ);
+    expect(germ.distance).toBeGreaterThan(distance);
+  });
+
+  it('is only for a wave of a case where killing costs, and not for a clot', () => {
+    const refused = (caseId: 'forearm' | 'sinus', kind: DefenderKind, phase: SimState['phase']): boolean => {
+      const state = simFor(caseId);
+      const cell = addTowerOnPath(state, kind, 100);
+      state.phase = phase;
+      return !takeNap(state, cell.spotIndex);
+    };
+    expect(refused('sinus', 'phago', 'wave')).toBe(false);
+    expect(refused('forearm', 'phago', 'wave')).toBe(true);
+    expect(refused('sinus', 'phago', 'build')).toBe(true);
+    expect(refused('sinus', 'clot', 'wave')).toBe(true);
   });
 });

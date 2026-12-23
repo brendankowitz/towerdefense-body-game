@@ -57,6 +57,11 @@ interface TowerBase {
   hp: number;
   stun: number;
   /**
+   * Seconds until this cell can be sent for another nap. It is asleep for the first `NAP_SECONDS` of
+   * them (`isNapping`). Not a phagocyte's own `rest`, which it buys by eating.
+   */
+  nap: number;
+  /**
    * Whether this cell has been grown into its named matured form. A tier on the cell rather
    * than a kind of its own: a macrophage is a matured monocyte, same lineage, so `kind` never
    * changes and nothing that switches over the union gains a case (spec §5 naming policy).

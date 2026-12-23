@@ -1,5 +1,7 @@
 import { Container, Graphics, type Sprite } from 'pixi.js';
 import { BODY_TEMPERATURE, FEVER_BURN_AT, TOWER_MAX_HP } from '@game/content/rules';
+import { canNap } from '@game/commands';
+import { isNapping } from '@game/state';
 import { boardStats } from '@game/systems/stats';
 import type { DefenderKind, SimState, Tower } from '@game/types';
 import { learnedShare, memoryStage, type Director } from '../acting/Director';
@@ -28,6 +30,8 @@ const MATURED_SIZE = 1.14;
 /** Reach is a question asked while building. In a wave it steps back behind the fight. */
 const RANGE_ALPHA_BUILDING = 1;
 const RANGE_ALPHA_FIGHTING = 0.5;
+/** A napping cell reaches for nothing. */
+const RANGE_ALPHA_ASLEEP = 0.15;
 
 /** A crowd this size is as hard as a clot can be made to work. */
 const FULL_STRAIN = 4;
@@ -49,7 +53,7 @@ function hotness(state: SimState): number {
  * goes on running either way, and a cell straining at an empty vessel would be crying wolf.
  */
 function chargeOf(state: SimState, tower: Tower, hasQuarry: boolean): number {
-  if (!hasQuarry || state.phase !== 'wave') return 0;
+  if (!hasQuarry || isNapping(tower) || state.phase !== 'wave') return 0;
   switch (tower.kind) {
     case 'phago':
       return 1;
@@ -63,7 +67,7 @@ function chargeOf(state: SimState, tower: Tower, hasQuarry: boolean): number {
   }
 }
 
-/** Sleeping off a full load, as opposed to the moment's pause between one body and the next. */
+/** A phagocyte sleeping off a full load, as opposed to the moment's pause between one body and the next. */
 function isAsleep(state: SimState, tower: Tower): boolean {
   return tower.kind === 'phago' && tower.rest > boardStats(state, tower).gap;
 }
@@ -90,6 +94,7 @@ class TowerView {
   readonly #growth: Sprite;
   readonly #windGlow: Sprite;
   readonly #windRays: Sprite;
+  readonly #canNap: Sprite;
   readonly #bar: HealthBar;
   readonly #label = new Lettering();
   /** What the range was last painted for. Empty means never, so a recycled view always repaints. */
@@ -102,13 +107,17 @@ class TowerView {
     this.#windGlow = centred(art, 'glow');
     this.#windRays = centred(art, 'spark');
     this.#windGlow.tint = WIND_TINT;
+    this.#canNap = centred(art, 'zed');
+    this.#canNap.scale.set((CELL_RADIUS / UNIT) * 0.8);
+    this.#canNap.position.set(CELL_RADIUS * 0.95, -CELL_RADIUS * 0.95);
+    this.#canNap.alpha = 0.6;
     this.#bar = new HealthBar(art);
     this.#bar.position.y = HEALTH_OFFSET;
     this.#label.position.y = XP_LABEL_OFFSET;
     const shadow = centred(art, 'shadow');
     shadow.position.y = CELL_RADIUS;
     this.root.addChild(
-      shadow, this.#windGlow, this.#windRays, this.#collar, this.#growth, this.#bar, this.#label,
+      shadow, this.#windGlow, this.#windRays, this.#collar, this.#growth, this.#bar, this.#label, this.#canNap,
     );
   }
 
@@ -155,6 +164,11 @@ class TowerView {
       this.#growth.alpha = growthRingAlpha(growthAge);
     }
     this.#bar.show(tower.hp / TOWER_MAX_HP);
+  }
+
+  /** A small, still z where a nap is there to be had. It is the only sign that a tap does anything. */
+  showCanNap(can: boolean): void {
+    this.#canNap.visible = can;
   }
 
   /** `lit` runs from 1 down to 0. It only fades, so reduced motion has nothing to take out of it. */
@@ -257,9 +271,11 @@ export class TowerLayer {
         tower, this.#poseOf(state, director, tower, heat), breath,
         still ? Number.POSITIVE_INFINITY : memory?.grownAge ?? Number.POSITIVE_INFINITY,
       );
+      view.showCanNap(canNap(state, tower));
       view.showSecondWind(director.secondWind);
       view.showRange(
-        tower.kind, boardStats(state, tower).range, fighting ? RANGE_ALPHA_FIGHTING : RANGE_ALPHA_BUILDING,
+        tower.kind, boardStats(state, tower).range,
+        !fighting ? RANGE_ALPHA_BUILDING : isNapping(tower) ? RANGE_ALPHA_ASLEEP : RANGE_ALPHA_FIGHTING,
       );
       view.showLearned(tower.kind === 'mem' ? Math.round(tower.xp) : null);
       view.root.position.set(tower.x, tower.y);
@@ -279,7 +295,7 @@ export class TowerLayer {
       act: director.moveProgress(spot),
       stunned: tower.stun > 0,
       holding: tower.kind === 'phago' && tower.holdingEnemyId !== null,
-      resting: isAsleep(state, tower),
+      resting: isNapping(tower) || isAsleep(state, tower),
       full: fullnessOf(state, tower),
       stage: tower.kind === 'mem' ? memoryStage(learnedShare(state, tower)) : 0,
       snapping: flash > 0,
