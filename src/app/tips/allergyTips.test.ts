@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { breakFever, startWave } from '@game/commands';
-import { FEVER_BREAK_FROM, INFLAMMATION_PER_PIP } from '@game/content/rules';
+import { FEVER_BREAK_FROM, INFLAMMATION_PER_PIP, NAP_SECONDS } from '@game/content/rules';
 import { createFreshProfile } from '@game/progression';
 import { createSimState } from '@game/state';
 import { applyInflammation } from '@game/systems/hazards';
+import { addTower } from '@game/testing';
 import type { SimState } from '@game/types';
 import { ALLERGY_TIPS } from './allergyTips';
 import { lesson, type Lesson } from './lesson';
@@ -47,7 +48,11 @@ describe('the tips of a first allergy', () => {
     startWave(state);
     const now = countTo(lesson(ALLERGY_TIPS), state, 1);
     expect(now.tip(state)?.target).toEqual({ on: 'count' });
-    expect(now.tip(state)?.text).toContain(String(INFLAMMATION_PER_PIP));
+    // Nothing here could nap, a clot included, so it is not asked for.
+    addTower(state, 'clot', 0);
+    expect(now.tip(state)?.text).toContain(`At ${String(INFLAMMATION_PER_PIP)}`);
+    addTower(state, 'anti', 1);
+    expect(now.tip(state)?.text).toContain(`naps ${String(NAP_SECONDS)} seconds`);
     expect(now.isLearned).toBe(true);
     expect(now.isOver).toBe(false);
   });

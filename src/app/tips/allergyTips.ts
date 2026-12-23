@@ -1,5 +1,5 @@
 import { isBuildPhase } from '@game/commands';
-import { INFLAMMATION_PER_PIP } from '@game/content/rules';
+import { INFLAMMATION_PER_PIP, NAP_SECONDS } from '@game/content/rules';
 import type { SimState } from '@game/types';
 import type { TipSet } from './lesson';
 import { isFeverish } from './tips';
@@ -40,8 +40,12 @@ export const ALLERGY_TIPS: TipSet<AllergyDone> = {
       return { text: 'Break the fever: it calms the inflammation too.', target: { on: 'fever' } };
     }
     if (!done.counted || done.charged) return null;
+    // A clot cannot nap, so a board of nothing else is told what the count is for instead.
+    const canRest = state.towers.some(({ kind }) => kind !== 'clot');
     return {
-      text: `Each kill inflames you. At ${String(INFLAMMATION_PER_PIP)} you lose tissue.`,
+      text: canRest
+        ? `Each kill inflames you. Tap a cell: it naps ${String(NAP_SECONDS)} seconds.`
+        : `Each kill inflames you. At ${String(INFLAMMATION_PER_PIP)} you lose tissue.`,
       target: { on: 'count' },
     };
   },
