@@ -1,27 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceToNextWave, breakFever, placeDefender, startWave, takeMutation,
+  advanceToNextWave, breakFever, placeDefender, restartCase, startWave, takeMutation,
 } from '../commands';
 import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
 import { PATHOGENS } from '../content/pathogens';
+import { PATIENTS, PATIENT_ORDER } from '../content/patients';
 import {
   BODY_TEMPERATURE, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL,
-  MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
+  IMMUNITY_MAX, MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
 } from '../content/rules';
 import { hashState } from '../hash';
 import { createSimState } from '../state';
 import { step } from '../step';
 import { addEnemy } from '../testing';
-import type { DefenderKind, Heat, MutationId, PathogenKind, SimState } from '../types';
+import type { DefenderKind, Heat, MutationId, PathogenKind, PatientId, SimState } from '../types';
 import { resolveDeaths } from './deaths';
 import { awardKill } from './economy';
 import { applyFever, bodyHealth, dealMutations, feverPace, feverPayout } from './heat';
 import { boardStats, statsFor } from './stats';
 
-function hot(options: { day?: number; seed?: number } = {}): SimState & { heat: Heat } {
+function hot(
+  options: { day?: number; seed?: number; patient?: PatientId; kept?: readonly MutationId[] } = {},
+): SimState & { heat: Heat } {
   const state = createSimState({
     caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: options.day ?? 3, totalKills: 0,
-    heat: { seed: options.seed ?? 1 },
+    heat: {
+      seed: options.seed ?? 1,
+      ...(options.patient === undefined ? {} : { patient: options.patient }),
+      ...(options.kept === undefined ? {} : { kept: options.kept }),
+    },
   });
   state.phase = 'wave';
   return state as SimState & { heat: Heat };
@@ -185,8 +192,11 @@ describe('the draft', () => {
   });
 
   it('names only stats the cell has, so no card is a silent dud', () => {
-    for (const id of MUTATION_ORDER) {
-      for (const [kind, factors] of Object.entries(MUTATIONS[id].stats ?? {})) {
+    const sources = [...MUTATION_ORDER.map((id) => MUTATIONS[id]), ...PATIENT_ORDER.map((id) => PATIENTS[id])];
+    for (const source of sources) {
+      const { id } = source;
+      const { stats } = 'effects' in source ? source.effects : source;
+      for (const [kind, factors] of Object.entries(stats ?? {})) {
         for (const field of Object.keys(factors)) {
           expect(statsFor({ kind: kind as DefenderKind, matured: false }), `${id}: ${kind}.${field}`).toHaveProperty(field);
         }
@@ -203,6 +213,81 @@ describe('the draft', () => {
     resolveDeaths(state, new Set());
     expect(state.enemies).toHaveLength(0);
     expect(state.waveKills).toBe(3);
+  });
+});
+
+describe('mutations kept from earlier cases', () => {
+  it('are in effect from the first wave, are never offered again, and come back on a restart', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const state = hot({ seed, kept: ['bottomless', 'longArms'] });
+      dealMutations(state);
+      expect(state.heat.offer).toHaveLength(MUTATION_CHOICES);
+      expect(state.heat.offer).not.toContain('bottomless');
+      expect(state.heat.offer).not.toContain('longArms');
+    }
+
+    const state = hot({ patient: 'marathoner', kept: ['bottomless'] });
+    const cell = { kind: 'phago', matured: false } as const;
+    expect(boardStats(state, cell).capacity).toBeGreaterThan(statsFor(cell).capacity);
+    state.heat.offer = ['slowBurn'];
+    takeMutation(state, 'slowBurn');
+    const again = restartCase(state);
+    expect(again.heat?.mutations).toEqual(['bottomless']);
+    expect(again.heat?.patient).toBe('marathoner');
+  });
+
+  it('cannot be a grant, which would be paid for again or not at all', () => {
+    for (const id of MUTATION_ORDER) {
+      const { energy, tissue, keepable } = MUTATIONS[id];
+      expect(keepable, id).toBe(energy === undefined && tissue === undefined);
+    }
+  });
+});
+
+describe('patients', () => {
+  /** What holds the golden run and every measured clear rate to the game a new player meets. */
+  it('leaves an ordinary body exactly as the game was before there were patients', () => {
+    expect(PATIENTS.ordinary.effects).toEqual({});
+    expect(PATIENTS.ordinary.immunity).toEqual({ staph: 0, film: 0, virus: 0 });
+    expect(PATIENTS.ordinary.learns).toBe(1);
+    expect(PATIENTS.ordinary.bank).toBeUndefined();
+    expect(hot().heat.patient).toBe('ordinary');
+  });
+
+  it('starts every patient inside the limits a profile is held to', () => {
+    for (const id of PATIENT_ORDER) {
+      const { immunity, learns } = PATIENTS[id];
+      for (const held of Object.values(immunity)) {
+        expect(held, id).toBeGreaterThanOrEqual(0);
+        expect(held, id).toBeLessThan(IMMUNITY_MAX);
+      }
+      expect(Number.isInteger(learns) && learns >= 1, id).toBe(true);
+      expect(hot({ patient: id }).tissue, id).toBeGreaterThan(1);
+    }
+  });
+
+  it('heats and cools a marathoner faster than an ordinary body', () => {
+    const [ordinary, marathoner] = [hot(), hot({ patient: 'marathoner' })];
+    for (const state of [ordinary, marathoner]) {
+      addEnemy(state, 'staph', { hp: 0 });
+      resolveDeaths(state, new Set());
+    }
+    expect(marathoner.heat.temperature).toBeGreaterThan(ordinary.heat.temperature);
+
+    for (const state of [ordinary, marathoner]) {
+      state.heat.temperature = 40;
+      applyFever(state, 1);
+    }
+    expect(marathoner.heat.temperature).toBeLessThan(ordinary.heat.temperature);
+  });
+
+  it('opens a toddler\'s case short of tissue, and slows a grandparent\'s cells under a mutation too', () => {
+    expect(hot({ patient: 'toddler' }).tissue).toBeLessThan(TISSUE_PIPS);
+
+    const cell = { kind: 'nk', matured: false } as const;
+    const quick = hot({ kept: ['triggerHappy'] });
+    const slow = hot({ patient: 'grandparent', kept: ['triggerHappy'] });
+    expect(boardStats(slow, cell).rate).toBeGreaterThan(boardStats(quick, cell).rate);
   });
 });
 

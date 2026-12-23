@@ -171,6 +171,9 @@ export type MutationId =
   | 'bottomless' | 'longArms' | 'kissOfDeath' | 'hotBlooded' | 'coldSweat'
   | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells';
 
+/** Whose body this is. See `PATIENTS`. */
+export type PatientId = 'ordinary' | 'marathoner' | 'toddler' | 'grandparent';
+
 /** The fever and the draft: everything a case carries only when it is played under both. */
 export interface Heat {
   /** Degrees. Rests at `BODY_TEMPERATURE`. */
@@ -179,7 +182,11 @@ export interface Heat {
   burnTimer: number;
   /** What this case's drafts are dealt from. */
   readonly seed: number;
-  /** Taken so far, in order. */
+  /** Whose body it is. Its effects apply beside the mutations'. */
+  readonly patient: PatientId;
+  /** What came in with the player from earlier cases, so that a restart brings it back. */
+  readonly kept: readonly MutationId[];
+  /** Everything in effect: what was kept, then what was taken here, in order. */
   mutations: readonly MutationId[];
   /** Waiting to be chosen from. Empty except between a held wave and the pick. */
   offer: readonly MutationId[];
