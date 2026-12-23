@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PATIENTS, PATIENT_ORDER } from '@game/content/patients';
-import { IMMUNITY_MAX } from '@game/content/rules';
-import { STRAIN_NAME } from '@game/content/vaccines';
+import { IMMUNITY_MAX, LAST_STAND_FROM } from '@game/content/rules';
+import { STRAIN_NAME, STRAIN_ROWS } from '@game/content/vaccines';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
@@ -20,9 +20,9 @@ async function settle(): Promise<void> {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 
-async function renderChoice(profile: Profile = PLAYED): Promise<void> {
+async function renderChoice(profile: Profile = PLAYED): Promise<ReturnType<typeof render>> {
   localStorage.setItem(STORAGE_KEY, encode(profile));
-  render(
+  const result = render(
     <ProfileProvider>
       <MemoryRouter initialEntries={['/new-body']}>
         <PatientPage />
@@ -31,6 +31,7 @@ async function renderChoice(profile: Profile = PLAYED): Promise<void> {
     </ProfileProvider>,
   );
   await settle();
+  return result;
 }
 
 function stored(): Profile {
@@ -71,9 +72,20 @@ describe('PatientPage', () => {
     expect(stored().immunity).toEqual({ ...PATIENTS.ordinary.immunity, film: IMMUNITY_MAX });
   });
 
+  it('says what the vaccines are worth now, and warns of a last stand only when one is coming', async () => {
+    const { unmount } = await renderChoice({ ...PLAYED, vaccines: ['film'] });
+    expect(screen.getByTestId('vaccine-note')).toHaveTextContent('no longer keeps outbreaks away');
+    expect(screen.getByTestId('vaccine-note')).not.toHaveTextContent('last stand');
+    unmount();
+    localStorage.clear();
+    await renderChoice({ ...PLAYED, vaccines: STRAIN_ROWS.slice(0, LAST_STAND_FROM).map((row) => row.key) });
+    expect(screen.getByTestId('vaccine-note')).toHaveTextContent('expect a last stand at the heart');
+  });
+
   it('says nothing about vaccines before there are any', async () => {
     await renderChoice();
     expect(screen.queryByTestId('vaccine-list')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('vaccine-note')).not.toBeInTheDocument();
   });
 
   it('gives nothing up for going back', async () => {

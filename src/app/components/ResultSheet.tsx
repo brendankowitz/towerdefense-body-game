@@ -21,6 +21,10 @@ interface ResultSheetProps {
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;
+  /** That same fight with every region held, so that winning it wins the run. */
+  readonly finalStand: boolean;
+  /** Whether the next body starts with any vaccine: the one thing a lost run leaves behind. */
+  readonly vaccinated: boolean;
   /** What winning this case teaches the body. Only read on a case won. */
   readonly lesson: Lesson;
   /** Mutations to choose from. While there are any, choosing one is how the player goes on. */
@@ -63,7 +67,8 @@ function copyFor(props: ResultSheetProps): Copy {
         cta: `Build for wave ${String(wave + 1)}`,
         accent: palette.frontline.css,
         reward: `+${String(WAVE_CLEAR_ENERGY)}`,
-        canLeave: true,
+        // Nothing presses on a body at its final stand, so leaving would be a free second try.
+        canLeave: !props.finalStand,
         leaks: props.leaks,
         leaksCaption: 'Got through',
       };
@@ -74,7 +79,9 @@ function copyFor(props: ResultSheetProps): Copy {
         body: props.lastStand
           // What the win actually did to the map, said here because it is the one result in the
           // game that changes more ground than the region it was fought over (`holdCore`).
-          ? 'The sickness is off the core and off every road to it. It has to take all of them again to come back.'
+          ? props.finalStand
+            ? 'The sickness has nowhere left to go.'
+            : 'The sickness is off the core and off every road to it. It has to take all of them again to come back.'
           : `Tissue is closing on its own now.${props.lesson === 'learned' ? ' Immunity to this strain went up.' : ''}`,
         cta: 'Back to the body',
         accent: palette.support.css,
@@ -94,7 +101,7 @@ function copyFor(props: ResultSheetProps): Copy {
         // promise a tomorrow the map is about to say does not exist. Stated as a fact, once,
         // because that is all it is.
         body: props.lastStand
-          ? 'This run is over. A new body starts from day one.'
+          ? `This run is over. A new body starts from day one.${props.vaccinated ? ' Your vaccines go with you.' : ''}`
           : 'The region is lost for today. What you learned stays with you.',
         cta: props.lastStand ? 'End the run' : 'Come back tomorrow',
         accent: palette.threat.css,

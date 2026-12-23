@@ -1,12 +1,17 @@
 import { IonContent, IonPage } from '@ionic/react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import { CASES, CASE_BY_ID } from '@game/content/cases';
+import { isFinalStand, isLastStand } from '@game/front';
 import { blocksAmnesia } from '@game/progression';
 import { immunityFor } from '@game/state';
 import type { CaseId } from '@game/types';
 import { Brief } from '@app/components/Brief';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
+
+/** The heart when the sickness has gathered there: no road has fallen, so the case's own story is not true. */
+const FINAL_STAND_STORY = 'Every region is yours, and the sickness has gathered here. Win, and the body is safe. '
+  + 'Lose, and the body is lost, but not your vaccines.';
 
 function isCaseId(value: string): value is CaseId {
   return CASES.some((definition) => definition.id === value);
@@ -18,7 +23,9 @@ export function BriefPage() {
   const { profile } = useProfile();
 
   if (!isCaseId(caseId)) return <Redirect to="/" />;
-  const definition = CASE_BY_ID[caseId];
+  const definition = isLastStand(caseId) && isFinalStand(profile.front)
+    ? { ...CASE_BY_ID[caseId], story: FINAL_STAND_STORY }
+    : CASE_BY_ID[caseId];
 
   const strainClears = profile.immunity[definition.credits];
   // The same masking `createLoop` hands `createSimState` on the next screen, from the same

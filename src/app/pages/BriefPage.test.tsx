@@ -6,6 +6,7 @@ import { BriefPage } from './BriefPage';
 import { CASES, CASE_BY_ID } from '@game/content/cases';
 import { blocksAmnesia, createFreshProfile, type Profile } from '@game/progression';
 import { IMMUNITY_MAX } from '@game/content/rules';
+import { bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import type { StrainId } from '@game/types';
@@ -50,6 +51,17 @@ describe('BriefPage', () => {
     await renderBrief('/brief/forearm');
     expect(screen.getByText(CASE_BY_ID.forearm.title)).toBeInTheDocument();
     expect(screen.getByText(CASE_BY_ID.forearm.region)).toBeInTheDocument();
+  });
+
+  it('tells the heart as it is: roads fallen, or every region held and the sickness gathered', async () => {
+    const { unmount } = await renderBrief('/brief/heart');
+    expect(screen.getByText(CASE_BY_ID.heart.story)).toBeInTheDocument();
+    unmount();
+
+    seedProfile(bodyAtFinalStand());
+    await renderBrief('/brief/heart');
+    expect(screen.getByText(/the sickness has gathered here/)).toBeInTheDocument();
+    expect(screen.queryByText(CASE_BY_ID.heart.story)).not.toBeInTheDocument();
   });
 
   it('reports progress toward the credited strain from the fresh profile', async () => {

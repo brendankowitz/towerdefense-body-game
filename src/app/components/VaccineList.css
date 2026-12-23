@@ -4,6 +4,13 @@
   gap: 6px;
 }
 
+/* The list and what it is worth now, read as one thing where the next body is chosen. */
+.patient-vaccines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .vaccine-list ul {
   margin: 0;
   padding: 0;

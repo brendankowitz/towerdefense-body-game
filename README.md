@@ -234,6 +234,8 @@ first seven boards had in common.
 - **The last cases are easier than the target.** Relapse, vesper and heart clear on 17 to 26% of
   boards for a player who breaks fevers, and on more for one who also grows cells.
 - **On vesper, when to break decides whether it pays.** At 40.5° it is no better than never breaking.
+- **Vaccines hardly change a weak player's odds.** With three of them the germs at the last stand cancel
+  most of what they give, and a good player still wins nine later bodies in ten.
 - **The throat still leaves energy over.** On day 2 no cell can be grown yet, and its winners finish
   with about 1,300. Winners of the other virus cases who grow their cells finish with 740 to 790.
 - **iOS has been built for a simulator** — see below. A physical iPhone has not run it.

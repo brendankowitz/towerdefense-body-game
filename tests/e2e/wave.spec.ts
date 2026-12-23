@@ -2,18 +2,20 @@ import { expect, test } from '@playwright/test';
 import { CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS } from '../../src/game/content/defenders';
 import { TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '../../src/game/content/rules';
+import { bodyAtFinalStand } from '../../src/game/testing';
 import type { DefenderKind, MutationId } from '../../src/game/types';
-import { onScreen, openCase, placeCell, takeFirstMutation, takeMutation } from './helpers';
+import { onScreen, openCase, placeCell, seedProfile, takeFirstMutation, takeMutation } from './helpers';
 
 /**
- * THE ONLY TWO BALANCE-COUPLED TESTS IN THIS SUITE.
+ * THE ONLY BALANCE-COUPLED TESTS IN THIS SUITE: the two promises below, and the run at the end.
  *
  * Spec §13.1, and the design's pacing promise: the opening wave of the first case is winnable
  * with the starter cell alone, and the case as a whole is winnable on a board a player can
  * afford. Every other spec in `tests/e2e/` asserts mechanics and navigation and never an outcome
  * that depends on damage-per-second beating hit-points-over-distance. These two do depend on
  * exactly that, on purpose. If a retune breaks one, the design has broken and not the test —
- * retune, or change the promise deliberately. Do not add a third test of this shape.
+ * retune, or change the promise deliberately. Do not add another test of this shape. The last one
+ * here is about what follows a win, and only needs its fight won: its board has room to spare.
  *
  * Both boards below came out of `npm run sweep` (`tests/sweep/`), which plays every affordable
  * board of every case through the real simulation. When a tuning moves, re-run it and take the
@@ -105,4 +107,54 @@ test('clearing a case banks the reward and the clear survives a reload', async (
   await expect(onScreen(page, 'held-count')).toHaveText(/^1 \//);
   await page.reload();
   await expect(onScreen(page, 'held-count')).toHaveText(/^1 \//);
+});
+
+/**
+ * The end of a later body, through the app: every region held, the sickness gathered at the heart,
+ * and the run won there. The board won with 40 of 40 drafts, never breaking a fever and always taking
+ * the first card, so a retune has a long way to go before it reaches this.
+ */
+const LAST_BOARD: readonly DefenderKind[] = ['mast', 'mast', 'phago', 'phago', 'phago'];
+
+test.describe('the end of a later body', () => {
+  // One pixel a point instead of three: the drawing is most of what this waits for.
+  test.use({ deviceScaleFactor: 1 });
+
+  test('a vaccinated body makes a last stand at the heart and wins the run', async ({ page }) => {
+    // Every frame is told that fifteen times as long has passed. The game takes the same fixed steps
+    // either way, only more of them a frame, so a whole case takes about as long as one wave.
+    await page.addInitScript(() => {
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => ask((now) => { callback(now * 15); });
+    });
+    const body = bodyAtFinalStand();
+    await seedProfile(page, {
+      ...body, front: { ...body.front, day: 24 }, kept: ['kissOfDeath', 'messyEater', 'longArms'],
+    });
+
+    await expect(onScreen(page, 'run-won')).toHaveCount(0);
+    await expect(onScreen(page, 'pick-heart')).toContainText('It waits here until you are ready.');
+    await onScreen(page, 'pick-heart').click();
+    await onScreen(page, 'get-in-there').click();
+    await onScreen(page, 'speed').click();
+
+    const { waves } = CASE_BY_ID.heart;
+    for (let wave = 1; wave <= waves.length; wave += 1) {
+      for (const [spot, kind] of LAST_BOARD.entries()) {
+        if (await onScreen(page, `cell-chip-${String(spot)}`).count() > 0) continue;
+        if (Number(await onScreen(page, 'energy').innerText()) < DEFENDERS[kind].cost) continue;
+        await placeCell(page, 'heart', kind, spot);
+      }
+      await onScreen(page, 'start-wave').click();
+      await expect(onScreen(page, 'result-kicker')).toBeVisible({ timeout: 30_000 });
+      await expect(onScreen(page, 'leave')).toHaveCount(0);
+      if (wave < waves.length) await takeFirstMutation(page);
+      else await onScreen(page, 'result-cta').click();
+    }
+
+    await expect(page).toHaveURL('/');
+    await expect(onScreen(page, 'run-won')).toBeVisible();
+    await page.reload();
+    await expect(onScreen(page, 'run-won')).toBeVisible();
+  });
 });
