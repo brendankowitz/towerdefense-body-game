@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS } from '../../src/game/content/defenders';
 import { TISSUE_PIPS, WAVE_CLEAR_ENERGY } from '../../src/game/content/rules';
-import type { DefenderKind } from '../../src/game/types';
-import { onScreen, openCase, placeCell, takeFirstMutation } from './helpers';
+import type { DefenderKind, MutationId } from '../../src/game/types';
+import { onScreen, openCase, placeCell, takeFirstMutation, takeMutation } from './helpers';
 
 /**
  * THE ONLY TWO BALANCE-COUPLED TESTS IN THIS SUITE.
@@ -71,6 +71,14 @@ const WINNING_BOARD: readonly (readonly [DefenderKind, number])[] = [
   ['phago', 2], ['phago', 3], ['phago', 4], ['anti', 0], ['anti', 1],
 ];
 
+/**
+ * What this player looks for in a draft, best first. They never break a fever, so the first card on
+ * offer will not do: one that heats the body faster burns this board down by the last wave.
+ */
+const WANTED: readonly MutationId[] = [
+  'kissOfDeath', 'messyEater', 'slowBurn', 'longArms', 'boilingPoint', 'scarTissue', 'stemCells',
+];
+
 test('clearing a case banks the reward and the clear survives a reload', async ({ page }) => {
   test.setTimeout(600_000);
   await openCase(page, 'forearm');
@@ -89,7 +97,7 @@ test('clearing a case banks the reward and the clear survives a reload', async (
     await onScreen(page, 'start-wave').click();
     await expect(onScreen(page, 'result-kicker')).toBeVisible({ timeout: 120_000 });
     await expect(onScreen(page, 'result-leaks')).toHaveText('0');
-    if (wave < FOREARM.waves.length) await takeFirstMutation(page);
+    if (wave < FOREARM.waves.length) await takeMutation(page, WANTED);
     else await onScreen(page, 'result-cta').click();
   }
 

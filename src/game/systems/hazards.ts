@@ -15,7 +15,7 @@ import { positionAt } from '../path';
 import { createRng } from '../rng';
 import { distance, hasRule } from '../state';
 import type { Dormant, Enemy, SimState } from '../types';
-import { bodyHealth } from './heat';
+import { bodyHealth, loseTissue } from './heat';
 
 /**
  * Wound cases bleed energy every second until a clot exists. Clamped here rather than in the
@@ -105,7 +105,7 @@ export function applyInflammation(state: SimState): void {
   if (state.inflammation < INFLAMMATION_PER_PIP) return;
 
   state.inflammation -= INFLAMMATION_PER_PIP;
-  state.tissue -= 1;
+  loseTissue(state, 1);
 }
 
 /**

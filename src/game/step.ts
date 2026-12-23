@@ -4,7 +4,7 @@ import { acquireHolds, runDefenders } from './systems/damage';
 import { resolveDeaths } from './systems/deaths';
 import { applyDormantWake, applyWoundBleed } from './systems/hazards';
 import { applyMovement } from './systems/movement';
-import { applyFever, dealMutations, feverPace } from './systems/heat';
+import { applyFever, cellPace, dealMutations, scaldBodies } from './systems/heat';
 import { applySpawn } from './systems/spawn';
 import type { SimState } from './types';
 
@@ -60,7 +60,8 @@ export function step(state: SimState, dt: number): void {
   acquireHolds(state, held, dead);
 
   applyMovement(state, dt, held, dead);
-  runDefenders(state, dt * feverPace(state), dead);
+  scaldBodies(state, dt);
+  runDefenders(state, dt * cellPace(state), dead);
 
   // The single gate for the whole feature: every clear rate in cases.ts, and the golden
   // snapshot, were measured with this off, so a call for help and the arrival answering it stay

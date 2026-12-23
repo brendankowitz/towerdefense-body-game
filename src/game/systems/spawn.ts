@@ -9,6 +9,7 @@ import { positionAt } from '../path';
 import { createRng, waveSeed } from '../rng';
 import { hasRule } from '../state';
 import type { PathogenKind, SimState } from '../types';
+import { factorOf } from './effects';
 import { bodyHealth } from './heat';
 
 /** Entries are expanded in wave-table order, then shuffled with the wave's own seeded generator. */
@@ -72,5 +73,5 @@ export function applySpawn(state: SimState, dt: number): void {
     state.nextEnemyId += 1;
   }
 
-  state.spawnTimer = spawnInterval(state.waveIndex);
+  state.spawnTimer = spawnInterval(state.waveIndex) * factorOf(state.heat, (effects) => effects.spacing);
 }

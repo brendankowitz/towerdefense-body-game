@@ -3,6 +3,7 @@ import { PATHOGENS } from '@game/content/pathogens';
 import { BODY_TEMPERATURE, FEVER_BREAK_FROM, FEVER_BURN_AT } from '@game/content/rules';
 import { feverPayout } from '@game/systems/heat';
 import { boardStats } from '@game/systems/stats';
+import { canTag } from '@game/systems/targeting';
 import type {
   Arrival, Beam, DefenderKind, Enemy, MemoryTower, PathogenKind, SimState, Tower,
 } from '@game/types';
@@ -566,7 +567,7 @@ function quarryOf(state: SimState, tower: Tower): Enemy | null {
       continue;
     }
     if (!near(tower.x, tower.y, enemy.x, enemy.y, range)) continue;
-    if (tower.kind === 'anti' && (enemy.tag > 0 || PATHOGENS[enemy.kind].noTag === true)) continue;
+    if (tower.kind === 'anti' && (enemy.tag > 0 || !canTag(state, enemy))) continue;
     const score = tower.kind === 'nk' ? -enemy.hp / enemy.maxHp : enemy.distance;
     if (score > bestScore) [bestScore, best] = [score, enemy];
   }

@@ -1,12 +1,13 @@
 import { noteRecognition } from '../arrivals';
-import { PATHOGENS } from '../content/pathogens';
-import { TAGGED_BURST_MULTIPLIER } from '../content/rules';
+import { BURST_ON_DEATH_RADIUS, TAGGED_BURST_MULTIPLIER } from '../content/rules';
+import { distance } from '../state';
 import type {
-  AntibodyTower, MastTower, MemoryTower, NkTower, PhagocyteTower, SimState,
+  AntibodyTower, Enemy, MastTower, MemoryTower, NkTower, PhagocyteTower, SimState,
 } from '../types';
+import { factorOf, sumOf } from './effects';
 import { boardStats } from './stats';
 import {
-  armourMultiplier, inRange, isAlive, isTagged, pickLeader, pickMostWounded,
+  armourMultiplier, canTag, inRange, isAlive, isTagged, pickLeader, pickMostWounded,
 } from './targeting';
 
 /**
@@ -49,9 +50,18 @@ function engulf(state: SimState, tower: PhagocyteTower, dt: number): void {
     return;
   }
 
-  const digested = boardStats(state, tower).dps * armourMultiplier(state, prey) * dt;
+  const bite = boardStats(state, tower).dps * dt;
+  const digested = bite * armourMultiplier(state, prey);
   prey.hp -= digested;
   tower.digested += digested;
+
+  // Not banked: what lands on the neighbours was never swallowed.
+  const spilled = bite * sumOf(state.heat, (effects) => effects.spill);
+  if (spilled === 0) return;
+  for (const other of state.enemies) {
+    if (other === prey || distance(prey.x, prey.y, other.x, other.y) > BURST_ON_DEATH_RADIUS) continue;
+    other.hp -= spilled * armourMultiplier(state, other);
+  }
 }
 
 /** Marks everything in reach at once. A tag strips armour, burns, and pays more on the kill. */
@@ -64,7 +74,7 @@ function tag(state: SimState, tower: AntibodyTower, dt: number, dead: ReadonlySe
   for (const enemy of state.enemies) {
     if (!isAlive(enemy, dead)) continue;
     if (!inRange(tower, enemy, stats.range)) continue;
-    if (PATHOGENS[enemy.kind].noTag === true) continue;
+    if (!canTag(state, enemy)) continue;
     // A mark that is still burning is not renewed. Refreshing it every pulse made the mark
     // permanent for anything standing in reach, which left `tag` — how long a mark lasts —
     // doing nothing at all in the ordinary case. Now it runs down, armour comes back for the
@@ -93,7 +103,7 @@ function execute(state: SimState, tower: NkTower, dt: number, dead: ReadonlySet<
 
   const fraction = target.hp / target.maxHp;
   target.hp = fraction <= stats.execute ? 0 : target.hp - stats.dmg * armourMultiplier(state, target);
-  tower.cooldown = stats.rate;
+  tower.cooldown = stats.rate * (target.hp <= 0 ? factorOf(state.heat, (effects) => effects.spree) : 1);
   state.beams.push({
     fromX: tower.x, fromY: tower.y, toX: target.x, toY: target.y, life: 0.22, source: 'nk',
   });
@@ -105,6 +115,9 @@ function burst(state: SimState, tower: MastTower, dt: number, dead: ReadonlySet<
   tower.cooldown -= dt;
   if (tower.cooldown > 0) return;
 
+  const shove = sumOf(state.heat, (effects) => effects.shove);
+  const isHeld = (enemy: Enemy): boolean =>
+    state.towers.some((other) => other.kind === 'phago' && other.holdingEnemyId === enemy.id);
   let hitSomething = false;
   for (const enemy of state.enemies) {
     if (!isAlive(enemy, dead)) continue;
@@ -112,6 +125,8 @@ function burst(state: SimState, tower: MastTower, dt: number, dead: ReadonlySet<
 
     const bonus = isTagged(enemy) ? TAGGED_BURST_MULTIPLIER : 1;
     enemy.hp -= stats.dmg * bonus * armourMultiplier(state, enemy);
+    // A held body stays with what is eating it.
+    if (shove > 0 && !isHeld(enemy)) enemy.distance = Math.max(0, enemy.distance - shove);
     hitSomething = true;
   }
 

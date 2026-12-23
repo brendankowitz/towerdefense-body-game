@@ -709,8 +709,15 @@ export const FEVER_BREAK_SLOW = 0.6;
 export const FEVER_BURN_INTERVAL = 2.4;
 export const FEVER_AFTER_BURN = 40;
 
+/** Where a fever is hot enough to scald (`Effects.scald`), and to heal when broken (`Effects.breakHeals`). */
+export const FEVER_SCALDS_FROM = 40;
+export const FEVER_HEALS_FROM = 40;
+
+/** Unspent energy at which `Effects.wellFed` gives all it has. */
+export const WELL_FED_AT = 600;
+
 /** Picks offered between waves. */
 export const MUTATION_CHOICES = 3;
 
-/** How close a body has to be to a bursting one to be hurt by it. */
+/** How close a body has to be to another to feel it burst, catch its tag, or be splashed by what eats it. */
 export const BURST_ON_DEATH_RADIUS = 42;

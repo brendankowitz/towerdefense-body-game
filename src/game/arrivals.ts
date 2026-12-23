@@ -1,13 +1,13 @@
 import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
-import { PATHOGENS } from './content/pathogens';
 import {
   ARRIVAL_USES, IMMUNITY_MAX, KILLER_DAMAGE, KILLER_MIX_CHANCE, RECOGNITION_PER_CALL,
   RESPONSE_PER_CLEAR,
 } from './content/rules';
 import { createRng, mixSeed } from './rng';
 import { distance } from './state';
-import { armourMultiplier, isTagged } from './systems/targeting';
+import { sumOf } from './systems/effects';
+import { armourMultiplier, canTag, isTagged } from './systems/targeting';
 import type { Arrival, Enemy, PathogenKind, SimState, StrainId } from './types';
 
 /**
@@ -237,7 +237,7 @@ export function stepArrivals(state: SimState, dt: number): void {
 
         if (arrival.kind === 'antibody') {
           if (isTagged(enemy)) continue;
-          if (PATHOGENS[enemy.kind].noTag === true) continue;
+          if (!canTag(state, enemy)) continue;
           enemy.tag = DEFENDERS.anti.tag;
         } else {
           // The guardrail: nothing but a mark already on the body earns it a hit here.
@@ -257,4 +257,20 @@ export function stepArrivals(state: SimState, dt: number): void {
   }
 
   state.arrivals = remaining;
+}
+
+/**
+ * Fills every open mount at the start of a wave, for a price (`Effects.callUp`): an antibody first,
+ * then a killer, which can only hit what something has tagged. Nothing is spent when there is no
+ * room or not enough energy.
+ */
+export function callUp(state: SimState): void {
+  const price = sumOf(state.heat, (effects) => effects.callUp);
+  const free = openMounts(state);
+  if (price === 0 || free.length === 0 || state.energy < price) return;
+
+  state.energy -= price;
+  free.forEach((mountIndex, n) => {
+    state.arrivals.push({ mountIndex, kind: n % 2 === 0 ? 'antibody' : 'killer', uses: ARRIVAL_USES });
+  });
 }
