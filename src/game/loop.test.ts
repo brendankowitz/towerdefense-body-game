@@ -4,7 +4,9 @@ import { createSimState } from './state';
 import { startWave } from './commands';
 import { hashState } from './hash';
 import { createRng } from './rng';
-import { FAST_MULTIPLIER, STEP_SECONDS } from './content/rules';
+import { FAST_MULTIPLIER, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
+import { step } from './step';
+import { addEnemy, addTowerOnPath, simFor } from './testing';
 import type { CaseId, SimState } from './types';
 
 function armed(caseId: CaseId = 'forearm'): SimState {
@@ -215,5 +217,65 @@ describe('GameLoop', () => {
     const loop = new GameLoop(state);
     loop.publish();
     expect(loop.getSnapshot().energy).toBe(0);
+  });
+});
+
+describe('the end of a wave', () => {
+  /** A wave with nothing left to come, and one germ in the only cell's mouth. */
+  function lastMouthful(kind: 'film' | 'virus' = 'film'): SimState {
+    const state = simFor();
+    state.phase = 'wave';
+    state.queue = [];
+    addTowerOnPath(state, 'phago', 100);
+    addEnemy(state, kind, { distance: 100 });
+    step(state, STEP_SECONDS);
+    return state;
+  }
+
+  function stepsInAFrame(state: SimState): number {
+    const loop = new GameLoop(state);
+    loop.advance(STEP_SECONDS * 1.01);
+    return loop.stepsTaken;
+  }
+
+  it('goes by faster once every germ left is being eaten, whichever speed was chosen', () => {
+    for (const fast of [false, true]) {
+      const state = lastMouthful();
+      state.fast = fast;
+      expect(stepsInAFrame(state)).toBe(FINISHING_MULTIPLIER);
+    }
+  });
+
+  it('keeps its pace while there is a germ loose, or one still to come', () => {
+    const loose = lastMouthful();
+    addEnemy(loose, 'film', { distance: 0 });
+    expect(stepsInAFrame(loose)).toBe(1);
+
+    const coming = lastMouthful();
+    coming.queue = armed().queue;
+    expect(stepsInAFrame(coming)).toBe(1);
+
+    const free = lastMouthful();
+    free.towers = [];
+    expect(stepsInAFrame(free)).toBe(1);
+  });
+
+  it('gives the pace back within the frame when the last germ splits', () => {
+    const state = lastMouthful('virus');
+    for (const enemy of state.enemies) enemy.hp = 0.01;
+    const loop = new GameLoop(state);
+    loop.advance(MAX_FRAME_SECONDS);
+    expect(state.enemies.length).toBeGreaterThan(0);
+    expect(loop.stepsTaken).toBeLessThanOrEqual(Math.ceil(MAX_FRAME_SECONDS / STEP_SECONDS));
+  });
+
+  it('comes out as the same fight', () => {
+    const watched = lastMouthful();
+    const loop = new GameLoop(watched);
+    while (watched.phase === 'wave') loop.advance(STEP_SECONDS);
+
+    const stepped = lastMouthful();
+    while (stepped.phase === 'wave') step(stepped, STEP_SECONDS);
+    expect(hashState(watched)).toBe(hashState(stepped));
   });
 });

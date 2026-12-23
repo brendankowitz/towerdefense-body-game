@@ -1,4 +1,4 @@
-import { FAST_MULTIPLIER, STEP_SECONDS } from './content/rules';
+import { FAST_MULTIPLIER, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
 import { step } from './step';
 import { canBreakFever, feverPayout } from './systems/heat';
 import type { DefenderKind, MutationId, Phase, ResultKind, SimState } from './types';
@@ -13,7 +13,9 @@ export const MAX_FRAME_SECONDS = 0.25;
  * makes a wave quietly easier on a device that stutters. A literal 8 here lost time on any frame
  * over ~133 ms, and over ~67 ms at 2×.
  */
-const MAX_STEPS_PER_FRAME = Math.ceil((MAX_FRAME_SECONDS * FAST_MULTIPLIER) / STEP_SECONDS);
+const MAX_STEPS_PER_FRAME = Math.ceil(
+  (MAX_FRAME_SECONDS * Math.max(FAST_MULTIPLIER, FINISHING_MULTIPLIER)) / STEP_SECONDS,
+);
 
 const HUD_INTERVAL_SECONDS = 0.1;
 
@@ -42,6 +44,22 @@ export interface HudSnapshot {
 
 function isRunning(state: SimState): boolean {
   return state.phase === 'wave';
+}
+
+/**
+ * Whether all that is left of the wave is being eaten: nothing still to come, and every body on the
+ * board already in a cell. There is nothing to do then but watch, so it is played through faster.
+ * The steps are the same ones, so the fight comes out the same.
+ */
+function isFinishing(state: SimState): boolean {
+  if (state.enemies.length === 0 || state.queue.length > 0 || state.dormant.length > 0) return false;
+  return state.enemies.every((enemy) =>
+    state.towers.some((tower) => tower.kind === 'phago' && tower.holdingEnemyId === enemy.id));
+}
+
+function pace(state: SimState): number {
+  if (isFinishing(state)) return FINISHING_MULTIPLIER;
+  return state.fast ? FAST_MULTIPLIER : 1;
 }
 
 /** One array for every case without a draft: snapshots compare it by identity. */
@@ -112,9 +130,8 @@ export class GameLoop {
 
   advance(elapsedSeconds: number): void {
     if (isRunning(this.#state)) {
-      const scaled =
-        Math.min(elapsedSeconds, MAX_FRAME_SECONDS) * (this.#state.fast ? FAST_MULTIPLIER : 1);
-      this.#accumulator += scaled;
+      let current = pace(this.#state);
+      this.#accumulator += Math.min(elapsedSeconds, MAX_FRAME_SECONDS) * current;
 
       let steps = 0;
       while (
@@ -126,6 +143,12 @@ export class GameLoop {
         this.#accumulator -= STEP_SECONDS;
         this.#stepsTaken += 1;
         steps += 1;
+
+        // A body can split as it dies, or come loose. What is left of the frame is then the player's
+        // to act in again, and goes at their pace.
+        const next = pace(this.#state);
+        this.#accumulator *= next / current;
+        current = next;
       }
       if (steps === MAX_STEPS_PER_FRAME) this.#accumulator = 0;
     } else {

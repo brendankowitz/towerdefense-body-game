@@ -4,6 +4,11 @@ export const BOARD_HEIGHT = 430;
 
 export const STEP_SECONDS = 1 / 60;
 export const FAST_MULTIPLIER = 2;
+/**
+ * The pace of a wave's last mouthfuls, at either speed, when there is nothing left to do but watch
+ * them go down. Two armoured bodies can take a pair of cells 25 seconds; this makes that about four.
+ */
+export const FINISHING_MULTIPLIER = 6;
 
 export const TISSUE_PIPS = 5;
 export const IMMUNITY_MAX = 3;
