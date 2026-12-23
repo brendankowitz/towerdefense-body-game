@@ -27,28 +27,24 @@ export function onScreen(page: Page, testId: string): Locator {
 }
 
 /**
+ * How long the first board a worker opens may take to appear. The first in a WebKit that has just
+ * started took 5.2 s on CI, over Playwright's 5 s; every later one took 1.2 to 2.3 s. The runner has
+ * no GPU, and half of that first wait is its first drawing of the board's art.
+ */
+const FIRST_BOARD_MS = 15_000;
+
+/** A worker is one process with one browser, and a retry gets a new one, so this is per browser. */
+let boardSeen = false;
+
+/**
  * Opens a case and waits for the board to exist. Pixi's `Application.init` is async, so the
  * canvas is the first observable proof that the renderer got as far as mounting.
  */
 export async function openCase(page: Page, caseId: CaseId): Promise<void> {
-  const said: string[] = [];
-  page.on('console', (message) => { said.push(message.text()); });
-  page.on('pageerror', (error) => { said.push(`PAGEERROR ${error.message}`); });
-  page.on('requestfailed', (request) => { said.push(`FAILED ${request.url()}`); });
-  const from = Date.now();
   await page.goto(`/play/${caseId}`);
-  const loaded = Date.now() - from;
-  try {
-    await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached({ timeout: 25_000 });
-  } finally {
-    const attached = Date.now() - from;
-    const marks = await page.evaluate(() => [
-      `origin ${String(Math.round(performance.timeOrigin))}`,
-      ...performance.getEntriesByType('mark').map((mark) => `${mark.name} ${String(Math.round(mark.startTime))}`),
-      ...performance.getEntriesByType('resource').map((entry) => `${entry.name.split('/').pop() ?? ''} ${String(Math.round(entry.startTime))}-${String(Math.round(entry.startTime + entry.duration))}`),
-    ]);
-    console.log('P17', JSON.stringify({ caseId, from, loaded, attached, marks, said }));
-  }
+  await expect(onScreen(page, 'board-canvas').locator('canvas'))
+    .toBeAttached(boardSeen ? {} : { timeout: FIRST_BOARD_MS });
+  boardSeen = true;
 }
 
 /**
