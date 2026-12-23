@@ -17,7 +17,7 @@ const INFLAMED_COLOR = 0xff8fc4;
 const POP_SECONDS = 0.12;
 const FADE_SECONDS = 0.4;
 
-/** Combo counts and the few things worth a word: a promotion, a fever broken, a burn, an overreaction. */
+/** Combo counts and the few things worth a word: a promotion, a fever broken, a burn, an overreaction, a germ that did no harm. */
 export class WordLayer {
   readonly container = new Container();
   readonly #counters = new Counters();
@@ -72,6 +72,9 @@ export class WordLayer {
         case 'inflamed':
           // Under a burn, not over it: the two can come on one frame, and both are worth reading.
           this.#counters.say('Overreacting!', BOARD_WIDTH / 2, 150, 28, INFLAMED_COLOR);
+          break;
+        case 'harmless':
+          this.#counters.say('Harmless!', news.x, news.y, 22, RELIEF_COLOR);
           break;
       }
     }

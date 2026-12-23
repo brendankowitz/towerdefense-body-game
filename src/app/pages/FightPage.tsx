@@ -30,6 +30,7 @@ import { useProfile } from '@app/state/ProfileProvider';
 import { usePortraits } from '@app/state/usePortraits';
 import { useGameLoop } from '@app/state/useGameLoop';
 import { useHud } from '@app/state/useHud';
+import { isCountHigh } from '@app/tips/allergyTips';
 import { SpotRing } from '@app/tips/SpotRing';
 import { TipBar } from '@app/tips/TipBar';
 import type { Tip } from '@app/tips/tips';
@@ -232,8 +233,17 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   // Said when it is both possible and worth something: a fever that can be broken, and a count
   // more than half way to its next pip. Every kill moves the snapshot, so this is never behind.
   const allergic = caseHasRule(definition, 'allergy');
-  const isAboutToOverreact = allergic && hud.feverPayout > 0
-    && loop.state.inflammation > INFLAMMATION_PER_PIP / 2;
+  const isAboutToOverreact = allergic && hud.feverPayout > 0 && isCountHigh(loop.state);
+
+  const modifier = (allergic || hud.phase === 'wave') && (
+    <span className="mono board-modifier" data-testid="board-modifier" data-count={String(allergic)}>
+      {hud.phase === 'wave' && <span className="modifier-dot pulse" />}
+      {/* An allergy shows its count, between waves too, because the count is carried over them. */}
+      {allergic
+        ? `INFLAMED ${String(loop.state.inflammation)}/${String(INFLAMMATION_PER_PIP)}`
+        : ruleLabels(definition).toUpperCase()}
+    </span>
+  );
 
   return (
     <IonPage>
@@ -298,7 +308,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
             />
             {chosen !== null && <ChosenCell state={loop.state} tower={chosen} />}
             {tip?.target.on === 'spot' && <SpotRing caseId={caseId} spot={tip.target.spot} />}
-            {tipsOn && <TipBar tip={tip} onSkip={skip} />}
+            {tipsOn && <TipBar tip={tip} onSkip={skip}>{tip?.target.on === 'count' && modifier}</TipBar>}
             {tip === null && (
               <span className="mono board-hint" data-testid="board-hint">
                 {chosen !== null ? 'TAP ELSEWHERE TO CLOSE'
@@ -309,15 +319,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
               </span>
             )}
-            {tip === null && (allergic || hud.phase === 'wave') && (
-              <span className="mono board-modifier" data-testid="board-modifier" data-count={String(allergic)}>
-                {hud.phase === 'wave' && <span className="modifier-dot pulse" />}
-                {/* An allergy shows its count, between waves too, because the count is carried over them. */}
-                {allergic
-                  ? `INFLAMED ${String(loop.state.inflammation)}/${String(INFLAMMATION_PER_PIP)}`
-                  : ruleLabels(definition).toUpperCase()}
-              </span>
-            )}
+            {tip === null && modifier}
           </div>
 
           <footer className="fight-footer">

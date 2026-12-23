@@ -116,7 +116,9 @@ export type News =
   | { readonly kind: 'rank'; readonly performer: number; readonly x: number; readonly y: number; readonly stage: 1 | 2 }
   | { readonly kind: 'relief'; readonly payout: number }
   | { readonly kind: 'burned' }
-  | { readonly kind: 'inflamed' };
+  | { readonly kind: 'inflamed' }
+  /** The first germ of a case to get out that costs nothing by it. */
+  | { readonly kind: 'harmless'; readonly x: number; readonly y: number };
 
 /** What a germ looked like on the last frame that had it, which is all that is left once it dies. */
 interface Trace {
@@ -176,11 +178,14 @@ export class Director {
   #arrivals: readonly Arrival[] = [];
   #state: SimState | null = null;
   #waveKills = 0;
+  #waveLeaks = 0;
+  #spared = false;
   #combo = 0;
   #comboAge = Number.POSITIVE_INFINITY;
   #temperature = BODY_TEMPERATURE;
   #tissue = 0;
-  #inflamed = 0;
+  #overreactions = 0;
+  #inflammation = 0;
   #breaks = 0;
   #reservesSpent = 0;
   #secondWinds = 0;
@@ -283,6 +288,7 @@ export class Director {
     this.#watchArrivals(state);
     this.#watchBeams(state);
     this.#watchDeaths(state, seconds);
+    this.#watchLeaks(state);
     this.#watchCells(state, opening);
     this.#watchBody(state, opening);
     this.#trace(state);
@@ -302,6 +308,8 @@ export class Director {
     this.#beams = new WeakSet();
     this.#arrivals = state.arrivals;
     this.#waveKills = state.waveKills;
+    this.#waveLeaks = state.waveLeaks;
+    this.#spared = false;
     this.#combo = 0;
     this.#comboAge = Number.POSITIVE_INFINITY;
     this.#relief = Number.POSITIVE_INFINITY;
@@ -425,6 +433,22 @@ export class Director {
     }
   }
 
+  /** After the deaths, so that what is gone and was not killed is what got out. */
+  #watchLeaks(state: SimState): void {
+    const leaked = state.waveLeaks > this.#waveLeaks;
+    this.#waveLeaks = state.waveLeaks;
+    // A loss clears the board, and what it clears did not get out.
+    if (!leaked || this.#spared || state.result === 'lost') return;
+
+    const accounted = new Set([...state.enemies, ...this.kills].map(({ id }) => id));
+    for (const [id, trace] of this.#traces) {
+      if (accounted.has(id) || PATHOGENS[trace.kind].leak !== 0) continue;
+      this.#spared = true;
+      this.news.push({ kind: 'harmless', x: trace.x, y: trace.y });
+      return;
+    }
+  }
+
   #watchCells(state: SimState, opening: boolean): void {
     for (const tower of state.towers) {
       const before = this.#cells.get(tower.spotIndex);
@@ -490,11 +514,14 @@ export class Director {
       } else if ((hurt || reservesSpent > this.#reservesSpent) && fell > 0.5 && this.#temperature >= FEVER_BURN_AT - 0.5) {
         this.news.push({ kind: 'burned' });
       }
-      if (state.losses.overreaction > this.#inflamed) this.news.push({ kind: 'inflamed' });
+      // Paid for in energy it is no pip lost, but the count still starts again, as it also does at a break.
+      const paid = reservesSpent > this.#reservesSpent && breaks === this.#breaks && state.inflammation < this.#inflammation;
+      if (paid || state.losses.overreaction > this.#overreactions) this.news.push({ kind: 'inflamed' });
     }
     this.#temperature = temperature;
     this.#tissue = state.tissue;
-    this.#inflamed = state.losses.overreaction;
+    this.#overreactions = state.losses.overreaction;
+    this.#inflammation = state.inflammation;
     this.#breaks = breaks;
     this.#reservesSpent = reservesSpent;
     this.#secondWinds = secondWinds;

@@ -88,6 +88,32 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
   });
 }
 
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  test(`a first allergy says that killing is what costs at ${String(width)}x${String(height)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => { localStorage.setItem('body-defense:tips', 'seen'); });
+    await playFast(page);
+    await openCase(page, 'sinus');
+
+    const tip = onScreen(page, 'tip');
+    await expect(tip).toContainText('Pollen is harmless');
+    await expectClear(page);
+    for (const spot of [1, 2, 3]) await placeCell(page, 'sinus', 'anti', spot);
+
+    // The first kills go by in a moment, and the moment has to be caught.
+    await playSlow(page);
+    await onScreen(page, 'start-wave').click();
+    await expect(tip).toContainText('Each kill inflames you', { timeout: 60_000 });
+    await expectClear(page);
+    const [words, count, skip] = await Promise.all(
+      ['tip', 'board-modifier', 'skip-tips'].map((id) => onScreen(page, id).boundingBox()),
+    );
+    if (!words || !count || !skip) throw new Error('Something has no box');
+    expect(words.x + words.width).toBeLessThanOrEqual(count.x);
+    expect(count.x + count.width).toBeLessThanOrEqual(skip.x);
+  });
+}
+
 test('"Skip tips" ends them for good and leaves the board as it was', async ({ page }) => {
   await openCase(page, 'forearm');
   const board = await onScreen(page, 'board-canvas').boundingBox();

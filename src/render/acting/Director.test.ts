@@ -332,6 +332,65 @@ describe('Director: the body', () => {
     expect(director.news).toEqual([{ kind: 'burned' }, { kind: 'inflamed' }]);
   });
 
+  it('says an overreaction is one when energy is what paid for it, and not when a break calmed it', () => {
+    const state = simFor();
+    state.inflammation = 11;
+    heated(state, 39);
+    const paid = watching(state);
+    const calmed = watching(state);
+
+    state.inflammation = 0;
+    heated(state, 39, { reservesSpent: 1 });
+    paid.observe(state, FRAME, 'full');
+    expect(paid.news).toEqual([{ kind: 'inflamed' }]);
+
+    heated(state, 37, { breaks: 1 });
+    calmed.observe(state, FRAME, 'full');
+    expect(calmed.news).toMatchObject([{ kind: 'relief' }]);
+  });
+
+  it('says once a case that something got out and did no harm, and never of a germ that does', () => {
+    const state = simFor();
+    const director = watching(state);
+    const leaves = (kind: 'pollen' | 'staph'): readonly unknown[] => {
+      addEnemy(state, kind, { distance: state.path.total - 1 });
+      director.observe(state, FRAME, 'full');
+      state.enemies = [];
+      state.waveLeaks += 1;
+      director.observe(state, FRAME, 'full');
+      return director.news.map(({ kind: said }) => said);
+    };
+    expect(leaves('staph')).toEqual([]);
+    expect(leaves('pollen')).toEqual(['harmless']);
+    expect(leaves('pollen')).toEqual([]);
+  });
+
+  it('does not call a pollen harmless when a loss cleared it off the board', () => {
+    const state = simFor('sinus');
+    state.phase = 'wave';
+    state.tissue = 1;
+    addEnemy(state, 'pollen', { distance: 200 });
+    addEnemy(state, 'staph', { distance: state.path.total - 0.01 });
+    const director = watching(state);
+    step(state, FRAME);
+    director.observe(state, FRAME, 'full');
+    expect(state.result).toBe('lost');
+    expect(director.news.map(({ kind }) => kind)).not.toContain('harmless');
+  });
+
+  it('does not call a pollen harmless when it was killed as something else got out', () => {
+    const state = simFor();
+    addEnemy(state, 'pollen', { distance: 30 });
+    addEnemy(state, 'staph', { distance: state.path.total });
+    const director = watching(state);
+    state.enemies = [];
+    state.waveKills += 1;
+    state.waveLeaks += 1;
+    director.observe(state, FRAME, 'full');
+    expect(director.kills).toHaveLength(1);
+    expect(director.news).toEqual([]);
+  });
+
   it('simmers only while the fever is what is hurting the germs', () => {
     const state = simFor();
     state.phase = 'wave';

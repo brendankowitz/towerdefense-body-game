@@ -1,4 +1,4 @@
-/* The tips of the first fight: a taller strip under the board, and a mark on what each is about. */
+/* The tips: a taller strip under the board, and a mark on what each is about. */
 
 .board[data-guided='true'] {
   grid-template-rows: minmax(0, 1fr) 44px;
@@ -20,6 +20,14 @@
   font-weight: 600;
   text-wrap: balance;
   color: var(--bone);
+}
+
+/* What the tip is about, beside its words. */
+.tip-bar .board-modifier {
+  flex: none;
+  margin-right: 0;
+  outline: 2px solid var(--energy);
+  outline-offset: 2px;
 }
 
 /* Nothing to say: out of the layout's way, but still there to be read out when there is. */
