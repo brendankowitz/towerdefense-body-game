@@ -179,7 +179,7 @@ burn, was better still on the last two when it was last measured: 21.8% on vespe
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
 leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two phagocytes in
-their best spots won 53 fights of 60.
+their best spots won 57 fights of 60.
 
 Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
 4 to 7 points on relapse, vesper and heart.
