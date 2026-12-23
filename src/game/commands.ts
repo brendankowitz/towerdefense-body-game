@@ -165,7 +165,9 @@ export function restartCase(state: SimState): SimState {
     immunity: state.immunity,
     day: state.day,
     totalKills: state.totalKills,
-    ...(state.heat === null ? {} : { heat: { seed: state.heat.seed } }),
+    ...(state.heat === null ? {} : {
+      heat: { seed: state.heat.seed, patient: state.heat.patient, kept: state.heat.kept },
+    }),
   });
 }
 
