@@ -11,8 +11,8 @@ import '../screens.css';
 /** What the vaccines coming along are worth now, said before a body is chosen: the sickness has met them. */
 function vaccineNote(count: number): string {
   return count >= LAST_STAND_FROM
-    ? 'They still help in every fight, but no longer keep outbreaks away. Expect a last stand at the heart.'
-    : 'It still helps in every fight, but no longer keeps outbreaks away.';
+    ? 'They still work in fights, but no longer keep outbreaks away. Expect a last stand at the heart.'
+    : 'It still works in fights, but no longer keeps outbreaks away.';
 }
 
 /** Whose body to defend next. Tapping one starts it, and leaving starts nothing. */

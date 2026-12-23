@@ -35,7 +35,7 @@ that hold twice as much, tagged germs that burst when they die, a broken fever t
 on the board. There are thirty, and you are only offered ones that suit the cells you have placed.
 The germs get tougher each wave too.
 
-**A run is one body.** Hold all ten regions and it is won; lose the heart and it is over. Each case
+**A run is one body.** Hold all ten regions and a first body is won; a later one may have one more fight, described below. Lose the heart and it is over. Each case
 you clear lets you keep one of its mutations for the rest of that body, up to three, so a build
 grows from case to case. You also choose whose body it is:
 
@@ -65,14 +65,14 @@ eaten.
 Five of them can be **grown** into a named form — a phagocyte into a macrophage — and each
 is a trade rather than an upgrade. Killer, mast and memory cells grow into forms that hit twice as
 hard but less often. Those three are dear, and are what energy is for once every junction is full. The macrophage bites harder, reaches further and has twice the
-appetite, but rests more than twice as long and costs more than twice as much — so per energy
-the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
+appetite, but rests twice as long, pauses three times as long between germs and costs more than twice
+as much — so against a stream of small germs the plain phagocyte does more than twice as much per energy, and the macrophage earns its
 place on the big armoured bodies. That is roughly what macrophages actually do.
 
 Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine. That is
 for good: every body after it starts with the vaccine, however the run ended.
 
-The sickness learns too. A vaccine that came from an earlier body helps in every fight, but no longer
+The sickness learns too. A vaccine that came from an earlier body still works in fights, but no longer
 keeps outbreaks away. A body that starts with two or more also has one fight left once every region
 is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
 ready. Lose that fight and the body is lost, but the vaccines are not.
