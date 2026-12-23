@@ -2,7 +2,7 @@ import { IonContent, IonPage } from '@ionic/react';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Redirect, useHistory, useLocation, useParams } from 'react-router-dom';
 import {
-  advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
+  advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed, towerAt,
 } from '@game/commands';
 import { CASES, CASE_BY_ID, caseHasRule, ruleLabels } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
@@ -18,6 +18,7 @@ import type { BoardRenderer } from '@render/BoardRenderer';
 import { MuteButton } from '@app/audio/MuteButton';
 import { useFightAudio } from '@app/audio/useFightAudio';
 import { BoardCanvas } from '@app/components/BoardCanvas';
+import { ChosenCell } from '@app/components/ChosenCell';
 import { DefenderDock } from '@app/components/DefenderDock';
 import { PlacedCells } from '@app/components/PlacedCells';
 import { EnergyPill } from '@app/components/EnergyPill';
@@ -31,8 +32,14 @@ import { useGameLoop } from '@app/state/useGameLoop';
 import { useHud } from '@app/state/useHud';
 import { SpotRing } from '@app/tips/SpotRing';
 import { TipBar } from '@app/tips/TipBar';
+import type { Tip } from '@app/tips/tips';
 import { useTips } from '@app/tips/useTips';
 import '../fight.css';
+
+/** What the strip of tips says while a cell is open. */
+const BACK_TO_THE_BOARD: Tip = {
+  text: 'This cell is open. Tap anywhere else on the board to go back.', target: { on: 'board' },
+};
 
 function isCaseId(value: string): value is CaseId {
   return CASES.some((definition) => definition.id === value);
@@ -82,7 +89,14 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   const [chosenSpot, setChosenSpot] = useState<number | null>(null);
 
   const hud = useHud(loop);
-  const { guided, active: tipsOn, tip, watch, skip } = useTips(profile, loop.state);
+  const buildPhase = hud.phase === 'build' || hud.phase === 'built';
+  const chosen = chosenSpot === null ? null : towerAt(loop.state, chosenSpot);
+  // Whatever ends the build closes the cell with it, or it would be open again at the next one.
+  if (chosenSpot !== null && !buildPhase) setChosenSpot(null);
+
+  const { guided, active: tipsOn, tip: nextTip, watch, skip } = useTips(profile, loop.state);
+  // An open cell covers the dock the tips point at, so the way back is the only thing to say.
+  const tip = nextTip !== null && chosen !== null ? BACK_TO_THE_BOARD : nextTip;
 
   // Dev-only: dynamically imported so the panel and tuning.ts's export machinery are absent
   // from a production build (spec §4.1). `import.meta.env.DEV` is a compile-time constant Vite
@@ -122,7 +136,6 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   };
 
   const definition = CASE_BY_ID[caseId];
-  const buildPhase = hud.phase === 'build' || hud.phase === 'built';
   const region = definition.region.split(' · ')[0] ?? definition.region;
   const lastStand = isLastStand(caseId);
 
@@ -271,20 +284,26 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               caseId={caseId}
               onRendererReady={onRendererReady}
               onSpotTap={(spot) => {
-                const occupied = loop.state.towers.some((tower) => tower.spotIndex === spot);
-                if (occupied) {
+                if (buildPhase && towerAt(loop.state, spot) !== null) {
                   setChosenSpot((open) => (open === spot ? null : spot));
                   return;
                 }
-                setChosenSpot(null);
+                // The tap that puts a cell away only does that, so nothing is bought by accident.
+                if (chosen !== null) {
+                  setChosenSpot(null);
+                  return;
+                }
                 run(() => { placeDefender(loop.state, spot); });
               }}
+              onMiss={() => { setChosenSpot(null); }}
             />
+            {chosen !== null && <ChosenCell state={loop.state} tower={chosen} />}
             {tip?.target.on === 'spot' && <SpotRing caseId={caseId} spot={tip.target.spot} />}
             {tipsOn && <TipBar tip={tip} onSkip={skip} />}
             {tip === null && (
               <span className="mono board-hint" data-testid="board-hint">
-                {buildPhase
+                {chosen !== null ? 'TAP ELSEWHERE TO CLOSE'
+                  : buildPhase
                   ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
                   : isAboutToOverreact ? 'BREAK THE FEVER TO CALM IT'
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
@@ -305,17 +324,18 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 {profile.kept.map((id) => MUTATIONS[id].name).join(' · ')}
               </span>
             )}
-            <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot} />
-            <div className="dock-row">
-              <DefenderDock
-                energy={hud.energy}
-                selected={hud.selected}
-                daysElapsed={loop.state.day - 1}
-                buildPhase={buildPhase}
-                pointedAt={tip?.target.on === 'card' ? tip.target.kind : null}
-                onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
-              />
-            </div>
+            <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot}>
+              <div className="dock-row">
+                <DefenderDock
+                  energy={hud.energy}
+                  selected={hud.selected}
+                  daysElapsed={loop.state.day - 1}
+                  buildPhase={buildPhase}
+                  pointedAt={tip?.target.on === 'card' ? tip.target.kind : null}
+                  onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
+                />
+              </div>
+            </PlacedCells>
             <div className="action-row">
               {hud.phase === 'wave' ? (
                 // The one decision a wave asks for takes the one big button, under the same thumb. Keyed so

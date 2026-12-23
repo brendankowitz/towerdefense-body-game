@@ -84,7 +84,7 @@ ready. Lose that fight and the body is lost, but the vaccines are not.
 <img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress, with antibodies aiming at staph in the vessel" />
 </div>
 <div align="center">
-<img src="docs/screenshots/grown.png" width="19%" alt="Later in a case: two macrophages and a grown antibody, each in a gold collar, and the sheet for growing cells" />
+<img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
 <img src="docs/screenshots/keep.png" width="19%" alt="A case won, with a choice of which of its mutations to keep for this body" />
 <img src="docs/screenshots/immunity.png" width="19%" alt="The immunity screen, tracking progress toward each vaccine" />
 <img src="docs/screenshots/season.png" width="19%" alt="The season screen, with the cases under attack and the vaccination schedule" />

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { placeDefender, reabsorbValue, startWave, towerAt } from '@game/commands';
@@ -59,9 +59,9 @@ function boardOnDay(day: number, ...kinds: readonly DefenderKind[]): GameLoop {
  * The row is controlled: the page owns which cell is open so that a tap on the board can open
  * one too. This host stands in for the page.
  */
-function Host({ loop }: { readonly loop: GameLoop }) {
+function Host({ loop, children }: { readonly loop: GameLoop; readonly children?: ReactNode }) {
   const [chosenSpot, setChosenSpot] = useState<number | null>(null);
-  return <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot} />;
+  return <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot}>{children}</PlacedCells>;
 }
 
 describe('PlacedCells', () => {
@@ -84,7 +84,7 @@ describe('PlacedCells', () => {
   it('says nothing about actions until a cell is chosen', () => {
     const loop = boardOf(firstOf(GROWABLE, 'a cell that can be grown'));
     render(<Host loop={loop} />);
-    expect(screen.queryByTestId('cell-actions')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cell-panel')).not.toBeInTheDocument();
   });
 
   it('offers the refund the simulation would actually pay', () => {
@@ -127,7 +127,7 @@ describe('PlacedCells', () => {
     render(<Host loop={loop} />);
     fireEvent.click(screen.getByTestId('cell-chip-0'));
 
-    expect(screen.getByTestId('mature').textContent).toBe(`${form.name}−${String(form.cost)}`);
+    expect(screen.getByTestId('mature').textContent).toContain(`Grow: ${form.name}−${String(form.cost)}Gains`);
   });
 
   /**
@@ -149,7 +149,7 @@ describe('PlacedCells', () => {
 
       const text = screen.getByTestId('mature-trade').textContent;
       for (const change of changes) {
-        expect(text).toContain(`${change.label}${change.from} → ${change.to}`);
+        expect(text).toContain(`${change.label} ${change.from} → ${change.to}`);
       }
     });
   });
@@ -242,6 +242,10 @@ describe('PlacedCells', () => {
 
     const button = screen.getByTestId('mature');
     expect(button).toBeDisabled();
+    // How much is missing, and not only a button that does nothing.
+    expect(button).toHaveTextContent('1 short');
+    expect(button).toHaveAccessibleName(expect.stringContaining('1 short'));
+    expect(screen.getByTestId('mature-trade')).toBeInTheDocument();
     fireEvent.click(button);
     expect(towerAt(loop.state, 0)?.matured).toBe(false);
   });
@@ -273,6 +277,41 @@ describe('PlacedCells', () => {
       expect(screen.getByTestId('no-growth'), kind).toHaveTextContent('Grown as far as it goes');
       open.unmount();
     }
+  });
+
+  it('shows what a cell will become before the season opens the form, with nothing to press', () => {
+    for (const kind of GROWABLE) {
+      const { unmount } = render(<Host loop={boardOnDay(maturedForm(kind).unlock, kind)} />);
+      fireEvent.click(screen.getByTestId('cell-chip-0'));
+
+      const later = screen.getByTestId('no-growth');
+      expect(later).toHaveTextContent(maturedForm(kind).name);
+      for (const change of maturedChanges(kind)) {
+        expect(later).toHaveTextContent(`${change.label} ${change.from} → ${change.to}`);
+      }
+      expect(later.tagName).not.toBe('BUTTON');
+      expect(later.querySelector('button')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('puts what is under it out of reach while a cell is open', () => {
+    render(<Host loop={boardOf(firstOf(GROWABLE, 'a cell'))}><button type="button">the dock</button></Host>);
+    const dock = screen.getByText('the dock');
+    expect(dock.closest('[inert]')).toBeNull();
+    fireEvent.click(screen.getByTestId('cell-chip-0'));
+    expect(dock.closest('[inert]')).not.toBeNull();
+    fireEvent.click(screen.getByTestId('cell-close'));
+    expect(dock.closest('[inert]')).toBeNull();
+  });
+
+  it('takes focus when it opens and keeps it when the cell grows', () => {
+    render(<Host loop={boardOf(firstOf(GROWABLE, 'a cell'))} />);
+    fireEvent.click(screen.getByTestId('cell-chip-0'));
+    expect(screen.getByTestId('cell-panel')).toHaveFocus();
+    screen.getByTestId('mature').focus();
+    fireEvent.click(screen.getByTestId('mature'));
+    expect(screen.getByTestId('cell-panel')).toHaveFocus();
   });
 
   it('is absent while a wave is running', () => {

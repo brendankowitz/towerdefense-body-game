@@ -24,7 +24,8 @@ export type TipTarget =
   | { readonly on: 'spot'; readonly spot: number }
   | { readonly on: 'card'; readonly kind: DefenderKind }
   | { readonly on: 'start' }
-  | { readonly on: 'fever' };
+  | { readonly on: 'fever' }
+  | { readonly on: 'board' };
 
 export interface Tip {
   readonly text: string;

@@ -7,13 +7,15 @@ interface BoardCanvasProps {
   readonly caseId: CaseId;
   readonly onRendererReady: (renderer: BoardRenderer | null) => void;
   readonly onSpotTap: (spotIndex: number) => void;
+  /** A tap that landed on no build spot. */
+  readonly onMiss?: () => void;
 }
 
 /**
  * Mounts the Pixi canvas and hands the renderer back. React's tree stops at this element:
  * nothing on the play surface is a component, and nothing on it round-trips through state.
  */
-export function BoardCanvas({ caseId, onRendererReady, onSpotTap }: BoardCanvasProps) {
+export function BoardCanvas({ caseId, onRendererReady, onSpotTap, onMiss }: BoardCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const readyRef = useRef(onRendererReady);
   const [renderer, setRenderer] = useState<BoardRenderer | null>(null);
@@ -66,6 +68,7 @@ export function BoardCanvas({ caseId, onRendererReady, onSpotTap }: BoardCanvasP
     );
     const spot = hitBuildSpot(caseId, worldX, worldY);
     if (spot !== null) onSpotTap(spot);
+    else onMiss?.();
   };
 
   return (
@@ -73,6 +76,8 @@ export function BoardCanvas({ caseId, onRendererReady, onSpotTap }: BoardCanvasP
       ref={hostRef}
       data-testid="board-canvas"
       onPointerDown={handlePointerDown}
+      // The mouse event after it would take focus off whatever the tap has just opened.
+      onMouseDown={(event) => { event.preventDefault(); }}
       style={{
         position: 'relative',
         minHeight: 0,
