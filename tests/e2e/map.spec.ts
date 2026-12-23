@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Front } from '../../src/game/front';
-import { createFreshProfile } from '../../src/game/progression';
-import { onScreen, seedProfile } from './helpers';
+import { IMMUNITY_MAX, OUTBREAK_INTERVAL } from '../../src/game/content/rules';
+import { SLEEP_CAP, createFreshProfile, sleep, type Profile } from '../../src/game/progression';
+import { onScreen, screen, seedProfile } from './helpers';
 
 const FRESH = createFreshProfile();
 
@@ -109,3 +110,39 @@ for (const phone of PHONES) {
     expect(hidden).toBe(0);
   });
 }
+
+/** A body that shrugs off nearly everything, on a seed where it goes on doing so for a while. */
+function sleepyBody(): Profile {
+  const immunity = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
+  for (let rngState = 0; rngState < 500; rngState += 1) {
+    const body: Profile = { ...FRESH, immunity, front: { ...FRESH.front, infected: [], day: 10, rngState } };
+    const { days } = sleep(body);
+    // Short of the cap, so it is a case that ends it.
+    if (days > OUTBREAK_INTERVAL * 3 && days < SLEEP_CAP) return body;
+  }
+  throw new Error('No seed keeps this body asleep for long');
+}
+
+test('one tap on Sleep passes every empty day, says how many, and moves nothing', async ({ page }) => {
+  await page.setViewportSize(PHONES[0]);
+  const body = sleepyBody();
+  const { days, profile: after } = sleep(body);
+  await seedProfile(page, body);
+
+  const layout = (): Promise<readonly number[]> => screen(page).evaluate(
+    (shown) => ['.screen-header', '[data-testid="patient"]', '[data-testid="bank"]'].flatMap((selector) => {
+      const box = shown.querySelector(selector)?.getBoundingClientRect();
+      // Not the width: the name's box is as wide as the line above it, and its words stay put.
+      return box === undefined ? [] : [box.x, box.y, box.height];
+    }),
+  );
+  const day = onScreen(page, 'day');
+  await expect(day).toHaveText(`DAY ${String(body.front.day)} · MORNING`);
+  const before = await layout();
+
+  await onScreen(page, 'sleep').click();
+  await expect(day).toHaveText(`DAY ${String(after.front.day)} · YOU SLEPT ${String(days)} DAYS`);
+  await expect(onScreen(page, 'day-choices')).toBeVisible();
+  expect(await layout()).toEqual(before);
+  await expect(day).toBeInViewport({ ratio: 1 });
+});

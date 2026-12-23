@@ -25,6 +25,14 @@
   color: var(--label);
 }
 
+/* Days went by while nobody was looking. Said in the day's own line, so nothing moves to say it. */
+.kicker[data-slept] {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
 .screen-heading-sm {
   font-size: 20px;
   font-weight: 700;

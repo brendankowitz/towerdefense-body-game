@@ -8,7 +8,7 @@ import { CASE_BY_ID } from '@game/content/cases';
 import { PATIENTS } from '@game/content/patients';
 import { SHORE_UP_COST } from '@game/content/rules';
 import { hotCases, nodeOf } from '@game/front';
-import { clearCase, createFreshProfile, strainRows, type Profile } from '@game/progression';
+import { clearCase, createFreshProfile, sleep, strainRows, type Profile } from '@game/progression';
 import { encode, STORAGE_KEY } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import type { BodyNodeId } from '@game/types';
@@ -153,7 +153,7 @@ describe('MapPage', () => {
    * With nothing on fire there is nothing to fight into, but the day still has to end — the
    * sickness does not wait for the player to have something to do.
    */
-  it('spends a day, and lets the sickness move, when there is nothing to fight and Sleep is tapped', async () => {
+  it('sleeps until something needs the player, and says how long that was', async () => {
     const quiet: Profile = { ...createFreshProfile(), front: { ...createFreshProfile().front, infected: [] } };
     localStorage.setItem(STORAGE_KEY, encode(quiet));
 
@@ -164,7 +164,10 @@ describe('MapPage', () => {
     fireEvent.click(screen.getByTestId('sleep'));
     await act(async () => { await Promise.resolve(); });
 
-    expect(screen.getByText(`DAY ${String(quiet.front.day + 1)} · MORNING`)).toBeInTheDocument();
+    const { days, profile: after } = sleep(quiet);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      new RegExp(`^DAY ${String(after.front.day)} · YOU SLEPT ${String(days)} DAY`),
+    );
   });
 
   /**
