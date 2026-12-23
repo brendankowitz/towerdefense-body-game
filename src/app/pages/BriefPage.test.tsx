@@ -60,7 +60,7 @@ describe('BriefPage', () => {
 
     seedProfile(bodyAtFinalStand());
     await renderBrief('/brief/heart');
-    expect(screen.getByText(/the sickness has gathered here/)).toBeInTheDocument();
+    expect(screen.getByText(/the sickness has gathered here, tougher for every vaccine/)).toBeInTheDocument();
     expect(screen.queryByText(CASE_BY_ID.heart.story)).not.toBeInTheDocument();
   });
 
