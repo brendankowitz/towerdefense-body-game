@@ -1,4 +1,6 @@
 :root {
+  /* Ionic sets a font of its own on every page, over the one on body, unless it is given one. */
+  --ion-font-family: var(--font-words);
   --font-words: 'Outfit Variable', system-ui, sans-serif;
   --font-numbers: 'DM Mono', ui-monospace, monospace;
 }
