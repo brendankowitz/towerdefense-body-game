@@ -90,8 +90,8 @@ npm run dev        # http://localhost:5173
 ```
 
 ```bash
-npm run verify     # lint, both typechecks, 1,109 unit tests, production build
-npm run test:e2e   # 37 Playwright specs against the built app
+npm run verify     # lint, both typechecks, 1,202 unit tests, production build
+npm run test:e2e   # 57 Playwright specs against the built app
 npm run sweep      # plays every affordable board through the real simulation (~15 min)
 npm run sweep:maturation   # the same boards again under three maturation policies (over an hour)
 
