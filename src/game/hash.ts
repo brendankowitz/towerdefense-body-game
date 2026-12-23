@@ -44,6 +44,7 @@ export function hashState(state: SimState): string {
     mixText(state.heat.patient);
     mixText(state.heat.mutations.join());
     mixText(state.heat.offer.join());
+    mix(state.heat.breaks);
     mix(state.heat.reservesSpent);
     mix(state.heat.tissueRegrown);
     mix(state.heat.secondWinds);

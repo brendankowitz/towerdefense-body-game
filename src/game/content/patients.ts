@@ -24,7 +24,7 @@ export interface Patient {
 const NOTHING_LEARNED = { staph: 0, film: 0, virus: 0 } as const;
 
 /** One factor for everything a cell does over time: a wait this much longer, a bite this much weaker. */
-const SLOWER = 1.15;
+const SLOWER = 1.1;
 
 export const PATIENTS: { readonly [K in PatientId]: Patient } = {
   ordinary: {
@@ -36,8 +36,8 @@ export const PATIENTS: { readonly [K in PatientId]: Patient } = {
   },
   marathoner: {
     id: 'marathoner', name: 'Marathoner',
-    text: 'Kills raise the fever twice as fast. It also cools twice as fast, and burns you sooner.',
-    effects: { warmth: 2, cooling: 2 },
+    text: 'Kills raise the fever 60% faster. It also fades twice as fast between them.',
+    effects: { warmth: 1.6, cooling: 2 },
     immunity: NOTHING_LEARNED,
     learns: 1,
   },

@@ -59,6 +59,9 @@ import {
  * judgement. A gate on a number nobody measured is the exact thing this harness exists to prevent,
  * so the rest is printed and the numbers are written down beside the constants they moved.
  *
+ * **2026-12-23: a run can always end now.** `seedOutbreak` infects a region without a door once every door
+ * is held and there is nothing to fight. The figures above and below were measured before that.
+ *
  * **Runs that never end are reported, not gated, and that was a finding rather than a preference.**
  * The plan asked for a gate; the instrument then measured that under a player who wins every fight
  * *no* run ever ends, and under one who is still learning about a fifth do not either — both for

@@ -4,11 +4,11 @@ import {
 import { CASES, CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedFormOf } from '../../src/game/content/maturation';
-import { ARRIVALS_ENABLED, IMMUNITY_MAX, STEP_SECONDS } from '../../src/game/content/rules';
+import { ARRIVALS_ENABLED, FEVER_BREAK_FROM, IMMUNITY_MAX, STEP_SECONDS } from '../../src/game/content/rules';
 import { createRng, mixSeed } from '../../src/game/rng';
-import { createSimState } from '../../src/game/state';
+import { createSimState, hasRule } from '../../src/game/state';
 import { step } from '../../src/game/step';
-import type { CaseId, DefenderKind, MutationId, SimState, StrainId } from '../../src/game/types';
+import type { CaseId, DefenderKind, MutationId, PatientId, SimState, StrainId } from '../../src/game/types';
 
 /**
  * Plays one board of one case through the real simulation, on the real fixed timestep, with the
@@ -71,6 +71,8 @@ export interface BoardOutcome {
   readonly burns: number;
   /** What the draft came to, in the order it was taken. */
   readonly mutations: readonly MutationId[];
+  /** How long its waves ran at 1x. */
+  readonly seconds: number;
   /** True if a wave hit the step ceiling — a bug in the sweep or a stall in the simulation. */
   readonly stalled: boolean;
 }
@@ -310,7 +312,8 @@ export type ArrivalPolicy = 'none' | 'earned';
  * one the season was first tuned on.
  *
  * - `'none'` — neither rule exists. Every clear rate recorded before 2026-12-22 is this one.
- * - `'competent'` — breaks the fever every time it reaches `COMPETENT_BREAK_AT`.
+ * - `'competent'` — breaks the fever every time it reaches `COMPETENT_BREAK_AT`, and against an
+ *   overreaction as soon as it can.
  * - `'newcomer'` — has not understood the gauge: never breaks one, and is burned for it.
  *
  * Both players draft, because the game holds the next wave until they do, and both pick at random
@@ -321,7 +324,13 @@ export type ArrivalPolicy = 'none' | 'earned';
  * every board a different one or it measures a single draft. Never defaulted, for the reason
  * `GrowableSet` is not.
  */
-export type HeatPolicy = 'none' | { readonly player: 'competent' | 'newcomer'; readonly seed: number };
+export type HeatPolicy = 'none' | {
+  readonly player: 'competent' | 'newcomer';
+  readonly seed: number;
+  /** Absent is the ordinary body, with nothing kept. */
+  readonly patient?: PatientId;
+  readonly kept?: readonly MutationId[];
+};
 
 /** Half a degree under the burn: late enough to be paid well, early enough to survive a slow thumb. */
 export const COMPETENT_BREAK_AT = 40.5;
@@ -390,8 +399,10 @@ export function playBoardIn(
     day: context.day,
     totalKills: 0,
     blocksAmnesia: context.blocksAmnesia,
-    ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed } }),
+    ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed, patient: context.heat.patient ?? 'ordinary', kept: context.heat.kept ?? [] } }),
   });
+  // Breaking a fever calms an overreaction, so against one a competent player does it at once.
+  const breakAt = hasRule(state, 'allergy') ? FEVER_BREAK_FROM : COMPETENT_BREAK_AT;
   const breaksFevers = context.heat !== 'none' && context.heat.player === 'competent';
 
   // Nothing can land under `'none'` — every strain is at zero, so `noteRecognition` banks nothing
@@ -408,6 +419,7 @@ export function playBoardIn(
   let breaks = 0;
   let feverEnergy = 0;
   let burns = 0;
+  let seconds = 0;
   const outcome = (cleared: boolean, stalled: boolean): BoardOutcome => ({
     cleared,
     lastWave: state.waveIndex + 1,
@@ -421,6 +433,7 @@ export function playBoardIn(
     feverEnergy,
     burns,
     mutations: state.heat?.mutations ?? [],
+    seconds,
     stalled,
   });
   for (;;) {
@@ -436,7 +449,7 @@ export function playBoardIn(
       if (state.heat !== null) {
         // The timer only ever falls inside a step when a burn resets it.
         if (state.heat.burnTimer < burnTimer) burns += 1;
-        if (breaksFevers && state.heat.temperature >= COMPETENT_BREAK_AT) {
+        if (breaksFevers && state.heat.temperature >= breakAt) {
           const paid = breakFever(state);
           if (paid > 0) breaks += 1;
           feverEnergy += paid;
@@ -455,6 +468,7 @@ export function playBoardIn(
         occupied = now;
       }
       steps += 1;
+      seconds += STEP_SECONDS;
       if (steps > MAX_STEPS_PER_WAVE) return outcome(false, true);
     }
 

@@ -82,13 +82,14 @@ describe('playRun', () => {
    * An instrument that ended nothing would measure nothing, and one that ended everything the same
    * way would measure nothing either. Asserted over named seeds rather than as a share of a large
    * sample, because a share is a claim about the content and would move with any tuning — what has
-   * to hold here is only that all three endings are reachable through this harness at all.
+   * to hold here is only that both endings are reachable, and that every run reaches one: a run nobody can
+   * finish was what a good player used to get, until the regions without a door could be reached.
    */
-  it('reaches all three endings under the policy a person plays', () => {
+  it('both wins and loses runs, and leaves none hanging, under the policy a person plays', () => {
     const results = new Set(RUNS
       .filter(({ policy }) => policy === 'nearestToCore')
       .map(({ outcome }) => outcome.result));
-    expect([...results].sort()).toEqual(['lost', 'unfinished', 'won']);
+    expect([...results].sort()).toEqual(['lost', 'won']);
   });
 
   it('only calls a run won with every region held, and only lost at the core', () => {

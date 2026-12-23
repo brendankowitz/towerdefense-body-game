@@ -195,9 +195,10 @@ export interface Heat {
   /** Waiting to be chosen from. Empty except between a held wave and the pick. */
   offer: readonly MutationId[];
   /**
-   * Running counts for the case, for whoever has to show these happening: tissue paid for with
-   * energy, tissue healed by breaking a fever, and times breaking one readied every cell.
+   * Running counts for the case: fevers broken, tissue paid for with energy, tissue healed by
+   * breaking a fever, and times breaking one readied every cell.
    */
+  breaks: number;
   reservesSpent: number;
   tissueRegrown: number;
   secondWinds: number;

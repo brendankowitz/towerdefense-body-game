@@ -86,6 +86,14 @@ describe('the fever', () => {
     expect(feverPayout(41)).toBeGreaterThan(2 * feverPayout(39));
   });
 
+  it('calms an overreaction when it is broken', () => {
+    const state = hot();
+    state.inflammation = 11;
+    state.heat.temperature = FEVER_BREAK_FROM;
+    breakFever(state);
+    expect(state.inflammation).toBe(0);
+  });
+
   it('buries what Cold sweat kills on the spot, and is left cold by it', () => {
     const state = hot();
     state.heat.mutations = ['coldSweat'];
@@ -157,7 +165,7 @@ describe('the draft', () => {
     expect(new Set(dealt(hot())).size).toBe(MUTATION_CHOICES);
   });
 
-  it('never offers a pick for cells the dock has not opened, or one already taken', () => {
+  it('never offers a pick for cells that are not on the board, or one already taken', () => {
     for (let seed = 0; seed < 40; seed += 1) {
       const state = hot({ day: 1, seed });
       state.heat.mutations = ['longArms'];

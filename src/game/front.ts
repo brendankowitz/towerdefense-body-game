@@ -336,11 +336,17 @@ export function stepSickness(
 export function seedOutbreak(
   front: Front, immunity: Readonly<Record<StrainId, number>>,
 ): Front {
-  if (front.day % OUTBREAK_INTERVAL !== 0) return front;
+  const open = (node: { readonly id: BodyNodeId }): boolean =>
+    !front.infected.includes(node.id) && !front.held.includes(node.id);
+  // With nothing to fight and every door held, the regions without a door would stay cold for ever:
+  // only spread reaches them, and there may be nothing left to spread, or nowhere for it to go once
+  // walls cannot fall. A player that far ahead could never hold all ten, so those come down with
+  // something of their own. That is the body's last ground rather than bad luck, so it waits for
+  // neither the interval nor the roll below: the player has nothing else to do that day.
+  const sealed = hotCases(front).length === 0 && !ENTRY_REGIONS.some(open);
+  if (!sealed && front.day % OUTBREAK_INTERVAL !== 0) return front;
 
-  const doors = ENTRY_REGIONS.filter(
-    (node) => !front.infected.includes(node.id) && !front.held.includes(node.id),
-  );
+  const doors = (sealed ? CASE_REGIONS : ENTRY_REGIONS).filter(open);
   if (doors.length === 0) return front;
 
   const rng = createRng(front.rngState);
@@ -355,7 +361,7 @@ export function seedOutbreak(
     ? 0
     : Math.min(1, immunity[strain] * DOOR_RESIST_PER_CLEAR);
 
-  if (shrugged < resistance) return { ...front, rngState };
+  if (!sealed && shrugged < resistance) return { ...front, rngState };
   return { ...front, infected: [...front.infected, door.id], rngState };
 }
 
