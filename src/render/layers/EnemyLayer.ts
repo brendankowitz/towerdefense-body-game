@@ -136,6 +136,7 @@ export class EnemyLayer {
       stuck: director.isStuck(enemy.id),
       mending: stats.regen !== undefined && enemy.tag <= 0 && !held,
       tagged: enemy.tag > 0,
+      simmering: director.simmering,
       swallowed: view.swallowed,
       towardsMouth,
       clock: director.clock + enemy.id,

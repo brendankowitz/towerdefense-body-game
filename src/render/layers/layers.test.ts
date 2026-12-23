@@ -3,9 +3,11 @@ import type { Container } from 'pixi.js';
 import { CASE_BY_ID } from '@game/content/cases';
 import { DEFENDERS } from '@game/content/defenders';
 import { PATHOGENS } from '@game/content/pathogens';
+import { FEVER_SCALDS_FROM } from '@game/content/rules';
+import { createSimState } from '@game/state';
 import { step } from '@game/step';
 import { addEnemy, addTower, addTowerOnPath, simFor } from '@game/testing';
-import type { PathogenKind, SimState } from '@game/types';
+import type { MutationId, PathogenKind, SimState } from '@game/types';
 import { Director } from '../acting/Director';
 import { SPREAD } from '../art/stencils';
 import { blankArt, shown, shownNames } from '../art/testing';
@@ -36,6 +38,17 @@ function stage() {
   };
 }
 
+/** A case played with a fever, and with this mutation already in the body. */
+function keeping(mutation: MutationId) {
+  const state = createSimState({
+    caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0,
+    heat: { seed: 1, kept: [mutation] },
+  });
+  const { heat } = state;
+  if (heat === null) throw new Error('Expected a case played with a fever');
+  return { state, heat };
+}
+
 function rootOf(layer: EnemyLayer): Container {
   const [root, ...rest] = layer.container.children.filter((child) => child.visible);
   if (root === undefined || rest.length > 0) throw new Error('Expected exactly one germ on show');
@@ -63,6 +76,23 @@ describe('germs', () => {
     enemy.tag = 0;
     board.draw(state);
     expect(shownNames(board.enemies.container)).not.toContain('tag');
+  });
+
+  it.each(['full', 'reduced'] as const)('boils a loose germ in a fever that scalds, with %s motion', (motion) => {
+    const { state, heat } = keeping('boilingPoint');
+    state.phase = 'wave';
+    const board = stage();
+    addEnemy(state, 'staph', { x: 100, y: 100 });
+    heat.temperature = FEVER_SCALDS_FROM;
+    board.draw(state, motion);
+    const names = shownNames(board.enemies.container);
+    expect(names).toContain('bubble');
+    // Behind the body, so never over the face.
+    expect(names.lastIndexOf('bubble')).toBeLessThan(names.indexOf('germ-staph'));
+
+    heat.temperature = FEVER_SCALDS_FROM - 1;
+    board.draw(state, motion);
+    expect(shownNames(board.enemies.container)).not.toContain('bubble');
   });
 
   it('draws it closer to the mouth the more of it is gone', () => {
@@ -120,6 +150,15 @@ describe('what cells do to them', () => {
     addEnemy(state, 'staph', { x: 100 + DEFENDERS.clot.range * 2, y: 100 });
     board.draw(state);
     expect(shownNames(board.tethers.container)).toEqual(['fibrin']);
+  });
+
+  it('puts barbs on the strands of a clot that hurts what it slows', () => {
+    const { state } = keeping('barbedClots');
+    const board = stage();
+    addTower(state, 'clot', 0, 100, 100);
+    addEnemy(state, 'staph', { x: 130, y: 100 });
+    board.draw(state);
+    expect(new Set(shownNames(board.tethers.container))).toEqual(new Set(['fibrin', 'streak']));
   });
 
   it.each([

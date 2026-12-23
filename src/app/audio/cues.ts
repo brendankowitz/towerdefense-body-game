@@ -36,6 +36,8 @@ export interface Heard {
   readonly kills: number;
   readonly leaks: number;
   readonly tissue: number;
+  /** Times energy has been taken in place of tissue. */
+  readonly reservesSpent: number;
   readonly fever: number;
   readonly burnTimer: number;
   readonly mutations: number;
@@ -86,6 +88,7 @@ export function listen(
     kills: state.totalKills,
     leaks: state.waveLeaks,
     tissue: state.tissue,
+    reservesSpent: state.heat?.reservesSpent ?? 0,
     fever: state.fever,
     burnTimer: state.heat?.burnTimer ?? 0,
     mutations: state.heat?.mutations.length ?? 0,
@@ -133,10 +136,12 @@ export function listen(
   if (leaked) say('leak');
 
   // Tissue lost with nothing getting through was burnt: a fever, or an allergy's own response. A
-  // fever that burns a body already on its last pip takes none, and shows only in its timer.
+  // fever that burns a body already on its last pip takes none, and shows only in its timer. Paying
+  // energy for it instead is the same burn, and sounds like one.
   const feverBroke = next.fever > previous.fever;
   const feverBurnt = !feverBroke && next.burnTimer < previous.burnTimer;
-  if (feverBurnt || (!leaked && next.tissue < previous.tissue)) say('burn');
+  const lost = next.tissue < previous.tissue || next.reservesSpent > previous.reservesSpent;
+  if (feverBurnt || (!leaked && lost)) say('burn');
 
   if (feverBroke) say('feverBreak');
   if (next.mutations > previous.mutations) say('mutation');

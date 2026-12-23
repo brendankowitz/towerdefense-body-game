@@ -400,3 +400,24 @@ describe('TowerLayer states', () => {
     board.layer.destroy();
   });
 });
+
+describe('TowerLayer second wind', () => {
+  it('lights every cell behind its body, and only when a break readied them', () => {
+    const state = createSimState({
+      caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 10, totalKills: 0,
+      heat: { seed: 1 },
+    });
+    const { heat } = state;
+    if (heat === null) throw new Error('Expected a case played with a fever');
+    state.towers = [memoryCell(0), phagocyte()];
+    const { layer, draw } = stage();
+    const rays = (): number => shownNames(layer.container).filter((name) => name === 'spark').length;
+    draw(state);
+    expect(rays()).toBe(0);
+
+    heat.secondWinds += 1;
+    draw(state);
+    expect(rays()).toBe(state.towers.length);
+    expect(shownNames(layer.container).indexOf('spark')).toBeLessThan(shownNames(layer.container).indexOf('cell-mem'));
+  });
+});

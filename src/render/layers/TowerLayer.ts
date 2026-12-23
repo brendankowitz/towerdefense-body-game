@@ -34,6 +34,11 @@ const FULL_STRAIN = 4;
 
 const POP_SECONDS = 0.35;
 
+/** Light off a cell that has just got its second wind, and how far it stands out from the body. */
+const WIND_TINT = 0xfff3a0;
+const WIND_GLOW_SIZE = 2.1;
+const WIND_RAYS_SIZE = 2.5;
+
 function hotness(state: SimState): number {
   if (state.heat === null) return 0;
   return clamp01((state.heat.temperature - BODY_TEMPERATURE) / (FEVER_BURN_AT - BODY_TEMPERATURE));
@@ -83,6 +88,8 @@ class TowerView {
   readonly #figures = new Map<DefenderKind, CellFigure>();
   readonly #collar: Sprite;
   readonly #growth: Sprite;
+  readonly #windGlow: Sprite;
+  readonly #windRays: Sprite;
   readonly #bar: HealthBar;
   readonly #label = new Lettering();
   /** What the range was last painted for. Empty means never, so a recycled view always repaints. */
@@ -92,12 +99,17 @@ class TowerView {
     this.#art = art;
     this.#collar = centred(art, 'collar');
     this.#growth = centred(art, 'collar');
+    this.#windGlow = centred(art, 'glow');
+    this.#windRays = centred(art, 'spark');
+    this.#windGlow.tint = WIND_TINT;
     this.#bar = new HealthBar(art);
     this.#bar.position.y = HEALTH_OFFSET;
     this.#label.position.y = XP_LABEL_OFFSET;
     const shadow = centred(art, 'shadow');
     shadow.position.y = CELL_RADIUS;
-    this.root.addChild(shadow, this.#collar, this.#growth, this.#bar, this.#label);
+    this.root.addChild(
+      shadow, this.#windGlow, this.#windRays, this.#collar, this.#growth, this.#bar, this.#label,
+    );
   }
 
   attach(): void {
@@ -122,8 +134,8 @@ class TowerView {
     if (figure === undefined) {
       figure = new CellFigure(this.#art, kind);
       this.#figures.set(kind, figure);
-      // Over the collar, under the bar and the label.
-      this.root.addChildAt(figure, 3);
+      // Over the collar and its flourishes, under the bar and the label.
+      this.root.addChildAt(figure, this.root.getChildIndex(this.#bar));
     }
     for (const [other, body] of this.#figures) body.visible = other === kind;
     return figure;
@@ -143,6 +155,18 @@ class TowerView {
       this.#growth.alpha = growthRingAlpha(growthAge);
     }
     this.#bar.show(tower.hp / TOWER_MAX_HP);
+  }
+
+  /** `lit` runs from 1 down to 0. It only fades, so reduced motion has nothing to take out of it. */
+  showSecondWind(lit: number): void {
+    const size = CELL_RADIUS / UNIT;
+    for (const sprite of [this.#windGlow, this.#windRays]) {
+      sprite.visible = lit > 0;
+      // Held bright and let go at the end: this is over in under a second and has to be caught.
+      sprite.alpha = Math.min(1, lit * 2);
+    }
+    this.#windGlow.scale.set(WIND_GLOW_SIZE * size);
+    this.#windRays.scale.set(WIND_RAYS_SIZE * size);
   }
 
   /**
@@ -227,6 +251,7 @@ export class TowerLayer {
         tower, this.#poseOf(state, director, tower, heat), breath,
         still ? Number.POSITIVE_INFINITY : memory?.grownAge ?? Number.POSITIVE_INFINITY,
       );
+      view.showSecondWind(director.secondWind);
       view.showRange(
         tower.kind, boardStats(state, tower).range, fighting ? RANGE_ALPHA_FIGHTING : RANGE_ALPHA_BUILDING,
       );

@@ -46,4 +46,24 @@ describe('TissuePips', () => {
       screen.getByText(`TISSUE ${String(TISSUE_PIPS)}/${String(TISSUE_PIPS)}`),
     ).toBeInTheDocument();
   });
+
+  describe('growing back', () => {
+    const regrownPips = (): number[] => screen.getAllByTestId('pip')
+      .flatMap((pip, index) => (pip.dataset['regrown'] === undefined ? [] : [index]));
+
+    it('lights the pip that came back, and not those healed before the screen opened', () => {
+      const { rerender } = render(<TissuePips tissue={2} regrown={1} />);
+      expect(regrownPips()).toEqual([]);
+      rerender(<TissuePips tissue={3} regrown={2} />);
+      expect(regrownPips()).toEqual([2]);
+    });
+
+    it('does not hand the light on when tissue is lost straight after', () => {
+      const { rerender } = render(<TissuePips tissue={2} regrown={0} />);
+      rerender(<TissuePips tissue={3} regrown={1} />);
+      rerender(<TissuePips tissue={2} regrown={1} />);
+      expect(regrownPips()).toEqual([2]);
+      expect(litCount()).toBe(2);
+    });
+  });
 });

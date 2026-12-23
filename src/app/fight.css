@@ -53,6 +53,7 @@
 }
 
 .fight .energy-pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -127,6 +128,60 @@
   letter-spacing: 0.08em;
   color: var(--label);
   white-space: nowrap;
+}
+
+/*
+ * Tissue the body grew back, and energy it spent to keep some. Both hold still and bright for most
+ * of their time and only then let go, so each is there to be read rather than caught. With reduced
+ * motion they do exactly that and nothing moves.
+ */
+.fight .pip[data-lit='true'][data-regrown] {
+  animation: regrown 2.4s ease-out;
+}
+
+@keyframes regrown {
+  0% { background: var(--support); box-shadow: 0 0 0 0 var(--support); transform: scaleY(1); }
+  12% { background: var(--support); box-shadow: 0 0 0 3px color-mix(in oklch, var(--support) 40%, transparent); transform: scaleY(1.9); }
+  75% { background: var(--support); box-shadow: 0 0 0 3px color-mix(in oklch, var(--support) 40%, transparent); transform: scaleY(1.6); }
+  100% { background: var(--frontline); box-shadow: 0 0 0 0 transparent; transform: scaleY(1); }
+}
+
+/* Hung in the gap under the number, which is there however long the title or the number gets. */
+.fight .energy-paid {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--threat);
+  color: var(--screen-paper);
+  font-size: 13px;
+  line-height: 1.1;
+  font-weight: 700;
+  pointer-events: none;
+  animation: paid 1.8s ease-out forwards;
+}
+
+@keyframes paid {
+  0% { opacity: 1; transform: translateY(-10px); }
+  12% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight .pip[data-lit='true'][data-regrown] { animation-name: regrown-still; }
+  .fight .energy-paid { animation-name: paid-still; }
+}
+
+@keyframes regrown-still {
+  0%, 75% { background: var(--support); box-shadow: 0 0 0 3px color-mix(in oklch, var(--support) 40%, transparent); }
+  100% { background: var(--frontline); box-shadow: 0 0 0 3px transparent; }
+}
+
+@keyframes paid-still {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
 }
 
 /* ── Board ──────────────────────────────────────────────── */
