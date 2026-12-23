@@ -6,7 +6,8 @@ export const STEP_SECONDS = 1 / 60;
 export const FAST_MULTIPLIER = 2;
 /**
  * The pace of a wave's last mouthfuls, at either speed, when there is nothing left to do but watch
- * them go down. While there is a fever to break, it goes no faster than `FAST_MULTIPLIER`. Two armoured bodies can take a pair of cells 25 seconds; this makes that about four.
+ * them go down. While there is a fever to break, it goes no faster than `FAST_MULTIPLIER`. Two
+ * armoured bodies can take a pair of cells 25 seconds; this makes that about four.
  */
 export const FINISHING_MULTIPLIER = 6;
 
@@ -88,6 +89,14 @@ export const DORMANT_HP_FRACTION = 0.5;
  * harm when it gets through" is a fact about pollen and not about the case it turns up in.
  */
 export const INFLAMMATION_PER_PIP = 12;
+
+/**
+ * How long a cell sleeps when the player taps it on an allergy case, and how long after waking until
+ * it can be sent to sleep again. The wait is what makes a nap a choice of when: without one, the case
+ * is won by tapping, and cells taught to sleep through everything harmless.
+ */
+export const NAP_SECONDS = 3;
+export const NAP_WAIT_SECONDS = 6;
 
 export const SPLIT_COUNT = 2;
 export const SPLIT_HP_FRACTION = 0.5;

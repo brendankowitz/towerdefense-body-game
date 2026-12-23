@@ -62,6 +62,8 @@ export function hashState(state: SimState): string {
     mix(tower.hp);
     mix(tower.stun);
     mix(tower.matured ? 1 : 0);
+    // Only when it has one, so every run recorded before cells took naps hashes as it did.
+    if (tower.nap > 0) mix(tower.nap);
     switch (tower.kind) {
       case 'phago':
         mix(tower.digested);

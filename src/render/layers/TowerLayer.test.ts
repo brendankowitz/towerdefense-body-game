@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Graphics, type Container, type Sprite } from 'pixi.js';
 import { DEFENDERS } from '@game/content/defenders';
 import { maturedFormOf } from '@game/content/maturation';
-import { TOWER_MAX_HP } from '@game/content/rules';
+import { NAP_WAIT_SECONDS, TOWER_MAX_HP } from '@game/content/rules';
 import { applyDefenderTuning, applyMaturationTuning, resetTuning } from '@game/content/tuning';
 import { createSimState } from '@game/state';
 import { addTower } from '@game/testing';
@@ -40,12 +40,12 @@ function boardState(): SimState {
 }
 
 function memoryCell(xp: number, spotIndex = 0): MemoryTower {
-  return { kind: 'mem', spotIndex, x: 70, y: 118, hp: TOWER_MAX_HP, stun: 0, matured: false, cooldown: 0, xp };
+  return { kind: 'mem', spotIndex, x: 70, y: 118, hp: TOWER_MAX_HP, stun: 0, nap: 0, matured: false, cooldown: 0, xp };
 }
 
 function phagocyte(spotIndex = 1): Tower {
   return {
-    kind: 'phago', spotIndex, x: 206, y: 88, hp: TOWER_MAX_HP, stun: 0, matured: false,
+    kind: 'phago', spotIndex, x: 206, y: 88, hp: TOWER_MAX_HP, stun: 0, nap: 0, matured: false,
     holdingEnemyId: null, digested: 0, rest: 0,
   };
 }
@@ -132,7 +132,7 @@ const CELL_Y = 88;
 
 function phagocyteGrown(matured: boolean): PhagocyteTower {
   return {
-    kind: 'phago', spotIndex: 1, x: CELL_X, y: CELL_Y, hp: TOWER_MAX_HP, stun: 0, matured,
+    kind: 'phago', spotIndex: 1, x: CELL_X, y: CELL_Y, hp: TOWER_MAX_HP, stun: 0, nap: 0, matured,
     holdingEnemyId: null, digested: 0, rest: 0,
   };
 }
@@ -169,6 +169,28 @@ function maturedRange(): number {
   }
   return range;
 }
+
+describe('TowerLayer naps', () => {
+  /** How large and how bright the z beside a cell is, or null when there is none. */
+  const zed = (nap: number): { size: number; alpha: number } | null => {
+    const board = stage();
+    const state = { ...boardState(), phase: 'wave' as const, rules: ['allergy' as const] };
+    state.towers = [{ ...memoryCell(0), nap }];
+    board.draw(state);
+    const mark = shown(board.layer.container).filter((sprite) => sprite.texture.label === 'zed').at(-1);
+    const seen = mark === undefined ? null : { size: mark.scale.x, alpha: mark.alpha };
+    board.layer.destroy();
+    return seen;
+  };
+
+  it('grow a z back through the wait, and light it when a tap would work', () => {
+    const [early, late, ready] = [zed(NAP_WAIT_SECONDS * 0.9), zed(NAP_WAIT_SECONDS * 0.1), zed(0)];
+    if (early === null || late === null || ready === null) throw new Error('No z');
+    expect(late.size).toBeGreaterThan(early.size);
+    expect(ready.size).toBeGreaterThan(late.size);
+    expect(ready.alpha).toBeGreaterThan(late.alpha);
+  });
+});
 
 describe('TowerLayer matured cells', () => {
   it('gives a grown cell a collar the cell it grew from does not have', () => {

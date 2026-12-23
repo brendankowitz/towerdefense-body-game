@@ -1,4 +1,4 @@
-import { INFLAMMATION_PER_PIP } from './rules';
+import { INFLAMMATION_PER_PIP, NAP_SECONDS } from './rules';
 import { STRAIN_NAME } from './vaccines';
 import type { CaseId, CaseRuleKind, BodyNodeId, PathogenKind, Point, StrainId, Tier } from '../types';
 
@@ -597,7 +597,7 @@ export const CASES: readonly CaseDefinition[] = [
     rules: [{
       kind: 'allergy',
       label: 'Overreaction',
-      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Breaking the fever calms it, more the hotter it was`,
+      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Breaking the fever calms it, more the hotter it was. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
     }],
     //
     // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this

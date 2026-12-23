@@ -1,8 +1,10 @@
 import { CASE_BY_ID } from './content/cases';
 import { PATIENTS } from './content/patients';
-import { BODY_TEMPERATURE, TISSUE_PIPS } from './content/rules';
+import { BODY_TEMPERATURE, NAP_WAIT_SECONDS, TISSUE_PIPS } from './content/rules';
 import { compilePath } from './path';
-import type { CaseId, CaseRuleKind, DefenderKind, MutationId, PatientId, SimState, StrainId } from './types';
+import type {
+  CaseId, CaseRuleKind, DefenderKind, MutationId, PatientId, SimState, StrainId, Tower,
+} from './types';
 
 /** What the dock offers before the player has chosen anything — on a new case and on a new wave. */
 export const DEFAULT_SELECTION: DefenderKind = 'phago';
@@ -128,4 +130,9 @@ export function distance(ax: number, ay: number, bx: number, by: number): number
   const dx = ax - bx;
   const dy = ay - by;
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Asleep because the player sent it, as opposed to awake and not yet ready for another nap. */
+export function isNapping(tower: Tower): boolean {
+  return tower.nap > NAP_WAIT_SECONDS;
 }

@@ -2,7 +2,7 @@ import { IonContent, IonPage } from '@ionic/react';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Redirect, useHistory, useLocation, useParams } from 'react-router-dom';
 import {
-  advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed, towerAt,
+  advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, takeNap, toggleSpeed, towerAt,
 } from '@game/commands';
 import { CASES, CASE_BY_ID, caseHasRule, ruleLabels } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
@@ -292,7 +292,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   setChosenSpot(null);
                   return;
                 }
-                run(() => { placeDefender(loop.state, spot); });
+                run(() => { if (!takeNap(loop.state, spot)) placeDefender(loop.state, spot); });
               }}
               onMiss={() => { setChosenSpot(null); }}
             />
@@ -305,6 +305,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   : buildPhase
                   ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
                   : isAboutToOverreact ? 'BREAK FEVER TO CALM'
+                  : hud.napReady ? 'TAP A CELL TO NAP'
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
               </span>
             )}

@@ -1,4 +1,5 @@
 import { FAST_MULTIPLIER, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
+import { canNap } from './commands';
 import { step } from './step';
 import { canBreakFever, feverPayout } from './systems/heat';
 import type { DefenderKind, MutationId, Phase, ResultKind, SimState } from './types';
@@ -38,6 +39,8 @@ export interface HudSnapshot {
   readonly enemyCount: number;
   /** Bit i is set when build spot i is occupied. Five spots, so no allocation. */
   readonly occupiedMask: number;
+  /** Whether there is a cell a tap would send for a nap. */
+  readonly napReady: boolean;
   readonly waveKills: number;
   readonly waveLeaks: number;
 }
@@ -86,6 +89,7 @@ function readSnapshot(state: SimState): HudSnapshot {
     offer: state.heat?.offer ?? NO_OFFER,
     enemyCount: state.enemies.length,
     occupiedMask,
+    napReady: state.towers.some((tower) => canNap(state, tower)),
     waveKills: state.waveKills,
     waveLeaks: state.waveLeaks,
   };
@@ -100,6 +104,7 @@ function sameSnapshot(a: HudSnapshot, b: HudSnapshot): boolean {
     Math.ceil(a.feverSeconds) === Math.ceil(b.feverSeconds) &&
     a.temperature === b.temperature && a.feverPayout === b.feverPayout && a.offer === b.offer &&
     a.enemyCount === b.enemyCount && a.occupiedMask === b.occupiedMask &&
+    a.napReady === b.napReady &&
     a.waveKills === b.waveKills && a.waveLeaks === b.waveLeaks
   );
 }

@@ -2,7 +2,7 @@ import { DEFENDERS } from '../content/defenders';
 import { maturedFormOf, type MaturedForm } from '../content/maturation';
 import { MUTATIONS, type Effects } from '../content/mutations';
 import { PATIENTS } from '../content/patients';
-import type { DefenderKind, SimState } from '../types';
+import type { DefenderKind, SimState, Tower } from '../types';
 
 /**
  * What a placed cell actually fights with.
@@ -80,4 +80,9 @@ export function boardStats<K extends DefenderKind>(
   apply(patient);
   for (const id of state.heat.mutations) apply(MUTATIONS[id]);
   return mutated as unknown as Stats<K>;
+}
+
+/** A phagocyte sleeping off a full load, as opposed to the moment's pause between one body and the next. */
+export function isDigesting(state: SimState, tower: Tower): boolean {
+  return tower.kind === 'phago' && tower.rest > boardStats(state, tower).gap;
 }

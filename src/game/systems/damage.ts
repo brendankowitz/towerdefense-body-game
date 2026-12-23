@@ -1,6 +1,6 @@
 import { noteRecognition } from '../arrivals';
 import { BURST_ON_DEATH_RADIUS, TAGGED_BURST_MULTIPLIER } from '../content/rules';
-import { distance } from '../state';
+import { distance, isNapping } from '../state';
 import type {
   AntibodyTower, Enemy, MastTower, MemoryTower, NkTower, PhagocyteTower, SimState,
 } from '../types';
@@ -18,7 +18,7 @@ import {
 export function acquireHolds(state: SimState, held: Set<number>, dead: ReadonlySet<number>): void {
   for (const tower of state.towers) {
     if (tower.kind !== 'phago') continue;
-    if (tower.stun > 0 || tower.rest > 0 || tower.holdingEnemyId !== null) continue;
+    if (isNapping(tower) || tower.stun > 0 || tower.rest > 0 || tower.holdingEnemyId !== null) continue;
 
     const prey = pickLeader(state, tower, boardStats(state, tower).range, dead, held);
     if (prey === null) continue;
@@ -159,6 +159,11 @@ export function runDefenders(state: SimState, dt: number, dead: ReadonlySet<numb
   for (const tower of state.towers) {
     if (tower.stun > 0) {
       tower.stun -= dt;
+      continue;
+    }
+    if (isNapping(tower)) {
+      // A full phagocyte goes on digesting. Nothing else about a cell moves while it sleeps.
+      if (tower.kind === 'phago' && tower.rest > 0) tower.rest -= dt;
       continue;
     }
 

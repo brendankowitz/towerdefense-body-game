@@ -22,6 +22,7 @@ const IDLE: HudSnapshot = {
   offer: [],
   enemyCount: 0,
   occupiedMask: 0,
+  napReady: false,
   waveKills: 0,
   waveLeaks: 0,
 };

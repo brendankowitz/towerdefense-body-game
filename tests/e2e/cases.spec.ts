@@ -150,7 +150,8 @@ for (const definition of CASES) {
     await expectWaveRunning(page);
     await expect(onScreen(page, 'board-modifier'))
       .toContainText(caseHasRule(definition, 'allergy') ? 'INFLAMED 0/12' : ruleLabels(definition).toUpperCase());
-    await expect(onScreen(page, 'board-hint')).toContainText(/INCOMING|IN THE VESSEL/);
+    await expect(onScreen(page, 'board-hint'))
+      .toContainText(caseHasRule(definition, 'allergy') ? 'TAP A CELL TO NAP' : /INCOMING|IN THE VESSEL/);
 
     // Every corner of the board is a build spot in some case, so its words stay off it altogether.
     const board = await onScreen(page, 'board-canvas').boundingBox();

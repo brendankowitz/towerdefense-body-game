@@ -86,7 +86,7 @@ function blameFor(losses: ResultSheetProps['losses'], words: (text: string) => s
     title: through === 0 ? 'Your own body did this.' : 'Your own body did most of this.',
     cause,
     hint: overreaction >= burn
-      ? 'Next time, let pollen pass: it does no harm. Breaking a hot fever calms the tissue.'
+      ? 'Next time, let pollen pass: tap a cell and it naps. Breaking a hot fever calms the tissue.'
       : words(`Next time, break the fever before it reaches ${String(FEVER_BURN_AT)}°.`),
   };
 }

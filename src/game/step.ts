@@ -31,6 +31,9 @@ function collectHeld(state: SimState): Set<number> {
  * awarded is decision D5.
  */
 function endWave(state: SimState): void {
+  // No time passes between waves, so a cell still asleep now would sleep until the next one starts.
+  for (const tower of state.towers) tower.nap = 0;
+
   if (state.waveIndex >= state.waveCount - 1) {
     state.phase = 'done';
     state.result = 'case';
@@ -77,6 +80,8 @@ export function step(state: SimState, dt: number): void {
   }
 
   for (const tower of state.towers) {
+    // By the clock and not by the fever's pace: a nap is as long as the player has learned it is.
+    if (tower.nap > 0) tower.nap -= dt;
     if (tower.kind === 'mast' && tower.flash > 0) tower.flash -= dt;
   }
 
