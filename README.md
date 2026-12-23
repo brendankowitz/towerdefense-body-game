@@ -27,8 +27,8 @@ things, and five pips of tissue between the infection and the heart.
 
 **Every kill raises the fever.** A hotter body fights faster, and past 41° it starts to burn its own
 tissue. Break the fever and it pays you energy and slows every germ for a few seconds, more the
-hotter you let it get, but your cells go back to their normal pace. When to let go is the
-decision each wave asks for.
+hotter you let it get. Your cells stay at full speed until the slow wears off; then most of the heat is
+gone and has to be earned again. When to let go is the decision each wave asks for.
 
 **Every wave you hold but the last offers three mutations, and you keep one** for the rest of the case: phagocytes
 that hold twice as much, tagged germs that burst when they die, a broken fever that hurts everything
@@ -62,8 +62,9 @@ mouth and doze off when they are full, antibodies shut one eye to aim and zap fr
 killer cells grit their teeth and fire from their eyes. The germs react to being tagged, caught and
 eaten.
 
-Two of them can be **grown** into a named form — a phagocyte into a macrophage — and each
-is a trade rather than an upgrade. The macrophage bites harder, reaches further and has twice the
+Five of them can be **grown** into a named form — a phagocyte into a macrophage — and each
+is a trade rather than an upgrade. Killer, mast and memory cells grow into forms that hit twice as
+hard but less often. Those three are dear, and are what energy is for once every junction is full. The macrophage bites harder, reaches further and has twice the
 appetite, but rests more than twice as long and costs more than twice as much — so per energy
 the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
 place on the big armoured bodies. That is roughly what macrophages actually do.
@@ -157,20 +158,23 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
-| forearm | 18.1% | 12.4% | sinus | 33.9% | 11.9% |
-| throat | 10.2% | 3.3% | bronchitis | 10.7% | 4.8% |
-| stomach | 6.5% | 1.8% | relapse | 15.8% | 8.5% |
-| hand | 11.6% | 6.1% | vesper | 14.0% | 19.8% |
-| blister | 4.7% | 3.4% | heart | 19.6% | 24.5% |
-| measles | 5.8% | 2.3% | | | |
+| forearm | 16.3% | 11.4% | sinus | 18.1% | 11.9% |
+| throat | 14.5% | 3.0% | bronchitis | 14.0% | 4.0% |
+| stomach | 7.9% | 1.4% | relapse | 17.9% | 6.7% |
+| hand | 15.5% | 5.6% | vesper | 17.3% | 16.6% |
+| blister | 4.9% | 1.9% | heart | 25.8% | 20.3% |
+| measles | 6.0% | 1.7% | | | |
 
-The target is 5–15%. The forearm is easier on purpose: a new body starts there, and it is where a
-player learns the fever. Sinus is easier than it should be for a player who breaks fevers, because
-breaking one also calms its allergy.
+The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
+starts there, and it is where a player learns the fever. Waiting for 41°, where the fever starts to
+burn, is better still on the last two: 21.8% on vesper and 28.7% on heart.
+
+Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
+4 to 7 points on relapse, vesper and heart.
 
 Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
-fevers wins every run, in 17 to 20 fights; one who places cells at random and never breaks a fever
-wins about a quarter of them.
+fevers wins every run, in 17 to 21 fights; one who places cells at random and never breaks a fever
+wins about one in eight.
 
 ## Layout
 
@@ -206,8 +210,8 @@ All seven rules and all ten regions are now authored: bleeding, multiplying, tox
 amnesia, overreaction and one case that tells you nothing at all. Day 9 is the first case played
 under two rules at once.
 
-Every day of the season adds something. Days 1–4 open the dock a cell at a time; days 5 and 7 open
-the two matured forms; the rest bring a rule or a strain. No two of the ten boards enter and leave
+Every day of the season adds something. Days 1–4 open the dock a cell at a time; days 5 to 7 open
+the matured forms; the rest bring a rule or a strain. No two of the ten boards enter and leave
 by the same pair of edges — a limb the vessel crosses, a sac that goes in and comes back out, a
 coil, a climb. Both of those were findings before they were features:
 `docs/superpowers/reviews/2026-07-31-season-shape-review.md` measured a season that had neither.
@@ -220,13 +224,11 @@ first seven boards had in common.
 
 - **Poison stacks per enemy in range**, and that was never a decision — it is emergent from a
   loop rather than chosen.
-- **Maturing has not been measured with the fever on.** `npm run sweep:maturation` plays without it,
-  and the main gate still measures a player who never grows.
-- **Breaking a fever is not worth it on vesper and heart.** The player above who never breaks one
-  clears both more often.
-- **Sinus is too easy for a player who breaks fevers**, at about twice the top of the target.
-- **Late energy has too little to buy.** Once five junctions are full, winners of the virus cases
-  finish with 1,200 to 1,400 unspent.
+- **The last cases are easier than the target.** Relapse, vesper and heart clear on 17 to 26% of
+  boards for a player who breaks fevers, and on more for one who also grows cells.
+- **On vesper, when to break decides whether it pays.** At 40.5° it is no better than never breaking.
+- **The throat still leaves energy over.** On day 2 no cell can be grown yet, and its winners finish
+  with about 1,300. Winners of the other virus cases who grow their cells finish with 740 to 790.
 - **iOS has been built for a simulator** — see below. A physical iPhone has not run it.
 
 ## Prerequisites

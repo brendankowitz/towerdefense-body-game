@@ -77,7 +77,7 @@ describe('applyMaturationTuning', () => {
   });
 
   it('rejects a kind that has nothing to grow into', () => {
-    expect(() => { applyMaturationTuning('nk', { range: 1 }); }).toThrow(/has none/i);
+    expect(() => { applyMaturationTuning('clot', { range: 1 }); }).toThrow(/has none/i);
   });
 
   it('rejects a non-finite value', () => {
@@ -199,8 +199,8 @@ describe('listTunables', () => {
     expect(fields.some((f) => f.group === 'maturation' && f.kind === 'phago' && f.field === 'range')).toBe(true);
     expect(fields.some((f) => f.group === 'maturation' && f.kind === 'phago' && f.field === 'cost')).toBe(true);
     expect(
-      fields.some((f) => f.group === 'maturation' && f.kind === 'nk'),
-      'the killer cell has no matured form to list',
+      fields.some((f) => f.group === 'maturation' && f.kind === 'clot'),
+      'the clot has no matured form to list',
     ).toBe(false);
   });
 

@@ -76,7 +76,7 @@ describe('TuningPanel', () => {
     fireEvent.click(screen.getByTestId('tuning-handle'));
 
     expect(screen.getByTestId('tuning-matured-phago')).toBeInTheDocument();
-    expect(screen.queryByTestId('tuning-matured-nk')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tuning-matured-clot')).not.toBeInTheDocument();
   });
 
   it('ignores an unparseable field edit rather than corrupting the live table', () => {

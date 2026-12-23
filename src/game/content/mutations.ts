@@ -156,9 +156,9 @@ export const MUTATIONS: { readonly [K in MutationId]: Mutation } = {
   },
   embers: {
     id: 'embers', name: 'Embers', kind: 'mem', keepable: true,
-    text: 'Breaking a fever only takes away half of it.',
+    text: 'Breaking a fever only takes away a third of it.',
     afterBreak: true,
-    embers: 0.5,
+    embers: 2 / 3,
   },
   convalescence: {
     id: 'convalescence', name: 'Convalescence', kind: 'clot', keepable: true,

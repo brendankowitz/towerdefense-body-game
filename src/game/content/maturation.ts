@@ -45,8 +45,8 @@ export interface MaturedForm {
    * Days elapsed before the season offers this form, the same shape as `DefenderStats.unlock`.
    *
    * Growth used to be available from day one, which meant both of the game's forms were spent
-   * before the player had met four of its six cells. Days 5 and 7 are the two days of the season
-   * that add no cell and no rule, so they are where the forms belong: `defenders.ts` carries the
+   * before the player had met four of its six cells. Days 5 and 7 were the two days of the season
+   * that added no cell and no rule, so that is where the forms start, with two more on day 6: `defenders.ts` carries the
    * whole schedule and why it reads the way it does. Counted in days rather than cases cleared so
    * a run that has lost a case still meets the form on the day the season names for it.
    */
@@ -82,6 +82,14 @@ const MACROPHAGE_PAUSE = 3;
  */
 const HIGH_AFFINITY_GRIP = 1.5;
 const HIGH_AFFINITY_PULSE = 1.2;
+
+/**
+ * The three forms that late energy goes into. Each is the same bargain in its own cell's terms: far
+ * more in one blow, and longer between blows. That is worth most on the last waves, where a germ
+ * takes several ordinary hits, and it is wasted on one that a single ordinary hit would have killed.
+ */
+const HEAVY_BLOW = 2;
+const HEAVY_WAIT = 1.3;
 
 /**
  * A form is listed only where the real immunology names one, per the content naming policy. A
@@ -206,7 +214,13 @@ const HIGH_AFFINITY_PULSE = 1.2;
  * the fight. Grip and wear trade against each other exactly; reach buys more of both sides at once.
  * A form worth 80 energy would have to change what a clot *does*, which is a mechanic and not a
  * table entry, so there is no mesh — and the named exception that used to hold its place in
- * `maturation.sweep.ts` is gone with it. Two forms that work beat three that are excused.
+ * `maturation.sweep.ts` is gone with it. Forms that work beat one that is excused.
+ *
+ * - **Activated killer cell, tissue mast cell, effector memory cell.** Added on 2026-12-23, because a
+ *   winner had 700 to 1,700 energy left over and nothing to buy once five junctions were full. They are
+ *   priced for that player, above a cell of their own kind, so they come after the board and not
+ *   instead of it. All three hit `HEAVY_BLOW` times as hard and wait `HEAVY_WAIT` times as long;
+ *   the memory cell also learns up to twice as much, or its lesson would outgrow the form.
  */
 export const MATURED_FORMS: { readonly [K in DefenderKind]?: MaturedForm } = {
   phago: {
@@ -228,6 +242,34 @@ export const MATURED_FORMS: { readonly [K in DefenderKind]?: MaturedForm } = {
     stats: {
       rate: DEFENDERS.anti.rate * HIGH_AFFINITY_PULSE,
       tag: DEFENDERS.anti.tag * HIGH_AFFINITY_GRIP,
+    },
+  },
+  nk: {
+    name: 'Activated killer cell',
+    cost: 220,
+    unlock: 4,
+    stats: {
+      rate: DEFENDERS.nk.rate * HEAVY_WAIT,
+      dmg: DEFENDERS.nk.dmg * HEAVY_BLOW,
+    },
+  },
+  mast: {
+    name: 'Tissue mast cell',
+    cost: 240,
+    unlock: 5,
+    stats: {
+      rate: DEFENDERS.mast.rate * HEAVY_WAIT,
+      dmg: DEFENDERS.mast.dmg * HEAVY_BLOW,
+    },
+  },
+  mem: {
+    name: 'Effector memory cell',
+    cost: 260,
+    unlock: 5,
+    stats: {
+      rate: DEFENDERS.mem.rate * HEAVY_WAIT,
+      dmg: DEFENDERS.mem.dmg * HEAVY_BLOW,
+      cap: DEFENDERS.mem.cap * HEAVY_BLOW,
     },
   },
 };

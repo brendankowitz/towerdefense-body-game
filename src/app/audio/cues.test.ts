@@ -165,7 +165,8 @@ describe('listen', () => {
     hot.heat.burnTimer = 1;
     const broken = ear(hot);
     breakFever(hot);
-    expect(broken.names()).toEqual(['feverBreak']);
+    // The heartbeat goes on under it: breaking a fever leaves the body warm.
+    expect(broken.names()).toEqual(['feverBreak', 'heartbeat']);
   });
 
   it('hears a mutation being taken', () => {

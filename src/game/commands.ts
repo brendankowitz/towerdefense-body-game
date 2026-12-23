@@ -4,13 +4,13 @@ import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
 import { MUTATIONS } from './content/mutations';
 import {
-  BODY_TEMPERATURE, FEVER_BREAK_SLOW, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
+  BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_LEFT, FEVER_LEFT_MAX, REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS,
   TOWER_MAX_HP,
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
 import { resolveDeaths } from './systems/deaths';
 import { sumOf } from './systems/effects';
-import { canBreakFever, feverPayout, rewardBreak, sweatOut } from './systems/heat';
+import { canBreakFever, feverPayout, feverShare, rewardBreak, sweatOut } from './systems/heat';
 import { buildQueue } from './systems/spawn';
 import { maturationOffer } from './systems/stats';
 import type { DefenderKind, MutationId, Phase, SimState, Tower } from './types';
@@ -179,8 +179,8 @@ export function restartCase(state: SimState): SimState {
 }
 
 /**
- * Cashes the fever in: energy, a few seconds of slowed bodies and an overreaction calmed, for the
- * speed it was giving.
+ * Cashes the fever in: energy, a few seconds of slowed bodies that the cells work at full speed
+ * through, and an overreaction calmed. Most of the warmth goes, and has to be earned again.
  * Returns what it paid, zero when there was no fever worth breaking.
  */
 export function breakFever(state: SimState): number {
@@ -188,6 +188,8 @@ export function breakFever(state: SimState): number {
 
   const over = state.heat.temperature - BODY_TEMPERATURE;
   const payout = feverPayout(state.heat.temperature);
+  // The hotter it was, the more of an overreaction goes with it.
+  const calm = 1 - feverShare(state.heat.temperature);
   // Settled here rather than left for the next step, which moves bodies before it buries them: a
   // spore would regenerate out of its own death and a body near the end would still leak. Done
   // while the fever is still up, so what these kills are worth in warmth goes with it.
@@ -198,9 +200,10 @@ export function breakFever(state: SimState): number {
   state.energy += payout;
   // Never shorter than what is left of the last one: with Embers a second break can follow at once.
   state.fever = Math.max(state.fever, FEVER_BREAK_SLOW * over * over);
-  state.heat.temperature = BODY_TEMPERATURE + over * sumOf(state.heat, (effects) => effects.embers);
+  state.heat.temperature = BODY_TEMPERATURE
+    + Math.max(Math.min(FEVER_LEFT * over, FEVER_LEFT_MAX), over * sumOf(state.heat, (effects) => effects.embers));
   state.heat.burnTimer = 0;
-  state.inflammation = 0;
+  state.inflammation = Math.floor(state.inflammation * calm);
   return payout;
 }
 

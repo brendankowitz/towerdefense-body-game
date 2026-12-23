@@ -683,8 +683,9 @@ export const FEVER_PACE = 1.2;
  * cases, and a winner finished with 1,000 to 3,700 energy and nothing to buy with it.
  *
  * `FEVER_HEALTH_PER_WAVE` is how much of its own health a body gains for every wave already held. It
- * climbs rather than scaling flat because five junctions fill by the third wave: what wins or loses
- * the first two is whether a board exists yet, and a flat factor only took more boards there.
+ * went from 0.25 to 0.28 when breaking a fever came to be worth more. It climbs rather than scaling
+ * flat because five junctions fill by the third wave: what wins or loses the first two is whether a
+ * board exists yet, and a flat factor only took more boards there.
  *
  * `FEVER_BOUNTY` is the share of a kill's energy that is still paid. Cutting it to a third cost the
  * clear rate almost nothing and took a winner's idle energy down with it, and it is what makes
@@ -693,11 +694,11 @@ export const FEVER_PACE = 1.2;
  * Chosen together with the pace, the payout and the slow below, on `tests/sweep/heat.sweep.ts`. The
  * rates are recorded on `CASES`.
  */
-export const FEVER_HEALTH_PER_WAVE = 0.25;
+export const FEVER_HEALTH_PER_WAVE = 0.28;
 export const FEVER_BOUNTY = 1 / 3;
 
 /** Energy per cubed degree over `BODY_TEMPERATURE`. */
-export const FEVER_PAYOUT = 1.2;
+export const FEVER_PAYOUT = 0.8;
 
 /**
  * Seconds of slowed bodies per squared degree when a fever is broken.
@@ -708,8 +709,32 @@ export const FEVER_PAYOUT = 1.2;
  *
  * 0.6 to 1.2 on 2026-12-23, 300 boards a case: breaking went from 21 to 24 per cent on vesper, against
  * 27 for never breaking, from 9 to 13 on hand and from 16 to 19 on forearm.
+ *
+ * Down to 0.4 on 2026-12-23, once the cells kept their speed through it (`FEVER_RELIEF_PACE`): every
+ * second is worth much more now, most of all on hand and relapse.
  */
-export const FEVER_BREAK_SLOW = 1.2;
+export const FEVER_BREAK_SLOW = 0.4;
+
+/**
+ * How hard every cell works while a broken fever has the germs slowed, as a share of the way to the
+ * pace at `FEVER_BURN_AT`.
+ *
+ * Without it a break cost the speed at once, and slowing the germs did not make up for it: a full
+ * board is short of damage, not of time, and energy no longer buys any. That is why never breaking a
+ * fever won more on heart. This alone took breaking there from 19.6 to 31.0 per cent of 1,000 boards,
+ * against 24.5 for never breaking. The slow, the payout and the germs' health were then set to match.
+ */
+export const FEVER_RELIEF_PACE = 1;
+
+/**
+ * Share of a fever left after breaking it. Only kills warm the body, and vesper's waves are a dozen
+ * germs long: a player who broke one there met the next wave cold and stayed cold through it.
+ *
+ * `FEVER_LEFT_MAX` is the most that can be, in degrees: always short of a fever that can be broken
+ * again at once.
+ */
+export const FEVER_LEFT = 0.4;
+export const FEVER_LEFT_MAX = FEVER_BREAK_FROM - BODY_TEMPERATURE - 0.1;
 
 /** Seconds past `FEVER_BURN_AT` before a pip burns, and the temperature it falls back to. */
 export const FEVER_BURN_INTERVAL = 2.4;

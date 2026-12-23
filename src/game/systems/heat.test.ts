@@ -7,7 +7,7 @@ import { PATHOGENS } from '../content/pathogens';
 import { PATIENTS, PATIENT_ORDER } from '../content/patients';
 import {
   BODY_TEMPERATURE, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL,
-  IMMUNITY_MAX, MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
+  FEVER_MAX, IMMUNITY_MAX, MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
 } from '../content/rules';
 import { hashState } from '../hash';
 import { createSimState } from '../state';
@@ -16,7 +16,7 @@ import { addEnemy } from '../testing';
 import type { DefenderKind, Heat, MutationId, PathogenKind, PatientId, SimState } from '../types';
 import { resolveDeaths } from './deaths';
 import { awardKill } from './economy';
-import { applyFever, bodyHealth, dealMutations, feverPace, feverPayout } from './heat';
+import { applyFever, bodyHealth, canBreakFever, dealMutations, feverPace, feverPayout } from './heat';
 import { boardStats, statsFor } from './stats';
 
 function hot(
@@ -86,15 +86,41 @@ describe('the fever', () => {
     expect(feverPayout(41)).toBeGreaterThan(2 * feverPayout(39));
   });
 
-  it('calms an overreaction when it is broken', () => {
-    const state = hot();
-    state.inflammation = 11;
-    state.heat.temperature = FEVER_BREAK_FROM;
-    breakFever(state);
-    expect(state.inflammation).toBe(0);
+  it('calms an overreaction when it is broken, all of it only at its hottest', () => {
+    const leftAt = (temperature: number): number => {
+      const state = hot();
+      state.inflammation = 11;
+      state.heat.temperature = temperature;
+      breakFever(state);
+      return state.inflammation;
+    };
+    expect(leftAt(FEVER_BREAK_FROM)).toBeLessThan(11);
+    expect(leftAt(FEVER_BREAK_FROM)).toBeGreaterThan(leftAt(40));
+    expect(leftAt(FEVER_BURN_AT)).toBe(0);
   });
 
-  it('buries what Cold sweat kills on the spot, and is left cold by it', () => {
+  it('keeps the cells fast for as long as breaking it slows the germs, and no longer', () => {
+    const state = hot();
+    state.heat.temperature = 40;
+    const before = feverPace(state);
+    breakFever(state);
+    expect(feverPace(state)).toBeGreaterThanOrEqual(before);
+    state.fever = 0;
+    expect(feverPace(state)).toBeLessThan(before);
+    expect(feverPace(state)).toBeGreaterThan(1);
+  });
+
+  it('leaves some warmth, but never a fever that can be broken again at once', () => {
+    for (const temperature of [FEVER_BREAK_FROM, 40, FEVER_BURN_AT, FEVER_MAX]) {
+      const state = hot();
+      state.heat.temperature = temperature;
+      breakFever(state);
+      expect(state.heat.temperature).toBeGreaterThan(BODY_TEMPERATURE);
+      expect(canBreakFever(state)).toBe(false);
+    }
+  });
+
+  it('buries what Cold sweat kills on the spot, and is left cooler by it', () => {
     const state = hot();
     state.heat.mutations = ['coldSweat'];
     state.heat.temperature = FEVER_BURN_AT;
@@ -105,7 +131,7 @@ describe('the fever', () => {
     breakFever(state);
     expect(state.enemies).toHaveLength(0);
     expect(state.waveKills).toBe(2);
-    expect(state.heat.temperature).toBe(BODY_TEMPERATURE);
+    expect(state.heat.temperature).toBeLessThan(FEVER_BREAK_FROM);
     step(state, STEP_SECONDS);
     expect(state.tissue).toBe(TISSUE_PIPS);
   });

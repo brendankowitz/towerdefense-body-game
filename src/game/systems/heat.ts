@@ -4,7 +4,7 @@ import { PATHOGENS } from '../content/pathogens';
 import {
   BODY_TEMPERATURE, BURST_ON_DEATH_RADIUS, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT,
   FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALS_FROM, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE,
-  FEVER_PAYOUT, FEVER_PER_KILL, FEVER_SCALDS_FROM, TISSUE_PIPS, WELL_FED_AT,
+  FEVER_PAYOUT, FEVER_PER_KILL, FEVER_RELIEF_PACE, FEVER_SCALDS_FROM, TISSUE_PIPS, WELL_FED_AT,
   MUTATION_CHOICES,
 } from '../content/rules';
 import { createRng, mixSeed } from '../rng';
@@ -23,7 +23,7 @@ import { canTag, isTagged } from './targeting';
  */
 
 /** How far into the fever the body is: 0 at rest, 1 where it starts to burn, and never past it. */
-function feverShare(temperature: number): number {
+export function feverShare(temperature: number): number {
   return Math.min(1, (temperature - BODY_TEMPERATURE) / (FEVER_BURN_AT - BODY_TEMPERATURE));
 }
 
@@ -35,7 +35,8 @@ function feverShare(temperature: number): number {
  */
 export function feverPace(state: SimState): number {
   if (state.heat === null) return 1;
-  const share = feverShare(state.heat.temperature);
+  // The relief of a break: the cells keep their speed for as long as the germs are slowed.
+  const share = Math.max(feverShare(state.heat.temperature), state.fever > 0 ? FEVER_RELIEF_PACE : 0);
   return 1 + share * share * FEVER_PACE;
 }
 
