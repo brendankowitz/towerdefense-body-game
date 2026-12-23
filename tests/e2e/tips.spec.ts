@@ -98,7 +98,9 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     const tip = onScreen(page, 'tip');
     await expect(tip).toContainText('Pollen is harmless');
     await expectClear(page);
-    for (const spot of [1, 2, 3]) await placeCell(page, 'sinus', 'anti', spot);
+    // The board the case is about, which its opening energy buys.
+    await placeCell(page, 'sinus', 'anti', 1);
+    for (const spot of [0, 4]) await placeCell(page, 'sinus', 'phago', spot);
 
     // The first kills go by in a moment, and the moment has to be caught.
     await playSlow(page);
