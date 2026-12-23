@@ -14,7 +14,7 @@ import { GermPortrait } from '@app/components/CellPortrait';
 import { MapProgress } from '@app/components/MapProgress';
 import { PatientPortrait } from '@app/components/PatientPortrait';
 import { RuleSymbol } from '@app/components/RuleSymbol';
-import { VaccineList } from '@app/components/VaccineList';
+import { RunEnding } from '@app/components/RunEnding';
 import { useProfile } from '@app/state/ProfileProvider';
 import { usePortraits } from '@app/state/usePortraits';
 import '../screens.css';
@@ -60,7 +60,6 @@ export function MapPage() {
 
   const today = hotCases(front).map((id) => CASE_BY_ID[id]);
   const canAffordShoreUp = !over && !finalStand && profile.bank >= SHORE_UP_COST;
-  const endingColour = lost ? palette.threat.css : palette.frontline.css;
 
   /**
    * Every region held, named from the case it was won. The map draws a hint of this on the
@@ -85,7 +84,7 @@ export function MapPage() {
         <div className="screen">
           <header className="screen-header">
             <div className="map-patient">
-              <PatientPortrait patient={profile.patient} size={44} />
+              <PatientPortrait patient={profile.patient} size={44} mood={lost ? 'poorly' : won ? 'cheering' : 'well'} />
               <div className="screen-title">
                 {/* A status, so that a screen reader hears how much time a tap on Sleep took. */}
                 <span className="mono kicker" role="status" data-testid="day" data-slept={sleptUntilToday || undefined}>
@@ -103,59 +102,34 @@ export function MapPage() {
             </div>
           </header>
 
-          <div className="map-field">
+          <div className="map-field" data-over={over}>
             <BodyMap front={front} onSelectCase={onSelectNode} />
-            <div className="map-legend">
-              <span><StateDot state="hot" />UNDER ATTACK</span>
-              <span><StateDot state="held" />HELD</span>
-              <span><StateDot state="cold" />NOT REACHED</span>
-            </div>
-            {/* On the map rather than under it: a row of its own there came out of the map's height. */}
+            {/* An ended run needs no key and no way on: the ending under it says how it went, and is
+                in front of where these would be. */}
             {!over && (
-              <button type="button" className="map-season" onClick={() => { history.push('/season'); }}>
-                Season
-              </button>
+              <>
+                <div className="map-legend">
+                  <span><StateDot state="hot" />UNDER ATTACK</span>
+                  <span><StateDot state="held" />HELD</span>
+                  <span><StateDot state="cold" />NOT REACHED</span>
+                </div>
+                {/* On the map rather than under it: a row of its own there came out of the map's height. */}
+                <button type="button" className="map-season" onClick={() => { history.push('/season'); }}>
+                  Season
+                </button>
+                <MapProgress
+                  regionsHeld={heldRegionCount(front)}
+                  regionsTotal={CASE_REGIONS.length}
+                  strains={strainRows(profile)}
+                  onClick={() => { history.push('/immunity'); }}
+                />
+              </>
             )}
-            <MapProgress
-              regionsHeld={heldRegionCount(front)}
-              regionsTotal={CASE_REGIONS.length}
-              strains={strainRows(profile)}
-              onClick={() => { history.push('/immunity'); }}
-            />
           </div>
 
           <footer className="screen-footer">
             {over ? (
-              // The one screen an ended run shows, whichever ending it reached: what happened,
-              // stated once, and the one action left — never the day's choices, a wall to shore
-              // up, or a day to sleep through, because none of those exist for a run that is
-              // already decided. Both endings share this shape on purpose; only the colour, the
-              // two lines and the test id tell them apart.
-              <>
-                <div className="pick" data-testid={lost ? 'run-lost' : 'run-won'}>
-                  <span className="pick-swatch" style={{ background: endingColour }} />
-                  <div className="pick-text">
-                    <span className="pick-name">
-                      {lost ? 'The sickness reached the heart' : 'The body holds every region'}
-                    </span>
-                    <span className="pick-sub">
-                      {lost ? 'This run is over' : 'The sickness has nowhere left to be'}
-                    </span>
-                  </div>
-                </div>
-                <VaccineList label="GOES WITH YOU" vaccines={profile.vaccines} />
-                <div className="footer-actions">
-                  <button
-                    type="button"
-                    className="primary"
-                    data-testid="reset-run"
-                    style={{ background: endingColour }}
-                    onClick={() => { history.push('/new-body'); }}
-                  >
-                    Start a new body
-                  </button>
-                </div>
-              </>
+              <RunEnding won={won} profile={profile} onNewBody={() => { history.push('/new-body'); }} />
             ) : (
               <>
                 {today.length === 0
