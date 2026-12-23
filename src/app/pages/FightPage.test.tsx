@@ -267,6 +267,56 @@ describe('FightPage', () => {
     expect(screen.queryByTestId('reabsorb')).not.toBeInTheDocument();
   });
 
+  it('puts an open cell away for a tap on an empty junction or on bare tissue, and buys nothing', async () => {
+    await renderFight();
+    const host = board();
+    tapSpot(host, 0);
+    const before = energy();
+
+    for (const elsewhere of [() => { tapSpot(host, 1); }, () => { tapEmptyBoard(host); }]) {
+      tapSpot(host, 0);
+      expect(screen.getByTestId('cell-panel')).toBeInTheDocument();
+      expect(screen.getByTestId('chosen-cell')).toHaveAttribute('data-spot', '0');
+      elsewhere();
+      expect(screen.queryByTestId('cell-panel')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('chosen-cell')).not.toBeInTheDocument();
+    }
+    expect(energy()).toBe(before);
+    expect(screen.queryByTestId('cell-chip-1')).not.toBeInTheDocument();
+  });
+
+  it('closes an open cell when the wave starts, and leaves it closed at the next build', async () => {
+    await renderFight();
+    tapSpot(board(), 0);
+    tapSpot(board(), 0);
+    expect(screen.getByTestId('cell-panel')).toBeInTheDocument();
+
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.queryByTestId('cell-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('chosen-cell')).not.toBeInTheDocument();
+
+    if (captured.state === undefined) throw new Error('createSimState was never called');
+    captured.state.phase = 'build';
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(screen.getByTestId('cell-chip-0')).toBeInTheDocument();
+    expect(screen.queryByTestId('cell-panel')).not.toBeInTheDocument();
+  });
+
+  it('says how to get back when a cell is opened during the tips of the first fight', async () => {
+    localStorage.removeItem(TIPS_KEY);
+    await renderFight();
+    tapSpot(board(), 0);
+    tickFrame(0);
+    const before = screen.getByTestId('tip').textContent;
+
+    tapSpot(board(), 0);
+    expect(screen.getByTestId('tip')).toHaveTextContent('Tap anywhere else on the board');
+    expect(screen.queryByTestId('tip-spot')).not.toBeInTheDocument();
+    tapSpot(board(), 0);
+    expect(screen.getByTestId('tip').textContent).toBe(before);
+  });
+
   it('spends nothing for a tap that lands on no junction', async () => {
     await renderFight();
     const host = board();

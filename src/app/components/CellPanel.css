@@ -1,0 +1,149 @@
+/*
+ * An opened cell. It fills `.cells`, the row of chips and the dock, and a little of the gap either side,
+ * so it has their height whatever it says and nothing on the page moves.
+ */
+.cell-panel {
+  position: absolute;
+  inset: -12px -8px -7px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1px 6px 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  outline: none;
+  font-family: var(--font-words);
+  color: var(--ink);
+  animation: rise var(--rise-duration) ease-out;
+}
+
+.cell-panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 4px;
+}
+
+.cell-panel-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.cell-panel .cell-reabsorb {
+  flex: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--radius-chip);
+  background: var(--screen-paper);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 18%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cell-refund {
+  font-size: 12px;
+  color: oklch(0.42 0.06 80);
+}
+
+.cell-panel .cell-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -4px;
+  background: none;
+  font-size: 18px;
+}
+
+.cell-panel .cell-growth {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 10px;
+  border-radius: var(--radius-chip);
+  background: color-mix(in oklch, var(--ink) 7%, transparent);
+  text-align: left;
+  color: var(--ink);
+}
+
+/* Something to buy. Dark enough that the small words on it still read. */
+.cell-panel button.cell-growth:enabled {
+  background: color-mix(in oklch, var(--support) 72%, black);
+  color: white;
+}
+
+.cell-panel button.cell-growth:disabled {
+  cursor: default;
+}
+
+.cell-growth-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8px;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.cell-growth-cost {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.cell-short {
+  color: color-mix(in oklch, var(--threat) 62%, black);
+}
+
+.cell-growth-when {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cell-trade {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  column-gap: 8px;
+}
+
+.cell-trade,
+.cell-growth-text {
+  font-size: 13px;
+  line-height: 15px;
+}
+
+.cell-trade-side,
+.cell-trade-heading,
+.cell-trade-item {
+  display: block;
+  white-space: nowrap;
+}
+
+.cell-trade-heading {
+  font-weight: 700;
+}
+
+@media (max-width: 359px) {
+  .cell-panel-head { gap: 5px; padding-left: 2px; }
+  .cell-panel-name { font-size: 15px; }
+  .cell-panel .cell-reabsorb { padding: 0 9px; }
+  .cell-trade,
+  .cell-growth-text { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-panel { animation: none; }
+}

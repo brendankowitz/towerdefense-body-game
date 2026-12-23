@@ -1,15 +1,21 @@
 /*
- * The build-phase row for cells already on the board. Scoped under `.cells` so it is
+ * The build-phase row for cells already on the board, over the dock. Scoped under `.cells` so it is
  * self-contained, the same way `fight.css` scopes everything under `.fight`.
  */
 
 .cells {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  position: relative;
 }
 
+.cells-covered {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* A chip's height from the start, or placing the first cell would push the board up. */
 .cells-row {
+  min-height: 34px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -50,156 +56,4 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
-}
-
-/*
- * What opening a cell looks like.
- *
- * The row rises into place rather than appearing, on the same distance and duration every sheet
- * in the app uses — a player who opened the cell by tapping the board is looking at the board, and
- * motion at the bottom of the screen is the only thing that can carry their eye to the actions.
- * Both the header and the buttons ride it, so they read as one panel arriving.
- */
-@keyframes cells-rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--rise-distance));
-  }
-}
-
-.cells-open,
-.cells-actions,
-.cells-trade {
-  animation: cells-rise var(--rise-duration) ease-out both;
-}
-
-/* Nothing here is information the motion carries, so all of it goes. */
-@media (prefers-reduced-motion: reduce) {
-  .cells-open,
-  .cells-actions,
-  .cells-trade {
-    animation: none;
-  }
-}
-
-/*
- * Which cell is open. The chip above is already ringed in the cell's colour, but a player who
- * opened this from the board never looked at the chip row — so the panel says what it is acting on.
- */
-.cells-open {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.cells-open-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.cells-open-hint {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--label);
-}
-
-.cells-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cells .cell-action {
-  flex: 1;
-  min-width: 0;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-control);
-  background: var(--surface-strong);
-}
-
-/* The width goes to the form's name, which wraps rather than being cut: it is what is being bought. */
-.cells .cell-action-grow {
-  flex: 1.7;
-  background: color-mix(in oklch, var(--support) 18%, transparent);
-}
-
-.cells .cell-action:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.cell-action-label {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-wrap: balance;
-  color: var(--ink);
-}
-
-.cell-action-cost {
-  flex: none;
-  font-size: 12px;
-  color: oklch(0.42 0.06 80);
-}
-
-.cell-action-cost[data-affordable='false'] {
-  color: var(--threat);
-}
-
-.cells-note {
-  flex: 1;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-/*
- * What the growth on offer trades. Wraps rather than scrolls: a trade the player has to swipe
- * to finish reading is a trade they will decide without.
- */
-.cells-trade {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.cells-trade-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 10px;
-}
-
-.cells-trade-side {
-  flex: none;
-  min-width: 52px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--label);
-}
-
-.cells-trade-item {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  font-size: 11px;
-}
-
-.cells-trade-stat {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-/* Colour only reinforces the headings; the row is already legible in a single ink. */
-.cells-trade-row[data-gain='true'] .cells-trade-value {
-  color: var(--support);
-}
-
-.cells-trade-row[data-gain='false'] .cells-trade-value {
-  color: var(--threat);
 }

@@ -72,6 +72,9 @@ export async function tapSpot(page: Page, caseId: CaseId, spotIndex: number): Pr
 
 /** Selects a dock card, tolerating the phagocyte already being selected on a fresh board. */
 export async function chooseCell(page: Page, kind: DefenderKind): Promise<void> {
+  // A slow board can take a second tap to place a cell, and that tap opens it over the dock.
+  const close = onScreen(page, 'cell-close');
+  if (await close.count() > 0) await close.click();
   const card = onScreen(page, `dock-card-${kind}`);
   await expect(card).toBeVisible();
   if ((await card.getAttribute('aria-pressed')) !== 'true') await card.click();

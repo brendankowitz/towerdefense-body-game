@@ -40,7 +40,7 @@
   color: var(--bone);
 }
 
-/* Narrow phones. Three lines have to fit the strip: the font shown until ours arrives can be much wider. */
+/* Narrow phones. Three lines have to fit the strip: the words are in the phone's own font, and some are much wider. */
 @media (max-width: 389px) {
   .tip-text { font-size: 13px; line-height: 1.1; }
 }

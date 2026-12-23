@@ -5,7 +5,8 @@ import { maturedChanges, maturedFormOf } from '../../src/game/content/maturation
 import { BUILD_SPOT_RADIUS, REABSORB_REFUND } from '../../src/game/content/rules';
 import type { Point } from '../../src/game/types';
 import { createFreshProfile } from '../../src/game/progression';
-import { onScreen, openCase, placeCell, screen, seedProfile, tapSpot, tapWorld } from './helpers';
+import type { Page } from '@playwright/test';
+import { onScreen, openCase, placeCell, playFast, screen, seedProfile, tapSpot, tapWorld } from './helpers';
 
 /**
  * Spec §13.4 — the build phase's mechanics, exercised through a real canvas.
@@ -188,6 +189,103 @@ test('maturing a cell charges the growth and renames it', async ({ page }) => {
     .toContainText(`+${String(refundOf(DEFENDERS.phago.cost + grown.cost))}`);
 });
 
+/** Nothing said in the panel is cut off, or lies outside the box it is in. */
+async function expectPanelHoldsItsWords(page: Page): Promise<void> {
+  const past = await onScreen(page, 'cell-panel').evaluate((panel) => {
+    const growth = panel.querySelector('.cell-growth');
+    if (growth === null) throw new Error('The panel says nothing about growing');
+    const box = growth.getBoundingClientRect();
+    return Math.max(...[...growth.querySelectorAll('span')].map((words) => {
+      const at = words.getBoundingClientRect();
+      return Math.max(box.left - at.left, at.right - box.right, box.top - at.top, at.bottom - box.bottom);
+    }));
+  });
+  expect(past).toBeLessThanOrEqual(1);
+}
+
+const boardBox = (page: Page) => onScreen(page, 'board-canvas').boundingBox();
+
+/** Two phagocytes on the forearm, on the first day they can grow, and the board's box before either. */
+async function openGrowableFight(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  // Nothing here is about what is drawn, and drawing is what makes a long test slow on CI.
+  await playFast(page);
+  const form = maturedFormOf('phago');
+  if (form === null) throw new Error('The phagocyte is meant to have a form');
+  const fresh = createFreshProfile();
+  await seedProfile(page, { ...fresh, front: { ...fresh.front, day: form.unlock + 1 } });
+  await openCase(page, 'forearm');
+  const empty = await boardBox(page);
+
+  await placeCell(page, 'forearm', 'phago', 0);
+  await placeCell(page, 'forearm', 'phago', 1);
+  const close = onScreen(page, 'cell-close');
+  if (await close.count() > 0) await close.click();
+  expect(await boardBox(page), 'with cells in place').toEqual(empty);
+  return { empty, form, panel: onScreen(page, 'cell-panel'), chip: onScreen(page, 'cell-chip-0') };
+}
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  const size = `${String(width)}x${String(height)}`;
+
+  test(`tapping cells open and closed never moves the board at ${size}`, async ({ page }) => {
+    const { empty, panel } = await openGrowableFight(page, width, height);
+    const ring = onScreen(page, 'chosen-cell');
+    const energy = onScreen(page, 'energy');
+
+    await tapSpot(page, 'forearm', 0);
+    await expect(ring).toHaveAttribute('data-spot', '0');
+    await expect(panel).toBeFocused();
+    expect(await boardBox(page), 'with a cell open').toEqual(empty);
+    await expectPanelHoldsItsWords(page);
+
+    // Another cell goes straight to it, and the same one again closes it.
+    await tapSpot(page, 'forearm', 1);
+    await expect(ring).toHaveAttribute('data-spot', '1');
+    await tapSpot(page, 'forearm', 1);
+    await expect(panel).toHaveCount(0);
+
+    // An empty junction closes it too, and buys nothing.
+    const before = await energy.textContent();
+    await tapSpot(page, 'forearm', 0);
+    await expect(panel).toBeVisible();
+    await tapSpot(page, 'forearm', 2);
+    await expect(panel).toHaveCount(0);
+    await expect(onScreen(page, 'cell-chip-2')).toHaveCount(0);
+    await expect(energy).toHaveText(before ?? '');
+    expect(await boardBox(page), 'with it closed').toEqual(empty);
+  });
+
+  test(`a keyboard opens, grows and reabsorbs a cell, and the board stays put at ${size}`, async ({ page }) => {
+    const { empty, form, panel, chip } = await openGrowableFight(page, width, height);
+
+    // In through the chip, back out to it, and somewhere sensible once it is gone.
+    await chip.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(chip).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await onScreen(page, 'mature').click();
+    await expect(onScreen(page, 'cell-open')).toHaveText(form.name);
+    await expect(panel).toBeFocused();
+    expect(await boardBox(page), 'with a cell grown').toEqual(empty);
+    await expectPanelHoldsItsWords(page);
+
+    await onScreen(page, 'reabsorb').focus();
+    await page.keyboard.press('Enter');
+    await expect(chip).toHaveCount(0);
+    await expect(onScreen(page, 'cell-chip-1')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await onScreen(page, 'reabsorb').focus();
+    await page.keyboard.press('Enter');
+    await expect(onScreen(page, 'dock-card-phago')).toBeFocused();
+    expect(await boardBox(page), 'with every cell gone').toEqual(empty);
+  });
+}
+
 // A test for each, because the browsers on CI draw in software and five boards' worth is too slow for one.
 for (const kind of DEFENDER_ORDER) {
   const form = maturedFormOf(kind);
@@ -205,7 +303,7 @@ for (const kind of DEFENDER_ORDER) {
     // A slow board can take a second tap to place a cell, and that tap opens it.
     const chip = onScreen(page, 'cell-chip-0');
     if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
-    const name = onScreen(page, 'mature').locator('.cell-action-label');
+    const name = onScreen(page, 'mature').locator('.cell-growth-name');
     await expect(name).toHaveText(form.name);
 
     // Measured together, because the sheet may still be rising. A pixel either way is rounding.
@@ -219,6 +317,7 @@ for (const kind of DEFENDER_ORDER) {
       );
     });
     expect(past).toBeLessThanOrEqual(1);
+    await expectPanelHoldsItsWords(page);
 
     for (const id of ['reabsorb', 'mature', 'start-wave', 'speed']) {
       const box = await onScreen(page, id).boundingBox();
