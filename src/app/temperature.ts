@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { loadUnit, saveUnit, type Unit } from './unitPreference';
 
 /** Where a body temperature is read in Fahrenheit. Everywhere else reads Celsius. */
 const FAHRENHEIT_REGIONS: ReadonlySet<string> = new Set([
@@ -38,27 +39,56 @@ interface Thermometer {
   readonly reading: (celsius: number) => string;
   /** A sentence from the game's content, with its temperatures in the player's own unit. */
   readonly words: (text: string) => string;
+  readonly unit: Unit;
+  /** Reads in the other unit from now on, everywhere, and remembers it. */
+  readonly switchUnit: () => void;
 }
 
 const CELSIUS: Thermometer = {
   reading: (celsius) => `${celsius.toFixed(1)}°`,
   words: (text) => text,
+  unit: 'celsius',
+  switchUnit: () => { choose('fahrenheit'); },
 };
 
 const FAHRENHEIT: Thermometer = {
   reading: (celsius) => `${toFahrenheit(celsius).toFixed(1)}°`,
   words: inFahrenheit,
+  unit: 'fahrenheit',
+  switchUnit: () => { choose('celsius'); },
 };
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener('languagechange', onChange);
-  return () => { window.removeEventListener('languagechange', onChange); };
+/** What the player chose, once it is known. Held here so every temperature on the screen turns at once. */
+let chosen: Unit | null = null;
+const readers = new Set<() => void>();
+
+function setChosen(unit: Unit | null): void {
+  chosen = unit;
+  for (const onChange of readers) onChange();
 }
 
-const readLanguage = (): string => navigator.language;
+function choose(unit: Unit): void {
+  setChosen(unit);
+  void saveUnit(unit);
+}
+
+function subscribe(onChange: () => void): () => void {
+  if (readers.size === 0 && chosen === null) {
+    // A choice made in this game is newer than the stored one, even while that is still being read.
+    void loadUnit().then((unit) => { if (unit !== null && chosen === null) setChosen(unit); });
+  }
+  readers.add(onChange);
+  window.addEventListener('languagechange', onChange);
+  return () => {
+    readers.delete(onChange);
+    window.removeEventListener('languagechange', onChange);
+  };
+}
+
+/** The player's own choice, or their region's unit until they make one. */
+const readUnit = (): Unit => chosen ?? (readsFahrenheit(navigator.language) ? 'fahrenheit' : 'celsius');
 
 /** How this player reads a temperature. */
 export function useThermometer(): Thermometer {
-  const language = useSyncExternalStore(subscribe, readLanguage);
-  return readsFahrenheit(language) ? FAHRENHEIT : CELSIUS;
+  return useSyncExternalStore(subscribe, readUnit) === 'fahrenheit' ? FAHRENHEIT : CELSIUS;
 }
