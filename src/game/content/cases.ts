@@ -597,7 +597,7 @@ export const CASES: readonly CaseDefinition[] = [
     rules: [{
       kind: 'allergy',
       label: 'Overreaction',
-      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Tag marks only real germs, and Engulf eats those first. Breaking the fever calms it, more the hotter it was. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
+      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Tag marks only real germs, and Engulf eats those first. Breaking the fever calms it. Tap a cell in a wave and it naps for ${String(NAP_SECONDS)} seconds`,
     }],
     //
     // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this
@@ -608,8 +608,8 @@ export const CASES: readonly CaseDefinition[] = [
     // **2026-12-23, when tags stopped taking on pollen and phagocytes began to prefer a tagged body:**
     // biofilm joined the waves. With staph alone one antibody won every fight without losing a pip,
     // because its burn finishes a staph by itself. A biofilm outlives the burn, so it has to be tagged
-    // and then eaten. One antibody and two phagocytes win every fight measured in good spots and 13%
-    // of them over any spots; a full board of only those two cells wins 56%, a random board 18%, and
+    // and then eaten. One antibody and two phagocytes win 53 of 60 in their best spots and 13%
+    // over any spots; a full board of only those two cells wins 56%, a random board 18%, and
     // a board without an antibody none. The figures further up are from before it.
     startingEnergy: 380,
     waves: [
