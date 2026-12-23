@@ -608,16 +608,16 @@ export const CASES: readonly CaseDefinition[] = [
     // **2026-12-23, when tags stopped taking on pollen and phagocytes began to prefer a tagged body:**
     // biofilm joined the waves. With staph alone one antibody won every fight without losing a pip,
     // because its burn finishes a staph by itself. A biofilm outlives the burn, so it has to be tagged
-    // and then eaten. One antibody and two phagocytes in good spots now win every fight and in any
-    // spots a quarter; an antibody alone, three phagocytes, or any board without an antibody next to
-    // none. The figures further up are from before it.
+    // and then eaten. One antibody and two phagocytes win every fight measured in good spots and 13%
+    // of them over any spots; a full board of only those two cells wins 56%, a random board 18%, and
+    // a board without an antibody none. The figures further up are from before it.
     startingEnergy: 380,
     waves: [
       [{ kind: 'pollen', count: 26 }, { kind: 'staph', count: 2 }],
       [{ kind: 'pollen', count: 32 }, { kind: 'staph', count: 3 }, { kind: 'film', count: 1 }],
-      [{ kind: 'pollen', count: 38 }, { kind: 'staph', count: 4 }, { kind: 'film', count: 2 }],
-      [{ kind: 'pollen', count: 42 }, { kind: 'staph', count: 5 }, { kind: 'film', count: 3 }],
-      [{ kind: 'pollen', count: 46 }, { kind: 'staph', count: 6 }, { kind: 'film', count: 4 }],
+      [{ kind: 'pollen', count: 38 }, { kind: 'staph', count: 5 }, { kind: 'film', count: 2 }],
+      [{ kind: 'pollen', count: 42 }, { kind: 'staph', count: 6 }, { kind: 'film', count: 3 }],
+      [{ kind: 'pollen', count: 46 }, { kind: 'staph', count: 7 }, { kind: 'film', count: 5 }],
     ],
     // A sinus drains upward and outward, so this one climbs: in low on the left, round the cavity
     // twice and out through the roof. The pollen is going somewhere it was always going to go.
