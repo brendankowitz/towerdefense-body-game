@@ -43,8 +43,9 @@ describe('ImmunityPage', () => {
 
   it('shows a fresh profile as fully unvaccinated', async () => {
     await renderImmunity();
-    const total = strainRows(PROFILE).length;
-    expect(screen.getByText(`THIS BODY · 0 of ${String(total)}`)).toBeInTheDocument();
+    expect(screen.queryByTestId('kept-for-good')).not.toBeInTheDocument();
+    const learning = screen.getByTestId('this-body');
+    for (const row of strainRows(PROFILE)) expect(learning.contains(screen.getByTestId(`strain-${row.key}`))).toBe(true);
   });
 
   it("shows the fresh profile's run stats", async () => {

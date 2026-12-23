@@ -87,6 +87,16 @@ function parseKept(value: unknown): readonly MutationId[] {
 }
 
 /**
+ * The vaccines earned for good. A save from before they outlived a body says only how much each
+ * strain was learned, and one learned in full was a vaccine then too. Never condemns a save either.
+ */
+function parseVaccines(value: unknown, immunity: Readonly<Record<StrainId, number>>): readonly StrainId[] {
+  const stored = Array.isArray(value) ? value : [];
+  const known = stored.flatMap((entry) => STRAINS.filter((strain) => strain === entry));
+  return [...new Set([...known, ...STRAINS.filter((strain) => immunity[strain] >= IMMUNITY_MAX)])];
+}
+
+/**
  * Hand-written and total rather than a schema library: one shape, a few dozen lines, no
  * dependency (see Global Constraints — abstract on the third real case, not the first).
  * Unknown extra keys are dropped rather than carried forward; every field is validated for
@@ -119,8 +129,11 @@ export function parseProfile(raw: unknown): Profile | null {
   const front = parseFront(record['front']);
   if (front === null) return null;
 
+  const vaccines = parseVaccines(record['vaccines'], immunity);
+  for (const strain of vaccines) immunity[strain] = IMMUNITY_MAX;
+
   return {
     cleared, immunity, bank, kills, front,
-    patient: parsePatient(record['patient']), kept: parseKept(record['kept']),
+    patient: parsePatient(record['patient']), kept: parseKept(record['kept']), vaccines,
   };
 }

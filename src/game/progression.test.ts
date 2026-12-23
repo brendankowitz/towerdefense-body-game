@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, keepMutation, keepOffer, nextCaseId, recordCoreLoss, seasonRows,
+  blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, keepMutation, keepOffer, lessonOf, nextCaseId, recordCoreLoss, seasonRows,
   shoreUpRegion, sleep, strainRows, vaccineRows, KEPT_SLOTS, SLEEP_CAP, type Profile,
 } from './progression';
 import { BODY_NODES, CASE_REGIONS } from './content/body';
@@ -9,7 +9,7 @@ import { MUTATIONS, MUTATION_ORDER } from './content/mutations';
 import { PATIENTS, PATIENT_ORDER } from './content/patients';
 import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, OUTBREAK_INTERVAL, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
-import { createFront, endDay, hotCases, isRunLost, nodeOf, wallDays, wallStatus, type Front } from './front';
+import { createFront, endDay, hotCases, isRunLost, isRunWon, nodeOf, wallDays, wallStatus, type Front } from './front';
 import { CORE_ROADS, neighboursOf } from './graph';
 import type { CaseId, StrainId } from './types';
 
@@ -53,6 +53,7 @@ describe('createFreshProfile', () => {
       front: createFront(FRESH_PROFILE.seed),
       patient: 'ordinary',
       kept: [],
+      vaccines: [],
     });
   });
 
@@ -561,6 +562,68 @@ describe('patients', () => {
         .toBe(Math.min(IMMUNITY_MAX, before + PATIENTS[id].learns));
       for (let i = 0; i < IMMUNITY_MAX; i += 1) profile = clearCase(profile, definition.id, 0);
       expect(profile.immunity[definition.credits]).toBe(IMMUNITY_MAX);
+    }
+  });
+});
+
+describe('vaccines', () => {
+  const STRAINS = STRAIN_ROWS.map((row) => row.key);
+  const definition = requireCase(0);
+  /** Clears one case over and over until its strain has nothing left to teach. */
+  const vaccinated = (profile: Profile): Profile => {
+    let next = profile;
+    for (let i = 0; i < IMMUNITY_MAX; i += 1) next = clearCase(next, definition.id, 0);
+    return next;
+  };
+
+  it('is earned on the clear that fills the strain, once, whoever the patient is', () => {
+    for (const id of PATIENT_ORDER) {
+      let profile = createProfile(id, 99);
+      for (let i = 0; i < IMMUNITY_MAX + 2; i += 1) {
+        const lesson = lessonOf(profile, definition.id);
+        const before = profile.vaccines;
+        profile = clearCase(profile, definition.id, 0);
+        const full = profile.immunity[definition.credits] >= IMMUNITY_MAX;
+        expect(profile.vaccines, id).toEqual(full ? [definition.credits] : []);
+        expect(lesson, id).toEqual(
+          before.length > 0 ? 'known' : full ? { vaccine: definition.credits } : 'learned',
+        );
+      }
+    }
+  });
+
+  it('starts every later body vaccinated, and knowing only what its patient does of the rest', () => {
+    const { vaccines } = vaccinated(createProfile('ordinary', 99));
+    for (const id of PATIENT_ORDER) {
+      const next = createProfile(id, 7, vaccines);
+      expect(next.vaccines).toEqual(vaccines);
+      for (const strain of STRAINS) {
+        expect(next.immunity[strain], `${id} ${strain}`)
+          .toBe(vaccines.includes(strain) ? IMMUNITY_MAX : PATIENTS[id].immunity[strain]);
+      }
+      expect(strainRows(next).filter((row) => row.held).map((row) => row.key)).toEqual(vaccines);
+      // The same new body in every other way.
+      expect({ ...next, immunity: PATIENTS[id].immunity, vaccines: [] }).toEqual(createProfile(id, 7));
+    }
+  });
+
+  it('outlives a lost run as it does a won one', () => {
+    const earned = vaccinated(createProfile('ordinary', 99));
+    expect(recordCoreLoss(earned).vaccines).toEqual(earned.vaccines);
+  });
+
+  it('leaves a body with all of them able to hold every region', () => {
+    for (const id of PATIENT_ORDER) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        let profile = createProfile(id, seed, STRAINS);
+        // A player who wins every fight: what is asked is whether the fights keep coming.
+        for (let day = 0; day < 400 && !isRunWon(profile.front) && !isRunLost(profile.front); day += 1) {
+          const hot = hotCases(profile.front)[0];
+          if (hot !== undefined) profile = clearCase(profile, hot, 0);
+          profile = { ...profile, front: endDay(profile.front, profile.immunity, frontRules(profile)) };
+        }
+        expect(isRunWon(profile.front), `${id}, seed ${String(seed)}`).toBe(true);
+      }
     }
   });
 });

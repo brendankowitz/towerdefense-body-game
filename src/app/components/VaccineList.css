@@ -1,0 +1,32 @@
+.vaccine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vaccine-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.vaccine-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vaccine-list-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 2px var(--screen-paper), 0 0 0 3.5px var(--support);
+}

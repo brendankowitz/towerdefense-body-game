@@ -22,6 +22,7 @@ interface ProfileContextValue {
   readonly endDay: () => void;
   /** Ends days until one of them needs the player, and returns how many went by. */
   readonly sleep: () => number;
+  /** Gives up the body being played for a new one, which starts with every vaccine earned so far. */
   readonly startBody: (patient: PatientId) => void;
   readonly dismissSaveError: () => void;
 }
@@ -106,7 +107,7 @@ export function ProfileProvider({ children }: { readonly children: ReactNode }) 
       persist(slept.profile);
       return slept.days;
     },
-    startBody: (patient) => { persist(createProfile(patient, drawSeed())); },
+    startBody: (patient) => { persist(createProfile(patient, drawSeed(), profileRef.current.vaccines)); },
     dismissSaveError: () => { setSaveError(false); },
   }), [profile, saveError, persist]);
 

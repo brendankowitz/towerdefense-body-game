@@ -1,5 +1,8 @@
 import { CASE_CLEAR_BANK, WAVE_CLEAR_ENERGY } from '@game/content/rules';
+import { STRAIN_NAME } from '@game/content/vaccines';
+import type { Lesson } from '@game/progression';
 import { palette } from '@theme/tokens';
+import { GERM_RAMPS } from '@render/art/palette';
 import type { MutationId, ResultKind } from '@game/types';
 import { KeepPicks, type KeepChoice } from './KeepPicks';
 import { MutationPicks } from './MutationPicks';
@@ -18,6 +21,8 @@ interface ResultSheetProps {
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;
+  /** What winning this case teaches the body. Only read on a case won. */
+  readonly lesson: Lesson;
   /** Mutations to choose from. While there are any, choosing one is how the player goes on. */
   readonly offer: readonly MutationId[];
   readonly onTake: (id: MutationId) => void;
@@ -70,7 +75,7 @@ function copyFor(props: ResultSheetProps): Copy {
           // What the win actually did to the map, said here because it is the one result in the
           // game that changes more ground than the region it was fought over (`holdCore`).
           ? 'The sickness is off the core and off every road to it. It has to take all of them again to come back.'
-          : 'Tissue is closing on its own now. Immunity to this strain went up.',
+          : `Tissue is closing on its own now.${props.lesson === 'learned' ? ' Immunity to this strain went up.' : ''}`,
         cta: 'Back to the body',
         accent: palette.support.css,
         reward: `+${String(CASE_CLEAR_BANK)}`,
@@ -113,6 +118,7 @@ function copyFor(props: ResultSheetProps): Copy {
  */
 export function ResultSheet(props: ResultSheetProps) {
   const copy = copyFor(props);
+  const vaccine = props.result === 'case' && typeof props.lesson === 'object' ? props.lesson.vaccine : null;
 
   return (
     <RiseSheet>
@@ -126,6 +132,12 @@ export function ResultSheet(props: ResultSheetProps) {
         </span>
         <h2 className="result-title" data-testid="result-title">{copy.title}</h2>
         <p className="result-body">{copy.body}</p>
+        {vaccine !== null && (
+          <p className="result-vaccine" data-testid="result-vaccine">
+            <span className="result-vaccine-dot" style={{ background: GERM_RAMPS[vaccine].base }} />
+            <span><b>{`${STRAIN_NAME[vaccine]} vaccine earned.`}</b> Every body after this one starts with it.</span>
+          </p>
+        )}
       </div>
 
       <div className="result-stats">
