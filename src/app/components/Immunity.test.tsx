@@ -33,14 +33,13 @@ describe('Immunity', () => {
 
   it('counts held strains against the total in the kicker', () => {
     render(<Immunity rows={rows} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
-    expect(screen.getByText(`KEPT FOREVER · 1 of ${String(rows.length)}`)).toBeInTheDocument();
+    expect(screen.getByText(`THIS BODY · 1 of ${String(rows.length)}`)).toBeInTheDocument();
   });
 
-  it('derives the lede from the immunity max', () => {
+  it('promises a vaccine for this body and no other', () => {
     render(<Immunity rows={rows} day={1} kills={0} regionsHeld={0} onSeasonClick={noop} onResetClick={noop} />);
-    expect(screen.getByText(
-      `Clear a strain ${String(IMMUNITY_MAX)} times and it's blocked in every run after this one.`,
-    )).toBeInTheDocument();
+    expect(screen.getByText(/for as long as this body lasts/)).toBeInTheDocument();
+    expect(screen.queryByText(/every run|forever/i)).not.toBeInTheDocument();
   });
 
   it('shows the run stats exactly as given', () => {

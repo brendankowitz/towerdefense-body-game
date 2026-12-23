@@ -1,5 +1,4 @@
 import type { StrainRow } from '@game/progression';
-import { IMMUNITY_MAX } from '@game/content/rules';
 import { GERM_RAMPS } from '@render/art/palette';
 
 interface ImmunityProps {
@@ -11,7 +10,7 @@ interface ImmunityProps {
   readonly onResetClick: () => void;
 }
 
-/** The immunity screen: every strain the body can permanently block, and how close each is. */
+/** The immunity screen: every strain this body can earn a vaccine for, and how close each is. */
 export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onResetClick }: ImmunityProps) {
   const held = rows.filter((row) => row.held).length;
 
@@ -19,11 +18,13 @@ export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onReset
     <div className="screen rise">
       <div className="screen-body">
         <div className="screen-title">
-          <span className="mono kicker">{`KEPT FOREVER · ${String(held)} of ${String(rows.length)}`}</span>
+          <span className="mono kicker">{`THIS BODY · ${String(held)} of ${String(rows.length)}`}</span>
           <h2 className="screen-heading">Immunity</h2>
           <p className="screen-lede">
-            {/* Derived from IMMUNITY_MAX, never a literal count — a retune must move this sentence too. */}
-            {`Clear a strain ${String(IMMUNITY_MAX)} times and it's blocked in every run after this one.`}
+            {/* No count of clears: patients start with different amounts and learn at different rates,
+                and each row already says how far along it is. */}
+            Every case you clear teaches this body its strain. Fill a row and the vaccine is kept
+            for as long as this body lasts.
           </p>
         </div>
 

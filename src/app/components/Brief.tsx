@@ -94,7 +94,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
   const strainRow = STRAIN_ROWS.find((row) => row.key === definition.credits);
   const shield = strainClears >= IMMUNITY_MAX && strainRow !== undefined
     ? strainRow.heldCopy
-    : `No vaccine for this strain yet — ${String(strainClears)} of ${String(IMMUNITY_MAX)} clears done. Earned, never bought.`;
+    : `No vaccine for this strain yet — ${String(strainClears)} of ${String(IMMUNITY_MAX)} learned. Earned, never bought.`;
 
   return (
     <div className="screen rise">

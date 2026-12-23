@@ -56,7 +56,7 @@ describe('BriefPage', () => {
     await renderBrief('/brief/forearm');
     const clears = PROFILE.immunity[CASE_BY_ID.forearm.credits];
     expect(screen.getByTestId('brief-shield')).toHaveTextContent(
-      `No vaccine for this strain yet — ${String(clears)} of ${String(IMMUNITY_MAX)} clears done. Earned, never bought.`,
+      `No vaccine for this strain yet — ${String(clears)} of ${String(IMMUNITY_MAX)} learned. Earned, never bought.`,
     );
   });
 
