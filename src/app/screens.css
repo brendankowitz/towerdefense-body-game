@@ -33,6 +33,12 @@
   color: var(--ink);
 }
 
+/* Late in a run the bank has four digits and the day three. On the narrowest phones that leaves no
+   room for the unit, which the day beside it has already said. */
+@media (max-width: 359px) {
+  .kicker .slept-unit { display: none; }
+}
+
 .screen-heading-sm {
   font-size: 20px;
   font-weight: 700;

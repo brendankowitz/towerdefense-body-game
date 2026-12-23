@@ -166,7 +166,7 @@ describe('MapPage', () => {
 
     const { days, profile: after } = sleep(quiet);
     expect(screen.getByRole('status')).toHaveTextContent(
-      new RegExp(`^DAY ${String(after.front.day)} · YOU SLEPT ${String(days)} DAY`),
+      new RegExp(`^DAY ${String(after.front.day)} · SLEPT ${String(days)} DAY`),
     );
   });
 

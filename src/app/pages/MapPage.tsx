@@ -21,10 +21,6 @@ function regionOf(caseId: CaseId): string {
   return `${region.charAt(0).toUpperCase()}${region.slice(1)}`;
 }
 
-function sleptFor(days: number): string {
-  return `YOU SLEPT ${String(days)} ${days === 1 ? 'DAY' : 'DAYS'}`;
-}
-
 export function MapPage() {
   const history = useHistory();
   const { profile, shoreUp, sleep } = useProfile();
@@ -86,7 +82,10 @@ export function MapPage() {
               <div className="screen-title">
                 {/* A status, so that a screen reader hears how much time a tap on Sleep took. */}
                 <span className="mono kicker" role="status" data-testid="day" data-slept={sleptUntilToday || undefined}>
-                  {`DAY ${String(front.day)} · ${sleptUntilToday ? sleptFor(slept.days) : 'MORNING'}`}
+                  {`DAY ${String(front.day)} · ${sleptUntilToday ? `SLEPT ${String(slept.days)}` : 'MORNING'}`}
+                  {sleptUntilToday && (
+                    <span className="slept-unit">{slept.days === 1 ? ' DAY' : ' DAYS'}</span>
+                  )}
                 </span>
                 <span className="screen-heading-sm" data-testid="patient">{PATIENTS[profile.patient].name}</span>
               </div>
