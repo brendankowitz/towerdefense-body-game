@@ -169,7 +169,11 @@ export interface Arrival {
 
 export type MutationId =
   | 'bottomless' | 'longArms' | 'kissOfDeath' | 'hotBlooded' | 'coldSweat'
-  | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells';
+  | 'triggerHappy' | 'slowBurn' | 'scarTissue' | 'stemCells'
+  | 'secondWind' | 'trueColours' | 'embers' | 'convalescence' | 'runningWarm' | 'boilingPoint'
+  | 'lastStand' | 'wellFed' | 'fatReserves' | 'calledUp' | 'rushHour' | 'openMind'
+  | 'messyEater' | 'barbedClots' | 'ironClots' | 'contagion' | 'masterKey'
+  | 'killingSpree' | 'mercy' | 'shove' | 'totalRecall';
 
 /** Whose body this is. See `PATIENTS`. */
 export type PatientId = 'ordinary' | 'marathoner' | 'toddler' | 'grandparent';

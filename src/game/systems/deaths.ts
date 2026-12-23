@@ -10,7 +10,7 @@ import { positionAt } from '../path';
 import type { Enemy, SimState } from '../types';
 import { awardKill, grantMemoryXp } from './economy';
 import { applyInflammation, scheduleDormancy } from './hazards';
-import { bodyHealth, burstOnDeath, warmFromKill } from './heat';
+import { bodyHealth, burstOnDeath, spreadTag, warmFromKill } from './heat';
 import { boardStats } from './stats';
 
 /**
@@ -78,6 +78,7 @@ export function resolveDeaths(state: SimState, dead: Set<number>): void {
       awardKill(state, enemy);
       grantMemoryXp(state, enemy);
       if (burstOnDeath(state, enemy, dead)) chained = true;
+      spreadTag(state, enemy, dead);
       splitOnDeath(state, enemy);
       scheduleDormancy(state, enemy);
       applyInflammation(state);

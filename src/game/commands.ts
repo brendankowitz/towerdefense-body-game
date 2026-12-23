@@ -1,3 +1,4 @@
+import { callUp } from './arrivals';
 import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
@@ -8,7 +9,8 @@ import {
 } from './content/rules';
 import { DEFAULT_SELECTION, createSimState } from './state';
 import { resolveDeaths } from './systems/deaths';
-import { canBreakFever, feverPayout, sweatOut } from './systems/heat';
+import { sumOf } from './systems/effects';
+import { canBreakFever, feverPayout, rewardBreak, sweatOut } from './systems/heat';
 import { buildQueue } from './systems/spawn';
 import { maturationOffer } from './systems/stats';
 import type { DefenderKind, MutationId, Phase, SimState, Tower } from './types';
@@ -142,6 +144,11 @@ export function startWave(state: SimState): void {
   state.waveKills = 0;
   state.waveLeaks = 0;
   state.result = null;
+  callUp(state);
+  if (state.heat !== null) {
+    const warm = BODY_TEMPERATURE + sumOf(state.heat, (effects) => effects.warmStart);
+    state.heat.temperature = Math.max(state.heat.temperature, warm);
+  }
 }
 
 /**
@@ -183,11 +190,13 @@ export function breakFever(state: SimState): number {
   // Settled here rather than left for the next step, which moves bodies before it buries them: a
   // spore would regenerate out of its own death and a body near the end would still leak. Done
   // while the fever is still up, so what these kills are worth in warmth goes with it.
+  rewardBreak(state);
   sweatOut(state);
   resolveDeaths(state, new Set());
   state.energy += payout;
-  state.fever = FEVER_BREAK_SLOW * over * over;
-  state.heat.temperature = BODY_TEMPERATURE;
+  // Never shorter than what is left of the last one: with Embers a second break can follow at once.
+  state.fever = Math.max(state.fever, FEVER_BREAK_SLOW * over * over);
+  state.heat.temperature = BODY_TEMPERATURE + over * sumOf(state.heat, (effects) => effects.embers);
   state.heat.burnTimer = 0;
   return payout;
 }

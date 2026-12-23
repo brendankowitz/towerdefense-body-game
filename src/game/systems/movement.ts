@@ -4,6 +4,8 @@ import { positionAt } from '../path';
 import { distance } from '../state';
 import type { ClotTower, SimState } from '../types';
 import { applyPoison, applyToxinStun } from './hazards';
+import { sumOf } from './effects';
+import { loseTissue } from './heat';
 import { boardStats } from './stats';
 
 interface ClotZone {
@@ -37,6 +39,8 @@ export function applyMovement(
   const clots = clotZones(state);
   const burn = boardStats(state, { kind: 'anti', matured: false }).dot;
 
+  const thorns = sumOf(state.heat, (effects) => effects.thorns);
+
   for (const enemy of state.enemies) {
     const stats = PATHOGENS[enemy.kind];
     [enemy.x, enemy.y] = positionAt(state.path, enemy.distance);
@@ -50,13 +54,18 @@ export function applyMovement(
     }
 
     let speedFactor = held.has(enemy.id) ? 0 : globalSlow;
+    let clotted = false;
     for (const zone of clots) {
       if (distance(zone.tower.x, zone.tower.y, enemy.x, enemy.y) < zone.range) {
         speedFactor = Math.min(speedFactor, zone.slow);
+        clotted = true;
         // Deliberate (D10): wear is per body, so a crowded clot buckles fast.
         zone.tower.hp -= zone.wear * dt;
       }
     }
+
+    // Once however many clots it is in, and through armour, as a tag's burn is.
+    if (clotted) enemy.hp -= thorns * dt;
 
     const generationFactor = enemy.generation === 1 ? SPLIT_SPEED_FACTOR : 1;
     enemy.distance += stats.speed * generationFactor * speedFactor * dt;
@@ -69,7 +78,7 @@ export function applyMovement(
       // What it costs is the pathogen's, not a constant: pollen reaching the core does nothing,
       // and a rule about over-defending needs something the player is allowed to let past.
       dead.add(enemy.id);
-      state.tissue -= stats.leak ?? 1;
+      loseTissue(state, stats.leak ?? 1);
       state.waveLeaks += 1;
     }
 
