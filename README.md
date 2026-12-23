@@ -231,7 +231,7 @@ first seven boards had in common.
 
 ## Prerequisites
 
-Node 22 or later. No other toolchain is required for the web target.
+Node 24 or later. No other toolchain is required for the web target.
 
 ## iOS
 
@@ -254,7 +254,7 @@ npm run cap:sync      # npm run build && npx cap sync ios, repeat after any web 
 npx cap open ios      # opens the generated project in Xcode
 ```
 
-Then, in Xcode: set the deployment target to iOS 15 or later, and add to
+Then, in Xcode: set the deployment target to iOS 16 or later, and add to
 `ios/App/App/Info.plist`:
 
 ```xml
