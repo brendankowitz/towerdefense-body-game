@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { CASES, CASE_BY_ID } from '../../src/game/content/cases';
-import { DEFENDERS, DEFENDER_BLURBS } from '../../src/game/content/defenders';
+import { DEFENDERS, DEFENDER_BLURBS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedChanges, maturedFormOf } from '../../src/game/content/maturation';
 import { BUILD_SPOT_RADIUS, REABSORB_REFUND } from '../../src/game/content/rules';
 import type { Point } from '../../src/game/types';
@@ -186,4 +186,39 @@ test('maturing a cell charges the growth and renames it', async ({ page }) => {
   await expect(onScreen(page, 'mature')).toHaveCount(0);
   await expect(onScreen(page, 'reabsorb'))
     .toContainText(`+${String(refundOf(DEFENDERS.phago.cost + grown.cost))}`);
+});
+
+test('every form a cell can grow into is named in full on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  // Dearest first, on the case with the most to spend: each is taken back to pay for the next.
+  const kinds = [...DEFENDER_ORDER].sort((a, b) => DEFENDERS[b].cost - DEFENDERS[a].cost);
+  const forms = kinds.flatMap((kind) => {
+    const form = maturedFormOf(kind);
+    return form === null ? [] : [{ kind, form }];
+  });
+  const richest = [...CASES].sort((a, b) => b.startingEnergy - a.startingEnergy)[0] ?? FOREARM;
+  const day = 1 + Math.max(...kinds.map((kind) => DEFENDERS[kind].unlock), ...forms.map(({ form }) => form.unlock));
+  const fresh = createFreshProfile();
+  await seedProfile(page, { ...fresh, front: { ...fresh.front, day } });
+  await openCase(page, richest.id);
+
+  for (const { kind, form } of forms) {
+    await placeCell(page, richest.id, kind, 0);
+    await onScreen(page, 'cell-chip-0').click();
+    const name = onScreen(page, 'mature').locator('.cell-action-label');
+    await expect(name).toHaveText(form.name);
+    const cut = await name.evaluate((label) => {
+      const button = label.closest('button');
+      if (button === null) throw new Error('the name is not on a button');
+      const [text, edge] = [label.getBoundingClientRect(), button.getBoundingClientRect()];
+      return label.scrollWidth > label.clientWidth
+        || text.left < edge.left || text.right > edge.right || text.top < edge.top || text.bottom > edge.bottom;
+    });
+    expect(cut, form.name).toBe(false);
+    for (const button of ['reabsorb', 'mature', 'start-wave', 'speed']) {
+      await expect(onScreen(page, button), `${button} beside ${form.name}`).toBeInViewport({ ratio: 1 });
+    }
+    await onScreen(page, 'reabsorb').click();
+    await expect(onScreen(page, 'cell-chip-0')).toHaveCount(0);
+  }
 });

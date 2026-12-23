@@ -37,10 +37,14 @@ function maturedForm(kind: DefenderKind): MaturedForm {
 
 /** A build-phase board with one cell of each kind asked for, and energy to spare. */
 function boardOf(...kinds: readonly DefenderKind[]): GameLoop {
+  return boardOnDay(ALL_UNLOCKED + 1, ...kinds);
+}
+
+function boardOnDay(day: number, ...kinds: readonly DefenderKind[]): GameLoop {
   const state = createSimState({
     caseId: 'forearm',
     immunity: { staph: 0, film: 0, virus: 0 },
-    day: ALL_UNLOCKED + 1,
+    day,
     totalKills: 0,
   });
   state.energy = Number.MAX_SAFE_INTEGER;
@@ -250,7 +254,25 @@ describe('PlacedCells', () => {
     fireEvent.click(screen.getByTestId('cell-chip-0'));
 
     expect(screen.queryByTestId('mature')).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-growth')).toHaveTextContent('Grown as far as it goes');
     expect(screen.getByTestId('reabsorb')).toBeInTheDocument();
+  });
+
+  it('names the first day a form can be taken, up to the day before it', () => {
+    for (const kind of GROWABLE) {
+      const opens = maturedForm(kind).unlock + 1;
+      const early = render(<Host loop={boardOnDay(opens - 1, kind)} />);
+      fireEvent.click(screen.getByTestId('cell-chip-0'));
+      expect(screen.getByTestId('no-growth'), kind).toHaveTextContent(`Can grow from day ${String(opens)}`);
+      early.unmount();
+
+      const open = render(<Host loop={boardOnDay(opens, kind)} />);
+      fireEvent.click(screen.getByTestId('cell-chip-0'));
+      expect(screen.getByTestId('mature'), kind).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('mature'));
+      expect(screen.getByTestId('no-growth'), kind).toHaveTextContent('Grown as far as it goes');
+      open.unmount();
+    }
   });
 
   it('is absent while a wave is running', () => {
