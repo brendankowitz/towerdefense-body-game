@@ -15,6 +15,13 @@
         if (document.readyState !== 'loading') show(); else addEventListener('DOMContentLoaded', show);
       }, true);
       function show() { document.getElementById('entry-failed').hidden = false; }
+      // Fetched afresh first, for the reason `reloadAfresh` in loadPage.ts gives.
+      function tryAgain() {
+        var files = document.querySelectorAll('script[src], link[rel="modulepreload"], link[rel="stylesheet"]');
+        var fetches = Array.from(files, function (file) { return fetch(file.src || file.href, { cache: 'reload' }); });
+        var enough = new Promise(function (resolve) { setTimeout(resolve, 5000); });
+        Promise.race([Promise.allSettled(fetches), enough]).then(function () { location.reload(); });
+      }
     </script>
   </head>
   <body>
@@ -24,7 +31,7 @@
       <div style="position: fixed; inset: 0; z-index: 99; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-family: system-ui, sans-serif; background: #FBF7F0; color: #2C2A28">
         <h2 style="margin: 0; font-size: 31px; line-height: 1.04; font-weight: 800">Could not load.</h2>
         <p style="margin: 0; font-size: 14px; line-height: 1.4">Try again, and the game picks up from your last save.</p>
-        <button type="button" onclick="location.reload()" style="margin-top: 16px; height: 54px; border: 0; border-radius: 18px; font: 700 17px system-ui, sans-serif; background: #2C2A28; color: #FBF7F0">Try again</button>
+        <button type="button" onclick="tryAgain()" style="margin-top: 16px; height: 54px; border: 0; border-radius: 18px; font: 700 17px system-ui, sans-serif; background: #2C2A28; color: #FBF7F0">Try again</button>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

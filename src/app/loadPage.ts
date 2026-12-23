@@ -10,11 +10,36 @@ export interface PageHost {
   readonly reload: () => void;
 }
 
+/** The files the page itself asks for, which Vite and the browser both name in the head. */
+function linkedFiles(): readonly string[] {
+  return [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"], link[rel="stylesheet"]')]
+    .map((link) => link.href);
+}
+
+/** What was there before any screen was asked for. It arrived, or this would not be running. */
+const ENTRY_FILES: ReadonlySet<string> = new Set(linkedFiles());
+
+/** Long enough for a slow connection, and short enough that Try again never looks dead. */
+const FETCH_AGAIN_MS = 5000;
+
+/**
+ * Fetches the screens' files afresh and then reloads. The fetch is what makes the reload work in
+ * WebKit: it remembers that a file failed and does not ask for it again, on a reload or at any other
+ * address, until something else has fetched it past the cache.
+ */
+async function reloadAfresh(): Promise<void> {
+  const files = linkedFiles().filter((file) => !ENTRY_FILES.has(file));
+  await Promise.allSettled(files.map((file) => (
+    fetch(file, { cache: 'reload', signal: AbortSignal.timeout(FETCH_AGAIN_MS) })
+  )));
+  window.location.reload();
+}
+
 export const BROWSER: PageHost = {
   // Reached through a function because reading `sessionStorage` at all throws where it is blocked.
   storage: () => window.sessionStorage,
   online: () => navigator.onLine,
-  reload: () => { window.location.reload(); },
+  reload: () => { void reloadAfresh(); },
 };
 
 /** Whether a reload may be tried now, and notes that it was. Not where it could not be noted. */

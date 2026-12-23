@@ -10,6 +10,7 @@ import { onScreen, seedProfile } from './helpers';
  */
 const BRIEF = /\/assets\/BriefPage-[^/]*\.js$/;
 const ENTRY = /\/assets\/index-[^/]*\.js$/;
+const LIBRARY = /\/assets\/vendor-react-[^/]*\.js$/;
 const ENTRY_STYLES = /\/assets\/index-[^/]*\.css$/;
 
 /** Counts page loads. One load may ask for the same file twice, so requests do not say how many. */
@@ -54,7 +55,7 @@ test('a screen that keeps failing says so and offers another try, which works on
   expect(await saved()).toBe(before);
 });
 
-for (const [what, file] of [['code', ENTRY], ['styles', ENTRY_STYLES]] as const) {
+for (const [what, file] of [['code', ENTRY], ['library', LIBRARY], ['styles', ENTRY_STYLES]] as const) {
   test(`the game's own ${what} failing to load says so, before any of the game can run`, async ({ page }) => {
     const loads = countLoads(page);
     await page.route(file, (route) => route.abort());
