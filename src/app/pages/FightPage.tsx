@@ -251,7 +251,9 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
           </header>
 
           <TissuePips tissue={hud.tissue} regrown={loop.state.heat?.tissueRegrown ?? 0} />
-          {hud.temperature !== null && <HeatGauge temperature={hud.temperature} />}
+          {hud.temperature !== null && (
+            <HeatGauge temperature={hud.temperature} relief={hud.phase === 'wave' && hud.feverSeconds > 0} />
+          )}
 
           <div className="board">
             <BoardCanvas
