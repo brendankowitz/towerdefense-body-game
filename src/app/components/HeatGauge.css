@@ -2,18 +2,39 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
   /* As tall as the plain bar it replaced: the board under it gets no smaller. */
   height: 30px;
   padding: 0 18px 10px;
 }
 
-.heat-figure {
-  /* Room for "105.8°", so the gauge is the same length in either unit. */
-  width: 56px;
+.fight .heat-figure {
+  flex: none;
+  box-sizing: border-box;
+  /* Room for "105.8°F", so the gauge is the same length in either unit, and out to the screen's edge. */
+  width: 81px;
+  margin: -14px 0 -10px -18px;
+  /* Room for a finger, up over the tissue. It ends where the row does, and never lies on the board. */
+  height: 44px;
+  padding: 14px 0 10px 18px;
+  background: none;
+  text-align: left;
+  font-family: var(--font-numbers);
   font-size: 15px;
+  line-height: 20px;
   font-weight: 700;
-  color: var(--ink);
+}
+
+/* The dots are what says it can be tapped, more quietly than the buttons above it. */
+.heat-reading {
+  padding-bottom: 1px;
+  border-bottom: 1.5px dotted color-mix(in oklch, var(--ink) 45%, transparent);
+  white-space: nowrap;
+}
+
+.heat-letter {
+  margin-left: 1px;
+  font-size: 11px;
 }
 
 .heat-glass {
@@ -115,7 +136,7 @@
   paint-order: stroke;
 }
 
-.heat[data-level='burning'] .heat-figure {
+.fight .heat[data-level='burning'] .heat-figure {
   color: var(--fever);
 }
 

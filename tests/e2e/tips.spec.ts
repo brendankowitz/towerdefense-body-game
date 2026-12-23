@@ -109,3 +109,38 @@ for (const [locale, rest] of [['en-US', '98.6°'], ['en-GB', '37.0°']] as const
     });
   });
 }
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  test(`a tap on the temperature switches its unit for good at ${String(width)}x${String(height)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openCase(page, 'forearm');
+    const reading = onScreen(page, 'heat-temperature');
+    const button = onScreen(page, 'heat-unit');
+    const tube = page.locator('.heat-tube').last();
+    const first = await reading.textContent();
+    const other = first === '37.0°' ? '98.6°' : '37.0°';
+    const tubeBefore = await tube.boundingBox();
+
+    // Where a finger lands: 44 px of it is the number's, and the first line of the board is the board's.
+    const canvas = await onScreen(page, 'board-canvas').boundingBox();
+    const box = await button.boundingBox();
+    if (canvas === null || box === null) throw new Error('Something has no box');
+    const lands = (x: number, y: number) => page.evaluate(([px, py]) => {
+      const hit = document.elementFromPoint(px, py);
+      // The button before anything named inside it, because a tap on its words is a tap on it.
+      return (hit?.closest('button') ?? hit?.closest('[data-testid]'))?.getAttribute('data-testid') ?? null;
+    }, [x, y] as const);
+    const middle = box.x + box.width / 2;
+    let tall = 0;
+    for (let y = Math.floor(box.y) - 40; y < canvas.y; y += 1) if (await lands(middle, y) === 'heat-unit') tall += 1;
+    expect(tall).toBeGreaterThanOrEqual(43);
+    expect(await lands(middle, canvas.y + 1)).toBe('board-canvas');
+
+    await button.click();
+    await expect(reading).toHaveText(other);
+    expect(await tube.boundingBox()).toEqual(tubeBefore);
+
+    await page.reload();
+    await expect(reading).toHaveText(other);
+  });
+}
