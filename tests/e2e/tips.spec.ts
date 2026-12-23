@@ -109,3 +109,58 @@ for (const [locale, rest] of [['en-US', '98.6°'], ['en-GB', '37.0°']] as const
     });
   });
 }
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  test(`a tap on the temperature switches its unit for good at ${String(width)}x${String(height)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    // Nothing here is about what is drawn, and drawing is slow on CI.
+    await playFast(page);
+    await openCase(page, 'forearm');
+    const reading = onScreen(page, 'heat-temperature');
+    const button = onScreen(page, 'heat-unit');
+    const tube = page.locator('.heat-tube').last();
+    const first = await reading.textContent();
+    const other = first === '37.0°' ? '98.6°' : '37.0°';
+    const tubeBefore = await tube.boundingBox();
+
+    // Where a finger lands: 44 px of it is the number's, and the first line of the board is the board's.
+    const canvas = await onScreen(page, 'board-canvas').boundingBox();
+    const box = await button.boundingBox();
+    if (canvas === null || box === null) throw new Error('Something has no box');
+    // One call for every row, because a call for each is too slow for CI.
+    const lands = await page.evaluate(({ x, from, to }) => {
+      const at = (y: number) => {
+        const hit = document.elementFromPoint(x, y);
+        // The button before anything named inside it, because a tap on its words is a tap on it.
+        return (hit?.closest('button') ?? hit?.closest('[data-testid]'))?.getAttribute('data-testid') ?? null;
+      };
+      let tall = 0;
+      for (let y = from; y < to; y += 1) if (at(y) === 'heat-unit') tall += 1;
+      return { tall, board: at(to + 1) };
+    }, { x: box.x + box.width / 2, from: Math.floor(box.y) - 40, to: canvas.y });
+    expect(lands.tall).toBeGreaterThanOrEqual(43);
+    expect(lands.board).toBe('board-canvas');
+
+    // The hottest a body gets, in the wider unit, still takes one line and stops short of the tube.
+    const hottest = await button.evaluate((figure) => {
+      const degrees = figure.querySelector('[data-testid="heat-temperature"]')?.firstChild;
+      const line = degrees?.parentElement?.parentElement;
+      if (!degrees || !line) throw new Error('The number is not where it was');
+      const now = degrees.nodeValue;
+      degrees.nodeValue = '107.2°';
+      const lines = line.getClientRects().length;
+      const { right } = line.getBoundingClientRect();
+      degrees.nodeValue = now;
+      return { lines, over: right - figure.getBoundingClientRect().right };
+    });
+    expect(hottest.lines).toBe(1);
+    expect(hottest.over).toBeLessThanOrEqual(0);
+
+    await button.click();
+    await expect(reading).toHaveText(other);
+    expect(await tube.boundingBox()).toEqual(tubeBefore);
+
+    await page.reload();
+    await expect(reading).toHaveText(other);
+  });
+}

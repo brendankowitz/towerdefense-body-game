@@ -13,6 +13,8 @@ const TICKS = Array.from({ length: Math.ceil((FEVER_BURN_AT - BODY_TEMPERATURE) 
   whole: i % 2 === 1,
 }));
 
+const LETTER = { celsius: 'C', fahrenheit: 'F' } as const;
+
 interface HeatGaugeProps {
   readonly temperature: number;
   /** A fever was just broken and the germs are still slowed by it. */
@@ -26,15 +28,28 @@ interface HeatGaugeProps {
  * The red drops when a fever is broken, which on its own reads as the cells slowing down with it.
  * They do not until the germs speed up again, so it says so for that long. What it says lies on the
  * tube rather than after it, or the tube would change length whenever there was something to say.
+ *
+ * A tap on the number reads it in the other unit.
  */
 export function HeatGauge({ temperature, relief }: HeatGaugeProps) {
-  const { reading } = useThermometer();
+  const { reading, unit, switchUnit } = useThermometer();
   const burning = temperature >= FEVER_BURN_AT;
   const level = burning ? 'burning' : temperature >= FEVER_BREAK_FROM ? 'fever' : 'rest';
 
   return (
     <div className="heat" data-testid="heat" data-level={level} data-relief={String(relief)}>
-      <span className="mono heat-figure" data-testid="heat-temperature">{reading(temperature)}</span>
+      <button
+        type="button"
+        className="heat-figure"
+        data-testid="heat-unit"
+        aria-label={`${reading(temperature)}${LETTER[unit]}, switch to ${unit === 'celsius' ? 'Fahrenheit' : 'Celsius'}`}
+        onClick={switchUnit}
+      >
+        <span className="heat-reading">
+          <span data-testid="heat-temperature">{reading(temperature)}</span>
+          <span className="heat-letter">{LETTER[unit]}</span>
+        </span>
+      </button>
       <div className="heat-glass">
         <span className="heat-bulb" aria-hidden="true" />
         <div className="heat-tube" aria-hidden="true">
