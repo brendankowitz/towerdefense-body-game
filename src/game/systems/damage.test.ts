@@ -6,7 +6,7 @@ import { armourMultiplier } from './targeting';
 import { DEFENDERS } from '../content/defenders';
 import { PATHOGENS } from '../content/pathogens';
 import { IMMUNITY_MAX, STEP_SECONDS, TAGGED_BURST_MULTIPLIER } from '../content/rules';
-import { addEnemy, addTower, simFor } from '../testing';
+import { addEnemy, addTower, addTowerOnPath, simFor } from '../testing';
 import type { SimState } from '../types';
 
 /** Mirrors `step`'s two defender passes: acquisition first, then the action pass. */
@@ -659,5 +659,37 @@ describe('memory cell — learn', () => {
 
     expect(state.beams).toHaveLength(1);
     expect(state.beams[0]?.source).toBe('mem');
+  });
+});
+
+describe('a phagocyte with its mouth full', () => {
+  /** What it holds once `arrival` turns up beside a mouthful of `mouthful`. */
+  const holdsAfter = (mouthful: 'pollen' | 'staph', tag: number): string | undefined => {
+    const state = simFor('sinus');
+    const cell = addTowerOnPath(state, 'phago', 100);
+    const first = addEnemy(state, mouthful, { distance: 100 });
+    acquireHolds(state, new Set(), new Set());
+    expect(cell.holdingEnemyId).toBe(first.id);
+
+    const arrival = addEnemy(state, 'film', { distance: 90 });
+    arrival.tag = tag;
+    const held = new Set([first.id]);
+    acquireHolds(state, held, new Set());
+    // Held is what movement stops, so it has to name the one that is held and no other.
+    expect([...held]).toEqual([cell.holdingEnemyId]);
+    expect(state.enemies).toContain(first);
+    return state.enemies.find(({ id }) => id === cell.holdingEnemyId)?.kind;
+  };
+
+  it('lets pollen go, alive, for a tagged germ', () => {
+    expect(holdsAfter('pollen', 5)).toBe('film');
+  });
+
+  it('keeps its pollen when what turns up is not tagged', () => {
+    expect(holdsAfter('pollen', 0)).toBe('pollen');
+  });
+
+  it('finishes a real germ first', () => {
+    expect(holdsAfter('staph', 5)).toBe('staph');
   });
 });

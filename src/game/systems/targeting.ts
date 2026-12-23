@@ -8,6 +8,11 @@ export function isTagged(enemy: Enemy): boolean {
   return enemy.tag > 0;
 }
 
+/** Whether it costs nothing when it gets through. */
+export function isHarmless(enemy: Enemy): boolean {
+  return PATHOGENS[enemy.kind].leak === 0;
+}
+
 /**
  * Whether a mark takes on this body. The one place that answers it, for cells, arrivals and effects.
  *
@@ -15,7 +20,7 @@ export function isTagged(enemy: Enemy): boolean {
  * where killing costs tissue, marking the pollen would do the damage the mark is there to avoid.
  */
 export function canTag(state: { readonly heat: SimState['heat'] }, enemy: Enemy): boolean {
-  if (PATHOGENS[enemy.kind].leak === 0) return false;
+  if (isHarmless(enemy)) return false;
   return PATHOGENS[enemy.kind].noTag !== true || anyOf(state.heat, (effects) => effects.tagsAll);
 }
 
