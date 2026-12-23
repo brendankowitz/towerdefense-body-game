@@ -110,7 +110,7 @@ describe('Brief', () => {
   it('shows progress copy when the credited strain has not reached the immunity max', () => {
     render(<Brief definition={forearm} strainClears={1} memory={NO_MEMORY} kept={[]} onStartCase={noop} onBack={noop} />);
     expect(screen.getByTestId('brief-shield')).toHaveTextContent(
-      `No vaccine for this strain yet — 1 of ${String(IMMUNITY_MAX)} clears done. Earned, never bought.`,
+      `No vaccine for this strain yet — 1 of ${String(IMMUNITY_MAX)} learned. Earned, never bought.`,
     );
   });
 

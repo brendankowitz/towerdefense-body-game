@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PATIENTS, PATIENT_ORDER } from '@game/content/patients';
-import { clearCase, createFreshProfile, type Profile } from '@game/progression';
+import { IMMUNITY_MAX } from '@game/content/rules';
+import { clearCase, createFreshProfile, strainRows, type Profile } from '@game/progression';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import { PatientPage } from './PatientPage';
@@ -56,6 +57,15 @@ describe('PatientPage', () => {
     expect(screen.getByTestId('location').textContent).toBe('/');
     expect(stored()).toMatchObject({ patient: 'toddler', kept: [], cleared: [], kills: 0 });
     expect(stored().front.day).toBe(1);
+  });
+
+  it('leaves the vaccines of the last body behind', async () => {
+    const vaccinated = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
+    await renderChoice({ ...PLAYED, immunity: vaccinated });
+    fireEvent.click(screen.getByTestId('patient-grandparent'));
+    await settle();
+    expect(stored().immunity).toEqual(PATIENTS.grandparent.immunity);
+    expect(strainRows(stored()).filter((row) => row.held)).toEqual([]);
   });
 
   it('gives nothing up for going back', async () => {

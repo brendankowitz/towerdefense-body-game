@@ -44,7 +44,7 @@ describe('ImmunityPage', () => {
   it('shows a fresh profile as fully unvaccinated', async () => {
     await renderImmunity();
     const total = strainRows(PROFILE).length;
-    expect(screen.getByText(`KEPT FOREVER · 0 of ${String(total)}`)).toBeInTheDocument();
+    expect(screen.getByText(`THIS BODY · 0 of ${String(total)}`)).toBeInTheDocument();
   });
 
   it("shows the fresh profile's run stats", async () => {
