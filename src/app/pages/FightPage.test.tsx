@@ -8,7 +8,9 @@ import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
 import { MUTATIONS } from '@game/content/mutations';
 import { endDay as gameEndDay, isFinalStand, isRunWon, nodeOf } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
-import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
+import {
+  TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP, NAP_SECONDS, NAP_WAIT_SECONDS,
+} from '@game/content/rules';
 import { applyInflammation } from '@game/systems/hazards';
 import { loseTissue } from '@game/systems/heat';
 import { isNapping } from '@game/state';
@@ -860,6 +862,12 @@ describe('FightPage', () => {
     // Not offered while the only cell there is cannot take another.
     tickFrame(0);
     expect(screen.getByTestId('board-hint')).not.toHaveTextContent('NAP');
+
+    // A tap that comes too soon is answered rather than ignored, and changes nothing.
+    const [before] = state.towers.map(({ nap }) => nap);
+    tapSpot(board(), 0, CASE_BY_ID.sinus);
+    expect(screen.getByTestId('board-hint')).toHaveTextContent(`NAPS AGAIN IN ${String(NAP_SECONDS + NAP_WAIT_SECONDS)}`);
+    expect(state.towers.map(({ nap }) => nap)).toEqual([before]);
   });
 });
 

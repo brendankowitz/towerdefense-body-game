@@ -37,6 +37,9 @@ import type { Tip } from '@app/tips/tips';
 import { useTips } from '@app/tips/useTips';
 import '../fight.css';
 
+/** Long enough to read, and gone before the next tap is worth trying. */
+const NAP_WAIT_SHOWN_MS = 1200;
+
 /** What the strip of tips says while a cell is open. */
 const BACK_TO_THE_BOARD: Tip = {
   text: 'This cell is open. Tap anywhere else on the board to go back.', target: { on: 'board' },
@@ -86,6 +89,13 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
    * player reaches for first, and it did nothing while the row owned its own selection.
    */
   const [chosenSpot, setChosenSpot] = useState<number | null>(null);
+  /** Seconds until a cell can nap again, for a moment after a tap that came too soon. */
+  const [napWait, setNapWait] = useState<number | null>(null);
+  useEffect(() => {
+    if (napWait === null) return;
+    const timer = setTimeout(() => { setNapWait(null); }, NAP_WAIT_SHOWN_MS);
+    return () => { clearTimeout(timer); };
+  }, [napWait]);
 
   const hud = useHud(loop);
   const buildPhase = hud.phase === 'build' || hud.phase === 'built';
@@ -302,6 +312,9 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   setChosenSpot(null);
                   return;
                 }
+                // Only a cell that has napped this wave has any wait to say.
+                const wait = towerAt(loop.state, spot)?.nap ?? 0;
+                setNapWait(wait > 0 ? wait : null);
                 run(() => { if (!takeNap(loop.state, spot)) placeDefender(loop.state, spot); });
               }}
               onMiss={() => { setChosenSpot(null); }}
@@ -314,6 +327,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                 {chosen !== null ? 'TAP ELSEWHERE TO CLOSE'
                   : buildPhase
                   ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
+                  : napWait !== null ? `NAPS AGAIN IN ${String(Math.ceil(napWait))}`
                   : isAboutToOverreact ? 'BREAK FEVER TO CALM'
                   : hud.napReady ? 'TAP A CELL TO NAP'
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
