@@ -12,7 +12,7 @@ import { resolveDeaths } from './systems/deaths';
 import { sumOf } from './systems/effects';
 import { canBreakFever, feverPayout, feverShare, rewardBreak, sweatOut } from './systems/heat';
 import { buildQueue } from './systems/spawn';
-import { maturationOffer } from './systems/stats';
+import { isDigesting, maturationOffer } from './systems/stats';
 import type { DefenderKind, MutationId, Phase, SimState, Tower } from './types';
 
 /**
@@ -133,9 +133,13 @@ export function matureDefender(state: SimState, spotIndex: number): boolean {
   return true;
 }
 
-/** Whether a tap would send this cell to sleep now. A clot does nothing it could leave off. */
+/**
+ * Whether a tap would send this cell to sleep now. A clot does nothing it could leave off, and a cell
+ * already sleeping off a meal would only waste its nap.
+ */
 export function canNap(state: SimState, tower: Tower): boolean {
-  return state.phase === 'wave' && hasRule(state, 'allergy') && tower.kind !== 'clot' && tower.nap <= 0;
+  return state.phase === 'wave' && hasRule(state, 'allergy')
+    && tower.kind !== 'clot' && tower.nap <= 0 && !isDigesting(state, tower);
 }
 
 /**
@@ -157,7 +161,6 @@ export function takeNap(state: SimState, spotIndex: number): boolean {
 export function startWave(state: SimState): void {
   if (!isBuildPhase(state)) return;
 
-  for (const tower of state.towers) tower.nap = 0;
   state.queue = buildQueue(state);
   state.spawnTimer = SPAWN_FIRST_DELAY;
   state.phase = 'wave';

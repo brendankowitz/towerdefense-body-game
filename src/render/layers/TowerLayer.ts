@@ -1,8 +1,8 @@
 import { Container, Graphics, type Sprite } from 'pixi.js';
-import { BODY_TEMPERATURE, FEVER_BURN_AT, TOWER_MAX_HP } from '@game/content/rules';
+import { BODY_TEMPERATURE, FEVER_BURN_AT, NAP_WAIT_SECONDS, TOWER_MAX_HP } from '@game/content/rules';
 import { canNap } from '@game/commands';
 import { isNapping } from '@game/state';
-import { boardStats } from '@game/systems/stats';
+import { boardStats, isDigesting } from '@game/systems/stats';
 import type { DefenderKind, SimState, Tower } from '@game/types';
 import { learnedShare, memoryStage, type Director } from '../acting/Director';
 import { CELL_RADIUS } from '../acting/muzzle';
@@ -67,9 +67,11 @@ function chargeOf(state: SimState, tower: Tower, hasQuarry: boolean): number {
   }
 }
 
-/** A phagocyte sleeping off a full load, as opposed to the moment's pause between one body and the next. */
-function isAsleep(state: SimState, tower: Tower): boolean {
-  return tower.kind === 'phago' && tower.rest > boardStats(state, tower).gap;
+/** How near a cell is to its next nap: 1 when a tap would give it one, null when it is not on offer. */
+function napShare(state: SimState, tower: Tower): number | null {
+  if (canNap(state, tower)) return 1;
+  if (tower.nap <= 0 || isNapping(tower)) return null;
+  return 1 - tower.nap / NAP_WAIT_SECONDS;
 }
 
 /**
@@ -80,7 +82,7 @@ function isAsleep(state: SimState, tower: Tower): boolean {
 function fullnessOf(state: SimState, tower: Tower): number {
   if (tower.kind !== 'phago') return 0;
   const stats = boardStats(state, tower);
-  if (isAsleep(state, tower)) return clamp01((tower.rest - stats.gap) / (stats.rest - stats.gap));
+  if (isDigesting(state, tower)) return clamp01((tower.rest - stats.gap) / (stats.rest - stats.gap));
   return phagocyteFullness(tower.digested, stats.capacity);
 }
 
@@ -108,9 +110,7 @@ class TowerView {
     this.#windRays = centred(art, 'spark');
     this.#windGlow.tint = WIND_TINT;
     this.#canNap = centred(art, 'zed');
-    this.#canNap.scale.set((CELL_RADIUS / UNIT) * 0.8);
-    this.#canNap.position.set(CELL_RADIUS * 0.95, -CELL_RADIUS * 0.95);
-    this.#canNap.alpha = 0.6;
+    this.#canNap.position.set(CELL_RADIUS * 1.2, -CELL_RADIUS * 1.1);
     this.#bar = new HealthBar(art);
     this.#bar.position.y = HEALTH_OFFSET;
     this.#label.position.y = XP_LABEL_OFFSET;
@@ -166,9 +166,15 @@ class TowerView {
     this.#bar.show(tower.hp / TOWER_MAX_HP);
   }
 
-  /** A small, still z where a nap is there to be had. It is the only sign that a tap does anything. */
-  showCanNap(can: boolean): void {
-    this.#canNap.visible = can;
+  /**
+   * A still z beside a cell a tap would send for a nap. While it waits for the next one the z grows
+   * back, faint until it is ready, which is what says why a tap does nothing yet.
+   */
+  showNap(share: number | null): void {
+    this.#canNap.visible = share !== null;
+    if (share === null) return;
+    this.#canNap.scale.set((CELL_RADIUS / UNIT) * (0.5 + share * 0.8));
+    this.#canNap.alpha = share === 1 ? 1 : 0.35;
   }
 
   /** `lit` runs from 1 down to 0. It only fades, so reduced motion has nothing to take out of it. */
@@ -271,7 +277,7 @@ export class TowerLayer {
         tower, this.#poseOf(state, director, tower, heat), breath,
         still ? Number.POSITIVE_INFINITY : memory?.grownAge ?? Number.POSITIVE_INFINITY,
       );
-      view.showCanNap(canNap(state, tower));
+      view.showNap(napShare(state, tower));
       view.showSecondWind(director.secondWind);
       view.showRange(
         tower.kind, boardStats(state, tower).range,
@@ -295,7 +301,7 @@ export class TowerLayer {
       act: director.moveProgress(spot),
       stunned: tower.stun > 0,
       holding: tower.kind === 'phago' && tower.holdingEnemyId !== null,
-      resting: isNapping(tower) || isAsleep(state, tower),
+      resting: isNapping(tower) || isDigesting(state, tower),
       full: fullnessOf(state, tower),
       stage: tower.kind === 'mem' ? memoryStage(learnedShare(state, tower)) : 0,
       snapping: flash > 0,

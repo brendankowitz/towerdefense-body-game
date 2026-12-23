@@ -305,7 +305,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
                   : buildPhase
                   ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
                   : isAboutToOverreact ? 'BREAK FEVER TO CALM'
-                  : allergic ? 'TAP A CELL TO NAP'
+                  : hud.napReady ? 'TAP A CELL TO NAP'
                   : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
               </span>
             )}
