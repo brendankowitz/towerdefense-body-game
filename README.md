@@ -166,10 +166,10 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
-| forearm | 16.1% | 11.3% | sinus | 17.4% | 16.9% |
+| forearm | 16.1% | 11.3% | sinus | 13.3% | 13.1% |
 | throat | 14.2% | 1.7% | bronchitis | 13.2% | 3.7% |
 | stomach | 7.9% | 1.3% | relapse | 17.7% | 6.8% |
-| hand | 15.5% | 5.4% | vesper | 16.0% | 15.9% |
+| hand | 16.4% | 5.1% | vesper | 16.0% | 15.9% |
 | blister | 4.9% | 2.0% | heart | 25.9% | 19.8% |
 | measles | 6.0% | 1.5% | | | |
 
@@ -178,14 +178,14 @@ starts there, and it is where a player learns the fever. Waiting for 41°, where
 burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
-leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two phagocytes in
-their best spots won 57 fights of 60.
+leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two
+phagocytes in their best spots won 57 fights of 60.
 
 Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
 4 to 7 points on relapse, vesper and heart.
 
 Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
-fevers wins every run, in 17 to 21 fights; one who places cells at random and never breaks a fever
+fevers wins every run, in 18 to 22 fights; one who places cells at random and never breaks a fever
 wins one in five or fewer, depending on whose body it is. On a later body that starts with three
 vaccines, the first wins about nine runs in ten and the second about one in four.
 
