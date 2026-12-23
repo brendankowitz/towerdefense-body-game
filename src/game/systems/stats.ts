@@ -1,6 +1,7 @@
 import { DEFENDERS } from '../content/defenders';
 import { maturedFormOf, type MaturedForm } from '../content/maturation';
-import { MUTATIONS } from '../content/mutations';
+import { MUTATIONS, type Effects } from '../content/mutations';
+import { PATIENTS } from '../content/patients';
 import type { DefenderKind, SimState } from '../types';
 
 /**
@@ -54,25 +55,29 @@ export function statsFor<K extends DefenderKind>(
 }
 
 /**
- * `statsFor`, with whatever the case's draft has done to it. This is the one the simulation and the
+ * `statsFor`, with whatever the patient and the draft have done to it. This is the one the simulation and the
  * board read: `statsFor` alone answers what a cell is, and this answers what it is *here*.
  *
- * With nothing drafted it hands `statsFor`'s answer straight back, so a case without a draft costs
- * nothing and changes nothing.
+ * With nothing in effect it hands `statsFor`'s answer straight back, so an ordinary case before its
+ * first pick costs nothing and changes nothing.
  */
 export function boardStats<K extends DefenderKind>(
   state: { readonly heat: SimState['heat'] },
   tower: { readonly kind: K; readonly matured: boolean },
 ): Stats<K> {
   const stats = statsFor(tower);
-  if (state.heat === null || state.heat.mutations.length === 0) return stats;
+  if (state.heat === null) return stats;
+  const patient = PATIENTS[state.heat.patient].effects;
+  if (state.heat.mutations.length === 0 && patient.stats === undefined) return stats;
 
   const mutated: Record<string, unknown> = { ...stats };
-  for (const id of state.heat.mutations) {
-    for (const [field, factor] of Object.entries(MUTATIONS[id].stats?.[tower.kind] ?? {})) {
+  const apply = (effects: Effects): void => {
+    for (const [field, factor] of Object.entries(effects.stats?.[tower.kind] ?? {})) {
       const value = mutated[field];
       if (typeof value === 'number') mutated[field] = value * factor;
     }
-  }
+  };
+  apply(patient);
+  for (const id of state.heat.mutations) apply(MUTATIONS[id]);
   return mutated as unknown as Stats<K>;
 }

@@ -11,7 +11,7 @@ const FRAME = 1 / 60;
 const SPOT = { x: 100, y: 100 } as const;
 
 function heated(state: SimState, temperature: number): void {
-  state.heat = { temperature, burnTimer: 0, seed: 1, mutations: [], offer: [] };
+  state.heat = { temperature, burnTimer: 0, seed: 1, patient: 'ordinary', kept: [], mutations: [], offer: [] };
 }
 
 /** A director that has already seen this board once, so that what changes next is news. */

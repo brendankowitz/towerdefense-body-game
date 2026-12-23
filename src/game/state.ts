@@ -1,7 +1,8 @@
 import { CASE_BY_ID } from './content/cases';
+import { PATIENTS } from './content/patients';
 import { BODY_TEMPERATURE, TISSUE_PIPS } from './content/rules';
 import { compilePath } from './path';
-import type { CaseId, CaseRuleKind, DefenderKind, SimState, StrainId } from './types';
+import type { CaseId, CaseRuleKind, DefenderKind, MutationId, PatientId, SimState, StrainId } from './types';
 
 /** What the dock offers before the player has chosen anything — on a new case and on a new wave. */
 export const DEFAULT_SELECTION: DefenderKind = 'phago';
@@ -21,7 +22,13 @@ export interface SimInput {
    * Plays the case with the temperature and the draft, dealt from this seed. The app always
    * passes it. Absent is the game without either, which the golden run and the older sweeps measure.
    */
-  readonly heat?: { readonly seed: number };
+  readonly heat?: {
+    readonly seed: number;
+    /** Whose body it is. Absent is `'ordinary'`, which changes nothing. */
+    readonly patient?: PatientId;
+    /** Mutations carried in from earlier cases: in effect from the first wave and never offered again. */
+    readonly kept?: readonly MutationId[];
+  };
 }
 
 /**
@@ -65,6 +72,9 @@ export function hasRule(state: { readonly rules: readonly CaseRuleKind[] }, kind
 
 export function createSimState(input: SimInput): SimState {
   const definition = CASE_BY_ID[input.caseId];
+  const patient = input.heat?.patient ?? 'ordinary';
+  const kept = input.heat?.kept ?? [];
+  const given = PATIENTS[patient].effects;
   return {
     caseId: definition.id,
     rules: definition.rules.map((rule) => rule.kind),
@@ -77,14 +87,14 @@ export function createSimState(input: SimInput): SimState {
     waveIndex: 0,
     waveCount: definition.waves.length,
 
-    energy: definition.startingEnergy,
-    tissue: TISSUE_PIPS,
+    energy: definition.startingEnergy + (given.energy ?? 0),
+    tissue: Math.min(TISSUE_PIPS, TISSUE_PIPS + (given.tissue ?? 0)),
     selected: DEFAULT_SELECTION,
     fast: false,
 
     fever: 0,
     heat: input.heat === undefined ? null : {
-      temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, mutations: [], offer: [],
+      temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, patient, kept, mutations: kept, offer: [],
     },
 
     queue: [],
