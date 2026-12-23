@@ -14,8 +14,8 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 <div align="center">
 <img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows orange, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
-<img src="docs/screenshots/map.png" width="24%" alt="The body map: a figure with its regions marked, and the forearm under attack" />
-<img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
+<img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent" />
+<img src="docs/screenshots/map-immune.png" width="24%" alt="The body map on day 6: three regions held, and a hand and a foot under attack" />
 </div>
 
 ---
@@ -32,7 +32,19 @@ decision each wave asks for.
 
 **Every wave you hold but the last offers three mutations, and you keep one** for the rest of the case: phagocytes
 that hold twice as much, tagged germs that burst when they die, a broken fever that hurts everything
-on the board. The germs get tougher each wave too.
+on the board. There are thirty, and you are only offered ones that suit the cells you have placed.
+The germs get tougher each wave too.
+
+**A run is one body.** Hold all ten regions and it is won; lose the heart and it is over. Each case
+you clear lets you keep one of its mutations for the rest of that body, up to three, so a build
+grows from case to case. You also choose whose body it is:
+
+| | |
+|---|---|
+| **Ordinary body** | Nothing special, and nothing wrong with it. |
+| **Marathoner** | Kills raise the fever 60% faster, and it fades twice as fast between them. |
+| **Toddler** | Every clear teaches twice as much, but every case starts with one tissue already lost. |
+| **Grandparent** | Remembers a little of every strain from the first day, but cells that attack are slower. |
 
 Six cells, each of which targets differently — and that is the whole design, not a stat spread:
 
@@ -56,7 +68,20 @@ appetite, but rests more than twice as long and costs more than twice as much �
 the plain phagocyte is nearly twice as efficient against a stream, and the macrophage earns its
 place on the big armoured bodies. That is roughly what macrophages actually do.
 
-Clearing a case three times earns that strain's vaccine, permanently, across every run after.
+Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine for the rest
+of the run. The next body starts without it.
+
+<div align="center">
+<img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
+<img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
+<img src="docs/screenshots/fight-build.png" width="24%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
+<img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress, with antibodies aiming at staph in the vessel" />
+</div>
+<div align="center">
+<img src="docs/screenshots/keep.png" width="24%" alt="A case won, with a choice of which of its mutations to keep for this body" />
+<img src="docs/screenshots/immunity.png" width="24%" alt="The immunity screen, tracking progress toward each vaccine" />
+<img src="docs/screenshots/season.png" width="24%" alt="The season screen, with the cases under attack and the vaccination schedule" />
+</div>
 
 ## Running it
 
@@ -66,16 +91,19 @@ npm run dev        # http://localhost:5173
 ```
 
 ```bash
-npm run verify     # lint, both typechecks, 1,109 unit tests, production build
-npm run test:e2e   # 41 Playwright specs against the built app, in Chromium and WebKit
+npm run verify     # lint, both typechecks, 1,203 unit tests, production build
+npm run test:e2e   # 57 Playwright specs against the built app, in Chromium and WebKit
 npm run sweep      # plays every affordable board through the real simulation (~15 min)
 npm run sweep:maturation   # the same boards again under three maturation policies (over an hour)
 
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
-npx vitest run --config tests/sweep/vitest.heat.config.ts
+npx vitest run --config tests/sweep/vitest.heat.config.ts heat.sweep
+
+# whole runs of it, for one patient; RUN_PLAYER=weak plays them badly
+RUN_SEEDS=8 RUN_PATIENTS=toddler npx vitest run --config tests/sweep/vitest.heat.config.ts patients.sweep
 ```
 
-The last one is the one that says how hard the game is now. The `npm run sweep` scripts play without
+The last two are the ones that say how hard the game is now. The `npm run sweep` scripts play without
 the fever and the draft, so use them to compare boards and cases with each other.
 
 ## How it is built
@@ -124,38 +152,36 @@ under policies that do. A matured form is a trade, not simply "playing better", 
 run is the band floor and not the ceiling: growing may make a case harder, and may not make it a
 case nobody can win.
 
-The heat sweep above plays the game as shipped, for a player who breaks every fever at 40.5° and one
-who never breaks any. The share of 1,000 random boards that clear each case:
+The heat sweep above plays the game as shipped, for a player who breaks every fever at 40.5° (on
+sinus, as soon as it can be broken) and one who never breaks any. The share of 1,000 random boards that clear each case:
 
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
-| forearm | 20.0% | 6.6% | sinus | 11.3% | 11.6% |
-| throat | 15.8% | 1.3% | bronchitis | 9.7% | 1.6% |
-| stomach | 9.4% | 0.0% | relapse | 11.6% | 1.4% |
-| hand | 7.9% | 0.6% | vesper | 7.7% | 8.9% |
-| blister | 5.6% | 0.5% | heart | 11.9% | 10.1% |
-| measles | 5.9% | 0.5% | | | |
+| forearm | 18.1% | 12.4% | sinus | 33.9% | 11.9% |
+| throat | 10.2% | 3.3% | bronchitis | 10.7% | 4.8% |
+| stomach | 6.5% | 1.8% | relapse | 15.8% | 8.5% |
+| hand | 11.6% | 6.1% | vesper | 14.0% | 19.8% |
+| blister | 4.7% | 3.4% | heart | 19.6% | 24.5% |
+| measles | 5.8% | 2.3% | | | |
 
 The target is 5–15%. The forearm is easier on purpose: a new body starts there, and it is where a
-player learns the fever.
+player learns the fever. Sinus is easier than it should be for a player who breaks fevers, because
+breaking one also calms its allergy.
 
-<div align="center">
-<img src="docs/screenshots/fight-build.png" width="24%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
-<img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress, with phagocytes inhaling staph from the vessel" />
-<img src="docs/screenshots/immunity.png" width="24%" alt="The immunity screen, tracking progress toward each vaccine" />
-<img src="docs/screenshots/season.png" width="24%" alt="The season screen, with the case under attack and the vaccination schedule" />
-</div>
+Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
+fevers wins every run, in 17 to 20 fights; one who places cells at random and never breaks a fever
+wins about a quarter of them.
 
 ## Layout
 
 ```
 src/game/      the simulation — pure, deterministic, no DOM
-  content/     defenders, pathogens, cases, mutations, vaccines, maturation, rules — all tunable data
+  content/     defenders, pathogens, cases, patients, mutations, vaccines, maturation, rules — all tunable data
   systems/     spawn, movement, targeting, damage, hazards, economy, deaths, heat
 src/render/    PixiJS board — pooled sprites cut from one sheet painted in code
   art/         every shape and colour the characters are made of
   acting/      who is doing what, worked out from how the state changed
-src/app/       Ionic React shell, five screens, HUD
+src/app/       Ionic React shell, six screens, HUD
   audio/       synthesised sound
 src/progress/  persistence port, localStorage and Capacitor adapters
 src/theme/     role tokens for the screens, and the colours of the body's inside
@@ -196,14 +222,11 @@ first seven boards had in common.
   loop rather than chosen.
 - **Maturing has not been measured with the fever on.** `npm run sweep:maturation` plays without it,
   and the main gate still measures a player who never grows.
-- **Breaking a fever is not worth it on sinus and vesper.** Both players above clear them about as
-  often.
+- **Breaking a fever is not worth it on vesper and heart.** The player above who never breaks one
+  clears both more often.
+- **Sinus is too easy for a player who breaks fevers**, at about twice the top of the target.
 - **Late energy has too little to buy.** Once five junctions are full, winners of the virus cases
-  finish with 1,300 to 1,500 unspent.
-- **How long a whole run lasts has not been re-measured with the fever on.** `npm run sweep:runs`
-  still plays without it.
-- **Two new bodies played the same way are dealt the same mutations**, because each starts from the
-  same seed.
+  finish with 1,200 to 1,400 unspent.
 - **iOS has been built for a simulator** — see below. A physical iPhone has not run it.
 
 ## Prerequisites
