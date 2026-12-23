@@ -27,12 +27,24 @@ export function onScreen(page: Page, testId: string): Locator {
 }
 
 /**
+ * How long the first board a worker opens may take to appear. The first in a WebKit that has just
+ * started took 5.2 s on CI, over Playwright's 5 s; every later one took 1.2 to 2.3 s. The runner has
+ * no GPU, and half of that first wait is its first drawing of the board's art.
+ */
+const FIRST_BOARD_MS = 15_000;
+
+/** A worker is one process with one browser, and a retry gets a new one, so this is per browser. */
+let boardSeen = false;
+
+/**
  * Opens a case and waits for the board to exist. Pixi's `Application.init` is async, so the
  * canvas is the first observable proof that the renderer got as far as mounting.
  */
 export async function openCase(page: Page, caseId: CaseId): Promise<void> {
   await page.goto(`/play/${caseId}`);
-  await expect(onScreen(page, 'board-canvas').locator('canvas')).toBeAttached();
+  await expect(onScreen(page, 'board-canvas').locator('canvas'))
+    .toBeAttached(boardSeen ? {} : { timeout: FIRST_BOARD_MS });
+  boardSeen = true;
 }
 
 /**
@@ -104,12 +116,23 @@ export async function takeFirstMutation(page: Page): Promise<void> {
   await screen(page).locator('[data-testid^="mutation-"]').first().click();
 }
 
-/** Writes a saved run the way the application would have, then loads the app against it. */
+/**
+ * Writes a saved run the way the application would have, then loads the app against it.
+ *
+ * The save is written from an empty page on the same origin, so the app is loaded once. Loading it
+ * twice in a row cut off the first load's requests, and on CI that now and then crashed WebKit's
+ * network process: every request failed at once and the page stayed blank until the test gave up.
+ */
 export async function seedProfile(page: Page, profile: Profile): Promise<void> {
-  await page.goto('/');
+  const empty = '**/empty-page-for-seeding';
+  await page.route(empty, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await page.goto('/empty-page-for-seeding');
+  await page.unroute(empty);
   await page.evaluate(
     ({ key, value }: { key: string; value: string }) => { window.localStorage.setItem(key, value); },
     { key: STORAGE_KEY, value: encode(profile) },
   );
-  await page.reload();
+  await page.goto('/');
+  // Drawn before anything goes elsewhere, for the same reason.
+  await expect(screen(page)).toBeVisible();
 }
