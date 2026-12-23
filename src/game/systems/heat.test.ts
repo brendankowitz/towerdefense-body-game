@@ -188,6 +188,13 @@ describe('a last stand', () => {
     expect(health(0)).toBe(PATHOGENS.staph.hp);
     expect(health(0.5)).toBeCloseTo(PATHOGENS.staph.hp * 1.5);
   });
+
+  it('is as hard again after a restart', () => {
+    const state = createSimState({
+      caseId: 'heart', immunity: { staph: 0, film: 0, virus: 0 }, day: 1, totalKills: 0, heat: { seed: 1, toughness: 0.5 },
+    });
+    expect(bodyHealth(restartCase(state), 'staph')).toBe(bodyHealth(state, 'staph'));
+  });
 });
 
 describe('the draft', () => {
