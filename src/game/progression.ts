@@ -4,7 +4,8 @@ import { PATIENTS } from './content/patients';
 import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
 import {
-  caseAt, createFront, holdCore, holdRegion, hotCases, isLastStand, isRunWon, loseCore, shoreUp, nodeOf,
+  caseAt, createFront, endDay, holdCore, holdRegion, hotCases, isLastStand, isRunLost, isRunWon, loseCore, shoreUp,
+  nodeOf,
   wallStatus, type Front, type FrontRules,
 } from './front';
 import type { BodyNodeId, CaseId, MutationId, PatientId, StrainId, Tier } from './types';
@@ -185,6 +186,42 @@ export function blocksAmnesia(profile: Profile): boolean {
 export function frontRules(profile: Profile): FrontRules {
   const gate = gateOf('Chickenpox');
   return { wallsCannotFall: gate !== undefined && profile.cleared.length >= gate };
+}
+
+/** Most days one sleep can take, so that no body, however quiet, can keep the player asleep for ever. */
+export const SLEEP_CAP = 30;
+
+/** Whether the sickness spent its day on ground the player holds: a siege opened, or came a day nearer. */
+function isWallPressed(before: Front, after: Front): boolean {
+  return after.held.some((node) => {
+    const left = after.siege[node];
+    if (left === undefined) return false;
+    const was = before.siege[node];
+    return was === undefined || left < was;
+  });
+}
+
+/**
+ * Sleeps until there is something to wake for: a case to fight, a wall under attack, or the end of
+ * the run. Always at least one day.
+ *
+ * Only the days on which the player had no choice to make are skipped. A body that shrugs most
+ * things off can go many of those in a row, and tapping through them one by one was all there was
+ * to do. A siege that stands still does not wake anyone: nothing is pressing it, and it would
+ * otherwise cut every sleep after it to a single day.
+ */
+export function sleep(profile: Profile): { readonly profile: Profile; readonly days: number } {
+  const rules = frontRules(profile);
+  let front = profile.front;
+  let days = 0;
+  let quiet = true;
+  while (quiet && days < SLEEP_CAP) {
+    const next = endDay(front, profile.immunity, rules);
+    quiet = hotCases(next).length === 0 && !isWallPressed(front, next) && !isRunWon(next) && !isRunLost(next);
+    front = next;
+    days += 1;
+  }
+  return { profile: { ...profile, front }, days };
 }
 
 export interface StrainRow {

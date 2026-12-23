@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, keepMutation, keepOffer, nextCaseId, recordCoreLoss, seasonRows,
-  shoreUpRegion, strainRows, vaccineRows, KEPT_SLOTS, type Profile,
+  shoreUpRegion, sleep, strainRows, vaccineRows, KEPT_SLOTS, SLEEP_CAP, type Profile,
 } from './progression';
-import { CASE_REGIONS } from './content/body';
+import { BODY_NODES, CASE_REGIONS } from './content/body';
 import { CASES } from './content/cases';
 import { MUTATIONS, MUTATION_ORDER } from './content/mutations';
 import { PATIENTS, PATIENT_ORDER } from './content/patients';
-import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, SHORE_UP_COST } from './content/rules';
+import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, OUTBREAK_INTERVAL, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
-import { createFront, hotCases, isRunLost, nodeOf, wallDays, wallStatus, type Front } from './front';
-import { CORE_ROADS } from './graph';
+import { createFront, endDay, hotCases, isRunLost, nodeOf, wallDays, wallStatus, type Front } from './front';
+import { CORE_ROADS, neighboursOf } from './graph';
 import type { CaseId, StrainId } from './types';
 
 /**
@@ -605,5 +605,71 @@ describe('keeping mutations', () => {
   it('carries what was kept through the cases after it', () => {
     const profile = profileWith({ kept: FULL });
     expect(clearCase(profile, requireCase(0).id, 0).kept).toEqual(FULL);
+  });
+});
+
+describe('sleep', () => {
+  const quietBody = (front: Partial<Front> = {}, more: Partial<Profile> = {}): Profile => {
+    const fresh = createFreshProfile();
+    return { ...fresh, ...more, front: { ...fresh.front, infected: [], ...front } };
+  };
+  const RESISTANT = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
+  const seeds = Array.from({ length: 60 }, (_, seed) => seed);
+
+  it('wakes on the first morning with a case, and on none before it', () => {
+    for (const rngState of seeds) {
+      const body = quietBody({ rngState }, { immunity: RESISTANT });
+      const slept = sleep(body);
+      expect(slept.days).toBe(slept.profile.front.day - body.front.day);
+
+      let front = body.front;
+      for (let day = 1; day < slept.days; day += 1) {
+        front = endDay(front, body.immunity);
+        expect(hotCases(front)).toEqual([]);
+      }
+      if (slept.days < SLEEP_CAP) expect(hotCases(slept.profile.front)).not.toEqual([]);
+    }
+  });
+
+  it('skips more than one empty stretch for a body that shrugs things off', () => {
+    const longest = Math.max(...seeds.map((rngState) => sleep(quietBody({ rngState }, { immunity: RESISTANT })).days));
+    expect(longest).toBeGreaterThan(OUTBREAK_INTERVAL);
+  });
+
+  it('takes one day when that is all it takes', () => {
+    const body = quietBody({ day: OUTBREAK_INTERVAL - 1 });
+    expect(sleep(body)).toMatchObject({ days: 1 });
+    expect(hotCases(sleep(body).profile.front)).not.toEqual([]);
+  });
+
+  it('wakes when a held region comes under attack, with no case to fight', () => {
+    const joint = BODY_NODES.find((node) => node.connective === true
+      && neighboursOf(node.id).some((id) => CASE_REGIONS.some((region) => region.id === id)));
+    if (joint === undefined) throw new Error('the body has no joint beside a region');
+    // Everything the joint could spread to is held, so its next step has to be a siege.
+    const body = quietBody({ infected: [joint.id], held: neighboursOf(joint.id).filter((id) => id !== 'heart') });
+    const { days, profile } = sleep(body);
+    expect(days).toBe(1);
+    expect(hotCases(profile.front)).toEqual([]);
+    expect(Object.keys(profile.front.siege)).toHaveLength(1);
+  });
+
+  it('is not cut short by a siege that nothing is pressing', () => {
+    const body = quietBody({ held: ['forearm'] });
+    const besieged = quietBody({ held: ['forearm'], siege: { forearm: 1 } });
+    expect(sleep(body).days).toBeGreaterThan(1);
+    expect(sleep(besieged).days).toBe(sleep(body).days);
+  });
+
+  it('stops at the cap when nothing ever comes', () => {
+    // More immunity than a body can earn, so that every door shrugs off every outbreak.
+    const never = IMMUNITY_MAX * 10;
+    const body = quietBody({}, { immunity: { staph: never, film: never, virus: never } });
+    expect(sleep(body).days).toBe(SLEEP_CAP);
+  });
+
+  it('does not sleep past the end of a run', () => {
+    const won = quietBody({ held: CASE_REGIONS.map((region) => region.id) });
+    expect(sleep(won).days).toBe(1);
   });
 });

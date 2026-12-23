@@ -8,7 +8,7 @@ import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
 import { MUTATIONS } from '@game/content/mutations';
 import { endDay as gameEndDay } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
-import { TISSUE_PIPS } from '@game/content/rules';
+import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
 import type { MutationId, SimState } from '@game/types';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
@@ -699,5 +699,23 @@ describe('FightPage', () => {
     tickFrame(0);
     tickFrame(0.2);
     expect(screen.getByTestId('result-leaks').textContent).toBe(String(opened));
+  });
+
+  it('says that breaking the fever calms an allergy, once the count is nearly up', async () => {
+    await renderFight('/play/sinus');
+    if (captured.state?.heat == null) throw new Error('createSimState was never called with a fever');
+    const { state } = captured;
+    act(() => { screen.getByTestId('start-wave').click(); });
+    state.heat = { ...captured.state.heat, temperature: FEVER_BURN_AT };
+    tickFrame(0);
+    tickFrame(0.2);
+    expect(screen.getByTestId('board-hint')).not.toHaveTextContent('CALM');
+
+    // The kill that takes the count there is also what makes the screen look again.
+    state.inflammation = INFLAMMATION_PER_PIP - 1;
+    state.waveKills += 1;
+    tickFrame(0.4);
+    tickFrame(0.6);
+    expect(screen.getByTestId('board-hint')).toHaveTextContent('BREAK THE FEVER TO CALM IT');
   });
 });

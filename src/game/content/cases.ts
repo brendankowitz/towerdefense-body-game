@@ -595,7 +595,7 @@ export const CASES: readonly CaseDefinition[] = [
     rules: [{
       kind: 'allergy',
       label: 'Overreaction',
-      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip`,
+      sub: `The pollen is harmless. Every ${String(INFLAMMATION_PER_PIP)} things you kill inflames the tissue and costs a pip. Breaking the fever starts that count over`,
     }],
     //
     // **2026-12-22, with the fever: 300 → 380.** More energy makes this case harder, which only this

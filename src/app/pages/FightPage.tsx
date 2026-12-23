@@ -4,8 +4,9 @@ import { Redirect, useHistory, useLocation, useParams } from 'react-router-dom';
 import {
   advanceToNextWave, breakFever, placeDefender, selectDefender, startWave, takeMutation, toggleSpeed,
 } from '@game/commands';
-import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
+import { CASES, CASE_BY_ID, caseHasRule, ruleLabels } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
+import { INFLAMMATION_PER_PIP } from '@game/content/rules';
 import { isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
 import { blocksAmnesia, keepOffer, type Profile } from '@game/progression';
@@ -207,6 +208,11 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
     }
   };
 
+  // Said when it is both possible and worth something: a fever that can be broken, and a count
+  // more than half way to its next pip. Every kill moves the snapshot, so this is never behind.
+  const isAboutToOverreact = caseHasRule(definition, 'allergy') && hud.feverPayout > 0
+    && loop.state.inflammation > INFLAMMATION_PER_PIP / 2;
+
   return (
     <IonPage>
       <IonContent fullscreen scrollY={false}>
@@ -264,6 +270,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
             <span className="mono board-hint" data-testid="board-hint">
               {buildPhase
                 ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
+                : isAboutToOverreact ? 'BREAK THE FEVER TO CALM IT'
                 : hud.enemyCount > 0 ? `${String(hud.enemyCount)} IN THE VESSEL` : 'INCOMING'}
             </span>
             {hud.phase === 'wave' && (
