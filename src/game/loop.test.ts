@@ -4,7 +4,7 @@ import { createSimState } from './state';
 import { startWave } from './commands';
 import { hashState } from './hash';
 import { createRng } from './rng';
-import { FAST_MULTIPLIER, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
+import { BODY_TEMPERATURE, FAST_MULTIPLIER, FEVER_BURN_AT, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
 import { step } from './step';
 import { addEnemy, addTowerOnPath, simFor } from './testing';
 import type { CaseId, SimState } from './types';
@@ -222,8 +222,7 @@ describe('GameLoop', () => {
 
 describe('the end of a wave', () => {
   /** A wave with nothing left to come, and one germ in the only cell's mouth. */
-  function lastMouthful(kind: 'film' | 'virus' = 'film'): SimState {
-    const state = simFor();
+  function lastMouthful(kind: 'film' | 'virus' = 'film', state = simFor()): SimState {
     state.phase = 'wave';
     state.queue = [];
     addTowerOnPath(state, 'phago', 100);
@@ -244,6 +243,18 @@ describe('the end of a wave', () => {
       state.fast = fast;
       expect(stepsInAFrame(state)).toBe(FINISHING_MULTIPLIER);
     }
+  });
+
+  it('goes no faster than the player can choose while there is a fever to break', () => {
+    const feverish = (temperature: number): SimState => {
+      const state = lastMouthful('film', createSimState({
+        caseId: 'forearm', immunity: { staph: 0, film: 0, virus: 0 }, day: 3, totalKills: 0, heat: { seed: 1 },
+      }));
+      if (state.heat !== null) state.heat.temperature = temperature;
+      return state;
+    };
+    expect(stepsInAFrame(feverish(FEVER_BURN_AT))).toBe(FAST_MULTIPLIER);
+    expect(stepsInAFrame(feverish(BODY_TEMPERATURE))).toBe(FINISHING_MULTIPLIER);
   });
 
   it('keeps its pace while there is a germ loose, or one still to come', () => {

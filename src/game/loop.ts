@@ -48,7 +48,7 @@ function isRunning(state: SimState): boolean {
 
 /**
  * Whether all that is left of the wave is being eaten: nothing still to come, and every body on the
- * board already in a cell. There is nothing to do then but watch, so it is played through faster.
+ * board already in a cell. There is little to do then but watch, so it is played through faster.
  * The steps are the same ones, so the fight comes out the same.
  */
 function isFinishing(state: SimState): boolean {
@@ -58,7 +58,9 @@ function isFinishing(state: SimState): boolean {
 }
 
 function pace(state: SimState): number {
-  if (isFinishing(state)) return FINISHING_MULTIPLIER;
+  // A fever that can be broken is the one thing left to act on, and at the full pace its worth would
+  // drain, or the tissue burn, before the player could.
+  if (isFinishing(state)) return canBreakFever(state) ? FAST_MULTIPLIER : FINISHING_MULTIPLIER;
   return state.fast ? FAST_MULTIPLIER : 1;
 }
 
