@@ -16,8 +16,8 @@ test-results/
 blob-report/
 .playwright/
 
-# Capacitor native projects — generated per-platform, not source of truth
-/ios/
+# Android is not built here. The iOS project is committed: icon, Info.plist,
+# privacy manifest and signing settings would be lost if it were regenerated.
 /android/
 
 # Editors
