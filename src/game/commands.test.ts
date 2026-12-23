@@ -3,7 +3,7 @@ import {
   isUnlocked, matureDefender, placeDefender, reabsorbDefender, reabsorbValue, refundOf,
   selectDefender, startWave, takeNap, toggleSpeed, towerAt, unlockedDefenders,
 } from './commands';
-import { createSimState } from './state';
+import { createSimState, isNapping } from './state';
 import { step } from './step';
 import { addEnemy, addTowerOnPath, simFor } from './testing';
 import { statsFor } from './systems/stats';
@@ -590,6 +590,26 @@ describe('sending a cell for a nap', () => {
     run(state, 0.3);
     expect(state.enemies).toContain(germ);
     expect(germ.distance).toBeGreaterThan(distance);
+  });
+
+  it('ends with the wave, because no time passes until the next one', () => {
+    const state = simFor('sinus');
+    const cell = addTowerOnPath(state, 'nk', 100);
+    takeNap(state, cell.spotIndex);
+    state.queue.length = 0;
+    state.enemies.length = 0;
+    step(state, STEP_SECONDS);
+    expect(state.phase).toBe('built');
+    expect(isNapping(cell)).toBe(false);
+  });
+
+  it('is not spent on a phagocyte already sleeping off a meal', () => {
+    const state = simFor('sinus');
+    const cell = addTowerOnPath(state, 'phago', 100);
+    cell.rest = DEFENDERS.phago.rest;
+    expect(takeNap(state, cell.spotIndex)).toBe(false);
+    cell.rest = DEFENDERS.phago.gap;
+    expect(takeNap(state, cell.spotIndex)).toBe(true);
   });
 
   it('is only for a wave of a case where killing costs, and not for a clot', () => {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Graphics, type Container, type Sprite } from 'pixi.js';
 import { DEFENDERS } from '@game/content/defenders';
 import { maturedFormOf } from '@game/content/maturation';
-import { TOWER_MAX_HP } from '@game/content/rules';
+import { NAP_WAIT_SECONDS, TOWER_MAX_HP } from '@game/content/rules';
 import { applyDefenderTuning, applyMaturationTuning, resetTuning } from '@game/content/tuning';
 import { createSimState } from '@game/state';
 import { addTower } from '@game/testing';
@@ -169,6 +169,28 @@ function maturedRange(): number {
   }
   return range;
 }
+
+describe('TowerLayer naps', () => {
+  /** How large and how bright the z beside a cell is, or null when there is none. */
+  const zed = (nap: number): { size: number; alpha: number } | null => {
+    const board = stage();
+    const state = { ...boardState(), phase: 'wave' as const, rules: ['allergy' as const] };
+    state.towers = [{ ...memoryCell(0), nap }];
+    board.draw(state);
+    const mark = shown(board.layer.container).filter((sprite) => sprite.texture.label === 'zed').at(-1);
+    const seen = mark === undefined ? null : { size: mark.scale.x, alpha: mark.alpha };
+    board.layer.destroy();
+    return seen;
+  };
+
+  it('grow a z back through the wait, and light it when a tap would work', () => {
+    const [early, late, ready] = [zed(NAP_WAIT_SECONDS * 0.9), zed(NAP_WAIT_SECONDS * 0.1), zed(0)];
+    if (early === null || late === null || ready === null) throw new Error('No z');
+    expect(late.size).toBeGreaterThan(early.size);
+    expect(ready.size).toBeGreaterThan(late.size);
+    expect(ready.alpha).toBeGreaterThan(late.alpha);
+  });
+});
 
 describe('TowerLayer matured cells', () => {
   it('gives a grown cell a collar the cell it grew from does not have', () => {

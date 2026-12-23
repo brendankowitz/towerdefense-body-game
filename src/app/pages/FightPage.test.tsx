@@ -857,6 +857,9 @@ describe('FightPage', () => {
 
     tapSpot(board(), 0, CASE_BY_ID.sinus);
     expect(state.towers.map(isNapping)).toEqual([true]);
+    // Not offered while the only cell there is cannot take another.
+    tickFrame(0);
+    expect(screen.getByTestId('board-hint')).not.toHaveTextContent('NAP');
   });
 });
 

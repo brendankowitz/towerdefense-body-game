@@ -31,6 +31,9 @@ function collectHeld(state: SimState): Set<number> {
  * awarded is decision D5.
  */
 function endWave(state: SimState): void {
+  // No time passes between waves, so a cell still asleep now would sleep until the next one starts.
+  for (const tower of state.towers) tower.nap = 0;
+
   if (state.waveIndex >= state.waveCount - 1) {
     state.phase = 'done';
     state.result = 'case';
