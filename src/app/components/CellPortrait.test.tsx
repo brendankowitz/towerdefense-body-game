@@ -3,11 +3,14 @@ import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFENDER_ORDER } from '@game/content/defenders';
 import { CELL_RAMPS } from '@render/art/palette';
-import { publishPortraits } from '@render/portraits';
-import { CellPortrait, cellColor } from './CellPortrait';
+import { GERM_ORDER, publishPortraits } from '@render/portraits';
+import { CellPortrait, GermPortrait, cellColor } from './CellPortrait';
 
-const everyCell = () => render(
-  <>{DEFENDER_ORDER.map((kind) => <CellPortrait key={kind} kind={kind} size={38} />)}</>,
+const everybody = (alive = false) => render(
+  <>
+    {DEFENDER_ORDER.map((kind) => <CellPortrait key={kind} kind={kind} size={38} alive={alive} />)}
+    {GERM_ORDER.map((kind) => <GermPortrait key={kind} kind={kind} size={38} alive={alive} />)}
+  </>,
 );
 const portraits = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.cell-portrait')];
 
@@ -19,26 +22,37 @@ describe('CellPortrait', () => {
     expect(new Set(DEFENDER_ORDER.map(cellColor)).size).toBe(DEFENDER_ORDER.length);
   });
 
-  it('shows what the board printed as soon as it has printed it, a different piece for each cell', () => {
-    const { container } = everyCell();
+  it('shows what the board printed as soon as it has printed it, a different piece for each character', () => {
+    const { container } = everybody();
     act(() => { publishPortraits('data:image/png;base64,AAAA'); });
 
     const shown = portraits(container);
-    expect(shown).toHaveLength(DEFENDER_ORDER.length);
+    expect(shown).toHaveLength(DEFENDER_ORDER.length + GERM_ORDER.length);
     for (const portrait of shown) expect(portrait.style.backgroundImage).toContain('AAAA');
     expect(new Set(shown.map((portrait) => portrait.style.backgroundPosition)).size).toBe(shown.length);
   });
 
   it('keeps its size when the picture arrives, so the dock does not move', () => {
-    const { container } = everyCell();
+    const { container } = everybody();
     const size = () => portraits(container).map(({ style }) => [style.width, style.height]);
     const before = size();
     act(() => { publishPortraits('data:image/png;base64,BBBB'); });
     expect(size()).toEqual(before);
   });
 
+  it('looks about only where it is asked to and has a face, and no two in step', () => {
+    act(() => { publishPortraits('data:image/png;base64,CCCC'); });
+    const still = everybody();
+    for (const portrait of portraits(still.container)) expect(portrait).not.toHaveClass('portrait-alive');
+    still.unmount();
+
+    const alive = portraits(everybody(true).container);
+    for (const portrait of alive) expect(portrait).toHaveClass('portrait-alive');
+    expect(new Set(alive.map(({ style }) => style.animationDelay)).size).toBeGreaterThan(alive.length / 2);
+  });
+
   it('is left out of what a screen reader says, since the name is always beside it', () => {
-    const { container } = everyCell();
+    const { container } = everybody();
     for (const portrait of portraits(container)) expect(portrait).toHaveAttribute('aria-hidden', 'true');
   });
 });

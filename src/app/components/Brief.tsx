@@ -6,8 +6,7 @@ import { PATHOGENS } from '@game/content/pathogens';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
 import type { MutationId, PathogenKind, StrainId } from '@game/types';
-import { GERM_RAMPS } from '@render/art/palette';
-import { cellColor } from './CellPortrait';
+import { CellPortrait, GermPortrait } from './CellPortrait';
 
 interface BriefProps {
   readonly definition: CaseDefinition;
@@ -24,6 +23,8 @@ interface BriefProps {
   readonly onStartCase: () => void;
   readonly onBack: () => void;
 }
+
+const PORTRAIT_SIZE = 42;
 
 /** What memory will send against a wave table, when it will send anything at all. */
 type MemoryResponse = 'marks' | 'killers';
@@ -97,7 +98,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
     : `No vaccine for this strain yet — ${String(strainClears)} of ${String(IMMUNITY_MAX)} learned. Earned, never bought.`;
 
   return (
-    <div className="screen rise">
+    <div className="screen rise brief-screen">
       <div className="screen-body">
         <div className="screen-title">
           <span className="mono kicker">{definition.region}</span>
@@ -126,11 +127,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
             )
             : [...totals].map(([kind, count]) => (
               <div key={kind} className="row" data-testid="brief-enemy">
-                <span
-                  className="row-swatch"
-                  data-shape={PATHOGENS[kind].shape}
-                  style={{ background: GERM_RAMPS[kind].base }}
-                />
+                <GermPortrait kind={kind} size={PORTRAIT_SIZE} alive />
                 <span className="row-name">{PATHOGENS[kind].name}</span>
                 <span className="row-note">{PATHOGENS[kind].note}</span>
                 <span className="mono">{`×${String(count)}`}</span>
@@ -143,7 +140,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
             <span className="mono kicker">YOU BRING WITH YOU</span>
             {kept.map((id) => (
               <div key={id} className="row row-stacked">
-                <span className="row-swatch" style={{ background: cellColor(MUTATIONS[id].kind) }} />
+                <CellPortrait kind={MUTATIONS[id].kind} size={PORTRAIT_SIZE} alive />
                 <div className="row-text">
                   <span className="row-name">{MUTATIONS[id].name}</span>
                   <span className="row-note">{MUTATIONS[id].text}</span>
@@ -157,7 +154,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
           <span className="mono kicker">WAYS TO STOP THEM</span>
           {DEFENDER_ORDER.map((kind) => (
             <div key={kind} className="row row-stacked" data-testid="brief-verb">
-              <span className="row-swatch" style={{ background: cellColor(kind) }} />
+              <CellPortrait kind={kind} size={PORTRAIT_SIZE} alive />
               <div className="row-text">
                 <span className="row-name">{DEFENDER_BLURBS[kind].name}</span>
                 <span className="row-note">{DEFENDER_BLURBS[kind].text}</span>

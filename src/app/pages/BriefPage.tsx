@@ -7,6 +7,7 @@ import { immunityFor } from '@game/state';
 import type { CaseId } from '@game/types';
 import { Brief } from '@app/components/Brief';
 import { useProfile } from '@app/state/ProfileProvider';
+import { usePortraits } from '@app/state/usePortraits';
 import '../screens.css';
 
 /** The heart when the sickness has gathered there: no road has fallen, so the case's own story is not true. */
@@ -21,6 +22,7 @@ export function BriefPage() {
   const { caseId } = useParams<{ caseId: string }>();
   const history = useHistory();
   const { profile } = useProfile();
+  usePortraits();
 
   if (!isCaseId(caseId)) return <Redirect to="/" />;
   const definition = isLastStand(caseId) && isFinalStand(profile.front)

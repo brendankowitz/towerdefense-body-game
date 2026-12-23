@@ -481,23 +481,14 @@ section {
   flex: none;
 }
 
-.row-swatch {
-  width: 24px;
-  height: 24px;
-  flex: none;
+/* The portrait brings room of its own round the character, so the row gives up some of its padding. */
+.brief-screen .row {
+  padding: 4px 13px 4px 7px;
+  gap: 7px;
 }
 
-.row-swatch[data-shape='circle'] {
-  border-radius: 50%;
-}
-
-.row-swatch[data-shape='square'] {
-  border-radius: 4px;
-}
-
-.row-swatch[data-shape='diamond'] {
-  border-radius: 4px;
-  transform: rotate(45deg);
+.brief-screen .row-stacked {
+  padding-block: 7px;
 }
 
 .row-name {
@@ -514,11 +505,6 @@ section {
 
 .row-stacked {
   align-items: flex-start;
-}
-
-.row-stacked .row-swatch {
-  border-radius: 50%;
-  margin-top: 1px;
 }
 
 .row-text {
