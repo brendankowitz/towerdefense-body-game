@@ -116,12 +116,23 @@ export async function takeFirstMutation(page: Page): Promise<void> {
   await screen(page).locator('[data-testid^="mutation-"]').first().click();
 }
 
-/** Writes a saved run the way the application would have, then loads the app against it. */
+/**
+ * Writes a saved run the way the application would have, then loads the app against it.
+ *
+ * The save is written from an empty page on the same origin, so the app is loaded once. Loading it
+ * twice in a row cut off the first load's requests, and on CI that now and then crashed WebKit's
+ * network process: every request failed at once and the page stayed blank until the test gave up.
+ */
 export async function seedProfile(page: Page, profile: Profile): Promise<void> {
-  await page.goto('/');
+  const empty = '**/empty-page-for-seeding';
+  await page.route(empty, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await page.goto('/empty-page-for-seeding');
+  await page.unroute(empty);
   await page.evaluate(
     ({ key, value }: { key: string; value: string }) => { window.localStorage.setItem(key, value); },
     { key: STORAGE_KEY, value: encode(profile) },
   );
-  await page.reload();
+  await page.goto('/');
+  // Drawn before anything goes elsewhere, for the same reason.
+  await expect(screen(page)).toBeVisible();
 }
