@@ -40,10 +40,13 @@
   color: var(--bone);
 }
 
-/* The narrowest phones. Two lines have to fit with room to spare: engines differ on how wide words are. */
+/* Narrow phones. Three lines have to fit the strip: the font shown until ours arrives can be much wider. */
+@media (max-width: 389px) {
+  .tip-text { font-size: 13px; line-height: 1.1; }
+}
+
 @media (max-width: 359px) {
   .tip-bar[data-saying='true'] { gap: 4px; }
-  .tip-text { font-size: 13px; }
   .fight .tip-skip { padding: 0 10px; }
 }
 
