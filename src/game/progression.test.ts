@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-  blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, keepMutation, keepOffer, lessonOf, nextCaseId, recordCoreLoss, seasonRows,
+  blocksAmnesia, clearCase, createFreshProfile, createProfile, frontRules, germToughness, keepMutation, keepOffer, lessonOf, nextCaseId, recordCoreLoss, seasonRows,
   shoreUpRegion, sleep, strainRows, vaccineRows, KEPT_SLOTS, SLEEP_CAP, type Profile,
 } from './progression';
 import { BODY_NODES, CASE_REGIONS } from './content/body';
 import { CASES } from './content/cases';
 import { MUTATIONS, MUTATION_ORDER } from './content/mutations';
 import { PATIENTS, PATIENT_ORDER } from './content/patients';
-import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, OUTBREAK_INTERVAL, SHORE_UP_COST } from './content/rules';
+import { CASE_CLEAR_BANK, FRESH_PROFILE, IMMUNITY_MAX, LAST_STAND_FROM, OUTBREAK_INTERVAL, SHORE_UP_COST } from './content/rules';
 import { STRAIN_ROWS, VACCINES } from './content/vaccines';
-import { createFront, endDay, hotCases, isRunLost, isRunWon, nodeOf, wallDays, wallStatus, type Front } from './front';
+import {
+  createFront, endDay, holdRegion, hotCases, isFinalStand, isLastStand, isRunLost, isRunWon, nodeOf, seedOutbreak, wallDays, wallStatus, type Front,
+} from './front';
 import { CORE_ROADS, neighboursOf } from './graph';
 import type { CaseId, StrainId } from './types';
 
@@ -54,6 +56,7 @@ describe('createFreshProfile', () => {
       patient: 'ordinary',
       kept: [],
       vaccines: [],
+      carried: [],
     });
   });
 
@@ -409,13 +412,13 @@ describe('frontRules', () => {
   it('leaves walls fallible short of the gate', () => {
     if (chickenpoxGate === undefined) throw new Error('Chickenpox carries no gate to test against');
     const profile = profileWith({ cleared: clearedIds(chickenpoxGate - 1) });
-    expect(frontRules(profile)).toEqual({ wallsCannotFall: false });
+    expect(frontRules(profile)).toMatchObject({ wallsCannotFall: false });
   });
 
   it('stops walls falling once Chickenpox is earned', () => {
     if (chickenpoxGate === undefined) throw new Error('Chickenpox carries no gate to test against');
     const profile = profileWith({ cleared: clearedIds(chickenpoxGate) });
-    expect(frontRules(profile)).toEqual({ wallsCannotFall: true });
+    expect(frontRules(profile)).toMatchObject({ wallsCannotFall: true });
   });
 });
 
@@ -603,7 +606,8 @@ describe('vaccines', () => {
       }
       expect(strainRows(next).filter((row) => row.held).map((row) => row.key)).toEqual(vaccines);
       // The same new body in every other way.
-      expect({ ...next, immunity: PATIENTS[id].immunity, vaccines: [] }).toEqual(createProfile(id, 7));
+      expect(next.carried).toEqual(vaccines);
+      expect({ ...next, immunity: PATIENTS[id].immunity, vaccines: [], carried: [] }).toEqual(createProfile(id, 7));
     }
   });
 
@@ -625,6 +629,97 @@ describe('vaccines', () => {
         expect(isRunWon(profile.front), `${id}, seed ${String(seed)}`).toBe(true);
       }
     }
+  });
+});
+
+describe('the last stand of a later body', () => {
+  const heart = CASES.find((definition) => isLastStand(definition.id));
+  if (heart === undefined) throw new Error('content has no last stand');
+
+  /** Every region won, one after another, by a body that started with this many vaccines. */
+  function holdingAll(vaccines: number): Profile {
+    const body = createProfile('ordinary', 7, STRAINS.slice(0, vaccines));
+    return { ...body, front: CASE_REGIONS.reduce((front, region) => holdRegion(front, region.id), body.front), bank: SHORE_UP_COST };
+  }
+  const nextDay = (body: Profile): Profile => (
+    { ...body, front: endDay(body.front, body.immunity, frontRules(body)) }
+  );
+
+  it('is asked only of a body that starts with enough vaccines', () => {
+    for (let vaccines = 0; vaccines <= STRAINS.length; vaccines += 1) {
+      const body = holdingAll(vaccines);
+      const owed = vaccines >= LAST_STAND_FROM;
+      expect(isFinalStand(body.front), String(vaccines)).toBe(owed);
+      expect(isRunWon(body.front), String(vaccines)).toBe(!owed);
+      expect(germToughness(body) > 0, String(vaccines)).toBe(owed);
+    }
+  });
+
+  it('is not asked of a body that earns its vaccines as it goes', () => {
+    const body = { ...holdingAll(0), vaccines: STRAINS };
+    expect(isRunWon(body.front)).toBe(true);
+    expect(germToughness(body)).toBe(0);
+  });
+
+  it('has tougher germs the more vaccines came along, and none before the stand', () => {
+    expect(germToughness(holdingAll(STRAINS.length))).toBeGreaterThan(germToughness(holdingAll(LAST_STAND_FROM)));
+    expect(germToughness(createProfile('ordinary', 7, STRAINS))).toBe(0);
+  });
+
+  it('waits for as long as the player likes, and takes no ground meanwhile', () => {
+    const body = holdingAll(STRAINS.length);
+    let waited = body;
+    for (let day = 0; day < SLEEP_CAP * 2; day += 1) waited = nextDay(waited);
+    expect(waited.front).toEqual({ ...body.front, day: body.front.day + SLEEP_CAP * 2 });
+    expect(hotCases(waited.front)).toEqual([heart.id]);
+    // Sleep goes no further than the next morning, and there is no wall worth paying for.
+    expect(sleep(body).days).toBe(1);
+    const [region] = CASE_REGIONS;
+    if (region === undefined) throw new Error('content has no case regions');
+    expect(shoreUpRegion(body, region.id)).toBe(body);
+  });
+
+  it('wins the run when it is won', () => {
+    const won = clearCase(holdingAll(STRAINS.length), heart.id, 0);
+    expect(isRunWon(won.front)).toBe(true);
+    expect(isRunWon(nextDay(won).front)).toBe(true);
+    expect(germToughness(won)).toBe(0);
+  });
+
+  it('costs the body when it is lost, and never the vaccines', () => {
+    const body = holdingAll(STRAINS.length);
+    const lost = recordCoreLoss(body);
+    expect(isRunLost(lost.front)).toBe(true);
+    expect(lost.vaccines).toEqual(body.vaccines);
+    expect(createProfile('ordinary', 8, lost.vaccines).vaccines).toEqual(body.vaccines);
+  });
+
+  it('is still to come after the heart was defended earlier, and after a region was lost again', () => {
+    const [first, ...rest] = CASE_REGIONS.map((region) => region.id);
+    if (first === undefined) throw new Error('content has no case regions');
+    const body = createProfile('ordinary', 7, STRAINS);
+    // Lost again with the sickness on the heart: both have to be taken back.
+    const front: Front = { ...body.front, infected: [first, 'heart'], held: rest };
+    const rallied = clearCase({ ...body, front }, heart.id, 0).front;
+    expect(isRunWon(rallied)).toBe(false);
+    for (const last of [holdRegion(front, first), holdRegion(rallied, first)]) {
+      expect(isFinalStand(last)).toBe(true);
+      expect(hotCases(last)).toEqual([heart.id]);
+    }
+  });
+});
+
+describe('a vaccine from an earlier body', () => {
+  it('keeps no outbreak out, where the same lesson learned in this one does', () => {
+    const immunity = { staph: IMMUNITY_MAX, film: IMMUNITY_MAX, virus: IMMUNITY_MAX };
+    const seeds = Array.from({ length: 60 }, (_, seed) => seed);
+    const caught = (rules: Parameters<typeof seedOutbreak>[2]): number => seeds.filter((rngState) => (
+      seedOutbreak({ infected: [], held: [], siege: {}, day: OUTBREAK_INTERVAL, rngState, lost: false }, immunity, rules).infected.length > 0
+    )).length;
+    const learned = caught({ wallsCannotFall: false, carried: [] });
+    expect(caught(frontRules(createProfile('ordinary', 7, STRAINS)))).toBe(seeds.length);
+    expect(learned).toBeLessThan(seeds.length);
+    expect(caught(undefined)).toBe(learned);
   });
 });
 

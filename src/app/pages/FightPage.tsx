@@ -7,9 +7,9 @@ import {
 import { CASES, CASE_BY_ID, caseHasRule, ruleLabels } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
 import { INFLAMMATION_PER_PIP } from '@game/content/rules';
-import { isLastStand } from '@game/front';
+import { isFinalStand, isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
-import { blocksAmnesia, keepOffer, lessonOf, type Profile } from '@game/progression';
+import { blocksAmnesia, germToughness, keepOffer, lessonOf, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
 import { createSimState } from '@game/state';
 import { sumOf } from '@game/systems/effects';
@@ -47,6 +47,7 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
       seed: mixSeed(profile.front.rngState, profile.front.day),
       patient: profile.patient,
       kept: profile.kept,
+      toughness: germToughness(profile),
     },
   }));
 }
@@ -66,6 +67,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   // Read before a frame has run: a patient can open a case with tissue already missing, and that is
   // not tissue this fight lost.
   const [openingTissue] = useState(() => loop.state.tissue);
+  // Held for the length of the fight, because winning it settles the very thing this asks.
+  const [finalStand] = useState(() => isLastStand(caseId) && isFinalStand(profile.front));
   /**
    * Which placed cell is open for reabsorbing or growing. It lives here rather than inside
    * PlacedCells so that tapping the cell on the board opens it too — that is the gesture a
@@ -234,9 +237,10 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               tissuePrice={sumOf(loop.state.heat, (effects) => effects.tissuePrice)}
             />
             <MuteButton muted={muted} onToggle={toggleMuted} />
-            {hud.result === null && (
+            {hud.result === null && !(finalStand && fightHasBegun) && (
               // Hidden rather than disabled once a result is on screen — the sheet is the only
-              // way off the page from there, never a second, cheaper door beside it.
+              // way off the page from there, never a second, cheaper door beside it. Hidden too once
+              // the final stand has begun: no day presses on that body, so leaving would be a free retry.
               <button
                 type="button"
                 className="icon-button"
@@ -349,6 +353,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
               openingTissue={openingTissue}
               caseTitle={definition.title}
               lastStand={lastStand}
+              finalStand={finalStand}
+              vaccinated={profile.vaccines.length > 0}
               offer={hud.offer}
               lesson={lessonOf(profile, caseId)}
               keepable={hud.result === 'case' ? keepOffer(profile, caseId, loop.state.heat?.mutations ?? []) : []}

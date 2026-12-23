@@ -884,3 +884,13 @@ section {
   line-height: 1.35;
   color: var(--muted);
 }
+
+/* The shortest phones: tighter, so that all four patients still show under the vaccines. */
+@media (max-height: 600px) {
+  .patient-screen .screen-body { gap: 8px; }
+  .patient-screen .screen-heading { font-size: 22px; }
+  .patient-screen .patients { gap: 5px; }
+  .patient-screen .patient { padding-block: 4px; }
+  .patient-screen .patient-portrait { width: 56px; height: 56px; }
+  .patient-screen .patient-text { line-height: 1.25; }
+}

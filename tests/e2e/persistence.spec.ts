@@ -42,6 +42,7 @@ const SAVED: Profile = {
   patient: 'ordinary',
   kept: [],
   vaccines: [],
+  carried: [],
 };
 
 test('a saved run is read back, and a run written through the UI outlives a reload', async ({ page }) => {

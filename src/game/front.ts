@@ -37,6 +37,11 @@ export interface Front {
    * this rather than `infected`.
    */
   readonly lost: boolean;
+  /**
+   * The sickness will gather at the heart once every region is held, and the run is not won until it
+   * is beaten there. Absent on a first body, and on every save from before there was such a thing.
+   */
+  readonly lastStandOwed?: true;
 }
 
 /** The node a case is fought over, by case. Built once; the mapping never changes during a run. */
@@ -66,7 +71,7 @@ export function isLastStand(caseId: CaseId): boolean {
  * A fresh body, with one outbreak already at a door — the run opens on something happening to you
  * rather than on an empty map with nothing to do.
  */
-export function createFront(seed: number): Front {
+export function createFront(seed: number, lastStandOwed = false): Front {
   const rng = createRng(seed);
   const index = Math.floor(rng.next() * ENTRY_REGIONS.length);
   const door = ENTRY_REGIONS[index] ?? ENTRY_REGIONS[0];
@@ -79,6 +84,7 @@ export function createFront(seed: number): Front {
     day: 1,
     rngState: rng.state,
     lost: false,
+    ...(lastStandOwed ? { lastStandOwed } : {}),
   };
 }
 
@@ -113,16 +119,31 @@ export function wallStatus(front: Front, node: BodyNodeId): string {
   return left === undefined ? 'Holding' : `${String(left)} day${left === 1 ? '' : 's'} left`;
 }
 
+/**
+ * Every region is held and the sickness has gathered at the heart: one fight left, on any day the
+ * player likes. `endDay` keeps everything else still meanwhile, so that waiting costs nothing and
+ * no ground can be lost that would have to be won back first.
+ */
+export function isFinalStand(front: Front): boolean {
+  return front.lastStandOwed === true && front.infected.includes('heart') && holdsEveryRegion(front);
+}
+
+/** What the sickness does about losing its last region, when it still has a stand to make. */
+function gatherAtHeart(front: Front): Front {
+  if (front.lastStandOwed !== true || !holdsEveryRegion(front)) return front;
+  return { ...front, infected: ['heart'], held: front.held.filter((node) => node !== 'heart'), siege: {} };
+}
+
 /** A case cleared: the sickness is off that ground and the player is on it. */
 export function holdRegion(front: Front, node: BodyNodeId): Front {
   const siege = { ...front.siege };
   Reflect.deleteProperty(siege, node);
-  return {
+  return gatherAtHeart({
     ...front,
     infected: front.infected.filter((id) => id !== node),
     held: front.held.includes(node) ? front.held : [...front.held, node],
     siege,
-  };
+  });
 }
 
 /**
@@ -138,9 +159,13 @@ export function holdRegion(front: Front, node: BodyNodeId): Front {
  *
  * The roads come back cold, not held: the body drove the sickness off that ground, it did not win
  * the cases fought over it. Holding them still costs the days it always did.
+ *
+ * Won with every region held, it was the stand the sickness owed, and nothing is owed after it.
  */
 export function holdCore(front: Front): Front {
-  const rallied = holdRegion(front, 'heart');
+  const settled = { ...front };
+  if (isFinalStand(front)) Reflect.deleteProperty(settled, 'lastStandOwed');
+  const rallied = holdRegion(settled, 'heart');
   return { ...rallied, infected: rallied.infected.filter((node) => !CORE_ROADS.includes(node)) };
 }
 
@@ -216,6 +241,10 @@ export function heldRegionCount(front: Front): number {
   return CASE_REGIONS.filter((node) => front.held.includes(node.id)).length;
 }
 
+function holdsEveryRegion(front: Front): boolean {
+  return heldRegionCount(front) === CASE_REGIONS.length;
+}
+
 /**
  * Won when every case region — the ground a season is actually fought over — is held, the run is
  * not lost, and the core is not currently under an unresolved last stand. The heart is not itself
@@ -225,10 +254,12 @@ export function heldRegionCount(front: Front): number {
  * been decided either way. In practice a besieged core needs every road — several of them case
  * regions — in enemy hands, which already rules out holding all ten; the check stays because nothing
  * here should depend on that being true of the graph rather than being true by construction.
+ *
+ * A body that owes a last stand is not won until it has been fought.
  */
 export function isRunWon(front: Front): boolean {
-  return !isRunLost(front) && !front.infected.includes('heart')
-    && heldRegionCount(front) === CASE_REGIONS.length;
+  return !isRunLost(front) && !front.infected.includes('heart') && front.lastStandOwed !== true
+    && holdsEveryRegion(front);
 }
 
 /**
@@ -239,6 +270,8 @@ export function isRunWon(front: Front): boolean {
 export interface FrontRules {
   /** Chickenpox: held ground cannot be besieged at all. Earned, so it arrives late or never. */
   readonly wallsCannotFall: boolean;
+  /** Strains whose vaccine came in with the body. The sickness knows those, and is not kept out by them. */
+  readonly carried?: readonly StrainId[];
 }
 
 const ORDINARY_RULES: FrontRules = { wallsCannotFall: false };
@@ -334,7 +367,7 @@ export function stepSickness(
  * or without the vaccine, so the promise holds at the door as well as at the wall.
  */
 export function seedOutbreak(
-  front: Front, immunity: Readonly<Record<StrainId, number>>,
+  front: Front, immunity: Readonly<Record<StrainId, number>>, rules: FrontRules = ORDINARY_RULES,
 ): Front {
   const open = (node: { readonly id: BodyNodeId }): boolean =>
     !front.infected.includes(node.id) && !front.held.includes(node.id);
@@ -357,7 +390,7 @@ export function seedOutbreak(
 
   const caseId = caseAt(door.id);
   const strain = caseId === null ? null : CASE_BY_ID[caseId].credits;
-  const resistance = strain === null
+  const resistance = strain === null || rules.carried?.includes(strain) === true
     ? 0
     : Math.min(1, immunity[strain] * DOOR_RESIST_PER_CLEAR);
 
@@ -368,11 +401,15 @@ export function seedOutbreak(
 /** Named so the roll and the copy that explains it read the same number. */
 export const MAX_DOOR_RESISTANCE = Math.min(1, IMMUNITY_MAX * DOOR_RESIST_PER_CLEAR);
 
-/** The sickness's whole day: it takes its step, then something new may get in. */
+/**
+ * The sickness's whole day: it takes its step, then something new may get in. Once it has gathered
+ * for its last stand the day only passes.
+ */
 export function endDay(
   front: Front, immunity: Readonly<Record<StrainId, number>>, rules: FrontRules = ORDINARY_RULES,
 ): Front {
+  if (isFinalStand(front)) return { ...front, day: front.day + 1 };
   const stepped = stepSickness(front, immunity, rules);
   const advanced = { ...stepped, day: stepped.day + 1 };
-  return seedOutbreak(advanced, immunity);
+  return seedOutbreak(advanced, immunity, rules);
 }

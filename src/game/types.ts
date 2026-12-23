@@ -190,6 +190,8 @@ export interface Heat {
   readonly patient: PatientId;
   /** What came in with the player from earlier cases, so that a restart brings it back. */
   readonly kept: readonly MutationId[];
+  /** Extra health every germ here has, as a share. Only the sickness's last stand has any. */
+  readonly toughness?: number;
   /** Everything in effect: what was kept, then what was taken here, in order. */
   mutations: readonly MutationId[];
   /** Waiting to be chosen from. Empty except between a held wave and the pick. */

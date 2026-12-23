@@ -17,6 +17,8 @@ const base = {
   openingTissue: TISSUE_PIPS,
   caseTitle: 'Deep cut',
   lastStand: false,
+  finalStand: false,
+  vaccinated: false,
   lesson: 'learned' as const,
   offer: [],
   keepable: [],
@@ -118,6 +120,20 @@ describe('ResultSheet', () => {
   it('offers no second way out of a lost last stand, the way a cleared case offers none', () => {
     render(<ResultSheet {...lastStand} result="lost" />);
     expect(screen.queryByTestId('result-leave')).not.toBeInTheDocument();
+  });
+
+  it('says the run is over for good when the final stand is won, and offers no way out of one', () => {
+    const { rerender } = render(<ResultSheet {...lastStand} finalStand result="case" />);
+    expect(screen.getByText('The sickness has nowhere left to go.')).toBeInTheDocument();
+    rerender(<ResultSheet {...lastStand} finalStand result="wave" />);
+    expect(screen.queryByTestId('result-leave')).not.toBeInTheDocument();
+  });
+
+  it('says that vaccines outlive the body, when there are any', () => {
+    const { rerender } = render(<ResultSheet {...lastStand} vaccinated result="lost" />);
+    expect(screen.getByText(/Your vaccines go with you\./)).toBeInTheDocument();
+    rerender(<ResultSheet {...lastStand} result="lost" />);
+    expect(screen.queryByText(/vaccines/)).not.toBeInTheDocument();
   });
 
   it('says what winning the last stand did to the map, which is more than the core', () => {

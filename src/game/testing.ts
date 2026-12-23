@@ -1,7 +1,10 @@
+import { CASE_REGIONS } from './content/body';
 import { CASE_BY_ID } from './content/cases';
 import { PATHOGENS } from './content/pathogens';
 import { ARRIVAL_USES, TOWER_MAX_HP } from './content/rules';
+import { holdRegion } from './front';
 import { positionAt } from './path';
+import { createProfile, type Profile } from './progression';
 import { createSimState } from './state';
 import type {
   Arrival, CaseId, DefenderKind, Enemy, PathogenKind, SimState, StrainId, Tower,
@@ -11,6 +14,12 @@ import type {
  * Fixture builders shared by the simulation tests. Lives in src/game so it obeys the same
  * no-DOM, no-framework rule as the code it builds state for.
  */
+
+/** A later body with every region held and the sickness waiting at the heart. */
+export function bodyAtFinalStand(): Profile {
+  const body = createProfile('ordinary', 7, ['staph', 'film', 'virus']);
+  return { ...body, front: CASE_REGIONS.reduce((front, region) => holdRegion(front, region.id), body.front) };
+}
 
 export function simFor(
   caseId: CaseId = 'forearm',

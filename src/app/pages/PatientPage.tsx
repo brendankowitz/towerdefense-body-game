@@ -1,11 +1,19 @@
 import { IonContent, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { PATIENTS, PATIENT_ORDER } from '@game/content/patients';
+import { LAST_STAND_FROM } from '@game/content/rules';
 import { isRunLost, isRunWon } from '@game/front';
 import { PatientPortrait } from '@app/components/PatientPortrait';
 import { VaccineList } from '@app/components/VaccineList';
 import { useProfile } from '@app/state/ProfileProvider';
 import '../screens.css';
+
+/** What the vaccines coming along are worth now, said before a body is chosen: the sickness has met them. */
+function vaccineNote(count: number): string {
+  return count >= LAST_STAND_FROM
+    ? 'They still help in every fight, but expect a last stand at the heart.'
+    : 'It still helps in every fight, but no longer keeps outbreaks away.';
+}
 
 /** Whose body to defend next. Tapping one starts it, and leaving starts nothing. */
 export function PatientPage() {
@@ -16,14 +24,19 @@ export function PatientPage() {
   return (
     <IonPage>
       <IonContent fullscreen>
-        <div className="screen rise">
+        <div className="screen rise patient-screen">
           <div className="screen-body">
             <div className="screen-title">
               <h2 className="screen-heading">Who is it this time?</h2>
               {/* Only true of a body still being played, and the one thing worth knowing first. */}
               {!over && <p className="screen-lede">This ends the body you are playing now.</p>}
             </div>
-            <VaccineList label="COMES WITH YOU" vaccines={profile.vaccines} />
+            {profile.vaccines.length > 0 && (
+              <div className="patient-vaccines">
+                <VaccineList label="COMES WITH YOU" vaccines={profile.vaccines} />
+                <p className="screen-lede" data-testid="vaccine-note">{vaccineNote(profile.vaccines.length)}</p>
+              </div>
+            )}
             <div className="patients">
               {PATIENT_ORDER.map((id) => (
                 <button

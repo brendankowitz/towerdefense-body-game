@@ -72,6 +72,11 @@ place on the big armoured bodies. That is roughly what macrophages actually do.
 Clearing a strain's cases teaches the body that strain, and at 3 of 3 it has the vaccine. That is
 for good: every body after it starts with the vaccine, however the run ended.
 
+The sickness learns too. A vaccine that came from an earlier body helps in every fight, but no longer
+keeps outbreaks away. A body that starts with two or more also has one fight left once every region
+is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
+ready. Lose that fight and the body is lost, but the vaccines are not.
+
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
@@ -100,7 +105,8 @@ npm run sweep:maturation   # the same boards again under three maturation polici
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
 npx vitest run --config tests/sweep/vitest.heat.config.ts heat.sweep
 
-# whole runs of it, for one patient; RUN_PLAYER=weak plays them badly
+# whole runs of it, for one patient; RUN_PLAYER=weak plays them badly,
+# and RUN_VACCINES=3 starts the body with that many vaccines
 RUN_SEEDS=8 RUN_PATIENTS=toddler npx vitest run --config tests/sweep/vitest.heat.config.ts patients.sweep
 ```
 
@@ -174,7 +180,8 @@ Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the boa
 
 Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
 fevers wins every run, in 17 to 21 fights; one who places cells at random and never breaks a fever
-wins about one in eight.
+wins one in five or fewer, depending on whose body it is. On a later body that starts with three
+vaccines, the first wins about nine runs in ten and the second about one in four.
 
 ## Layout
 
@@ -227,6 +234,8 @@ first seven boards had in common.
 - **The last cases are easier than the target.** Relapse, vesper and heart clear on 17 to 26% of
   boards for a player who breaks fevers, and on more for one who also grows cells.
 - **On vesper, when to break decides whether it pays.** At 40.5° it is no better than never breaking.
+- **Vaccines hardly change a weak player's odds.** With three of them the germs at the last stand cancel
+  most of what they give, and a good player still wins nine later bodies in ten.
 - **The throat still leaves energy over.** On day 2 no cell can be grown yet, and its winners finish
   with about 1,300. Winners of the other virus cases who grow their cells finish with 740 to 790.
 - **iOS has been built for a simulator** — see below. A physical iPhone has not run it.

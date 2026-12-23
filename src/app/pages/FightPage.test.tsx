@@ -6,10 +6,11 @@ import { MemoryRouter, Route, useHistory, useLocation } from 'react-router-dom';
 import { CASES, CASE_BY_ID, ruleLabels } from '@game/content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
 import { MUTATIONS } from '@game/content/mutations';
-import { endDay as gameEndDay } from '@game/front';
+import { endDay as gameEndDay, isFinalStand, isRunWon, nodeOf } from '@game/front';
 import { clearCase, createFreshProfile, type Profile } from '@game/progression';
 import { TISSUE_PIPS, FEVER_BURN_AT, INFLAMMATION_PER_PIP } from '@game/content/rules';
 import type { MutationId, SimState } from '@game/types';
+import { bodyAtFinalStand } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import { FightPage } from './FightPage';
@@ -615,6 +616,31 @@ describe('FightPage', () => {
 
     expect(screen.queryByTestId('result-leave')).not.toBeInTheDocument();
     expect(screen.getByTestId('result-cta').textContent).toBe('End the run');
+  });
+
+  it('offers no way out of the final stand once it has begun, and still owes it after Back', async () => {
+    localStorage.setItem(STORAGE_KEY, encode(bodyAtFinalStand()));
+    await renderFight(`/play/${CASE_BY_ID.heart.id}`, ['/', `/play/${CASE_BY_ID.heart.id}`]);
+    expect(captured.state?.heat?.toughness).toBeGreaterThan(0);
+    expect(screen.getByTestId('leave')).toBeInTheDocument();
+    act(() => { screen.getByTestId('start-wave').click(); });
+    expect(screen.queryByTestId('leave')).not.toBeInTheDocument();
+
+    act(() => { routerHistoryRef.current?.goBack(); });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(isFinalStand(persistedProfile().front)).toBe(true);
+  });
+
+  it('brings a later body to its final stand when the last region is won', async () => {
+    const standing = bodyAtFinalStand();
+    const node = nodeOf(CASE.id);
+    localStorage.setItem(STORAGE_KEY, encode({
+      ...standing,
+      front: { ...standing.front, infected: [node], held: standing.front.held.filter((id) => id !== node) },
+    }));
+    const { profile } = await renderFightCleared();
+    expect(isFinalStand(profile.front)).toBe(true);
+    expect(isRunWon(profile.front)).toBe(false);
   });
 
   it('holds the region and ends the day when a case is cleared', async () => {

@@ -43,20 +43,23 @@ test('a vaccine earned by a lost body is there for the next one, and still is af
   await expect(onScreen(page, 'map-strain-staph')).toContainText('0/');
 });
 
-test('every patient can be read and chosen on a small phone without scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 667 });
-  // With all there is to bring, so nothing taller can ever be above the list.
-  await seedProfile(page, { ...FRESH, vaccines: STRAIN_ROWS.map((row) => row.key) });
-  await onScreen(page, 'map-progress').click();
-  await onScreen(page, 'reset-run').click();
-  await expect(onScreen(page, 'vaccine-list')).toBeVisible();
-  // Retried, because the page is still sliding into place when it is first there.
-  await expect(onScreen(page, 'keep-body')).toBeInViewport({ ratio: 1 });
-  const footer = await screen(page).locator('.screen-footer').boundingBox();
-  if (footer === null) throw new Error('the way back is not on screen');
-  for (const id of PATIENT_ORDER) {
-    const card = await onScreen(page, `patient-${id}`).boundingBox();
-    if (card === null) throw new Error(`${id} is not on screen`);
-    expect(card.y + card.height, id).toBeLessThanOrEqual(footer.y);
-  }
-});
+for (const { width, height } of [{ width: 375, height: 667 }, { width: 320, height: 568 }]) {
+  test(`every patient can be read and chosen at ${String(width)}x${String(height)} without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    // With all there is to bring, so nothing taller can ever be above the list.
+    await seedProfile(page, { ...FRESH, vaccines: STRAIN_ROWS.map((row) => row.key) });
+    await onScreen(page, 'map-progress').click();
+    await onScreen(page, 'reset-run').click();
+    await expect(onScreen(page, 'vaccine-list')).toBeVisible();
+    // Retried, because the page is still sliding into place when it is first there. Less than a pixel may
+    // be missing: WebKit rounds a whole button to 0.9999 of one.
+    await expect(onScreen(page, 'keep-body')).toBeInViewport({ ratio: 0.99 });
+    const footer = await screen(page).locator('.screen-footer').boundingBox();
+    if (footer === null) throw new Error('the way back is not on screen');
+    for (const id of PATIENT_ORDER) {
+      const card = await onScreen(page, `patient-${id}`).boundingBox();
+      if (card === null) throw new Error(`${id} is not on screen`);
+      expect(card.y + card.height, id).toBeLessThanOrEqual(footer.y);
+    }
+  });
+}

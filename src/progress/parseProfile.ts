@@ -66,7 +66,10 @@ function parseFront(value: unknown): Front | null {
   if (raw.lost !== undefined && typeof raw.lost !== 'boolean') return null;
   const lost = raw.lost === true;
 
-  return { infected, held, siege, day: raw.day, rngState: raw.rngState, lost };
+  return {
+    infected, held, siege, day: raw.day, rngState: raw.rngState, lost,
+    ...(raw.lastStandOwed === true ? { lastStandOwed: true } : {}),
+  };
 }
 
 /**
@@ -86,13 +89,17 @@ function parseKept(value: unknown): readonly MutationId[] {
   return [...new Set(known)].slice(0, KEPT_SLOTS);
 }
 
+function parseStrains(value: unknown): readonly StrainId[] {
+  const stored = Array.isArray(value) ? value : [];
+  return [...new Set(stored.flatMap((entry) => STRAINS.filter((strain) => strain === entry)))];
+}
+
 /**
  * The vaccines earned for good. A save from before they outlived a body says only how much each
  * strain was learned, and one learned in full was a vaccine then too. Never condemns a save either.
  */
 function parseVaccines(value: unknown, immunity: Readonly<Record<StrainId, number>>): readonly StrainId[] {
-  const stored = Array.isArray(value) ? value : [];
-  const known = stored.flatMap((entry) => STRAINS.filter((strain) => strain === entry));
+  const known = parseStrains(value);
   return [...new Set([...known, ...STRAINS.filter((strain) => immunity[strain] >= IMMUNITY_MAX)])];
 }
 
@@ -135,5 +142,7 @@ export function parseProfile(raw: unknown): Profile | null {
   return {
     cleared, immunity, bank, kills, front,
     patient: parsePatient(record['patient']), kept: parseKept(record['kept']), vaccines,
+    // Absent from a body started before the sickness could know them: it goes on by the rules it began with.
+    carried: parseStrains(record['carried']),
   };
 }

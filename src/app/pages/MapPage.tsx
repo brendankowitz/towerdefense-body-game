@@ -5,7 +5,7 @@ import { CASE_REGIONS } from '@game/content/body';
 import { CASE_BY_ID, ruleLabels } from '@game/content/cases';
 import { PATIENTS } from '@game/content/patients';
 import { SHORE_UP_COST } from '@game/content/rules';
-import { caseAt, heldRegionCount, hotCases, isRunLost, isRunWon, wallStatus } from '@game/front';
+import { caseAt, heldRegionCount, hotCases, isFinalStand, isRunLost, isRunWon, wallStatus } from '@game/front';
 import { strainRows } from '@game/progression';
 import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
@@ -44,6 +44,8 @@ export function MapPage() {
    */
   const won = isRunWon(front);
   const over = lost || won;
+  /** The sickness waiting at the heart, with every region held: no hurry, and no wall worth paying for. */
+  const finalStand = !over && isFinalStand(front);
 
   const goToBrief = (caseId: CaseId): void => { history.push(`/brief/${caseId}`); };
   const onSelectNode = (node: BodyNodeId): void => {
@@ -53,7 +55,7 @@ export function MapPage() {
   };
 
   const today = hotCases(front).map((id) => CASE_BY_ID[id]);
-  const canAffordShoreUp = !over && profile.bank >= SHORE_UP_COST;
+  const canAffordShoreUp = !over && !finalStand && profile.bank >= SHORE_UP_COST;
   const endingColour = lost ? palette.threat.css : palette.frontline.css;
 
   /**
@@ -177,7 +179,9 @@ export function MapPage() {
                             <div className="pick-text">
                               <span className="pick-name">{definition.title}</span>
                               <span className="pick-sub">
-                                {`${regionOf(definition.id)} · ${ruleLabels(definition).toLowerCase()} · ${String(definition.waves.length)} waves`}
+                                {finalStand
+                                  ? 'Every region is held. It waits here until you are ready.'
+                                  : `${regionOf(definition.id)} · ${ruleLabels(definition).toLowerCase()} · ${String(definition.waves.length)} waves`}
                               </span>
                             </div>
                             <span className="pick-go">Fight</span>

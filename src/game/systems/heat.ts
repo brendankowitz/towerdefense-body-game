@@ -71,7 +71,8 @@ export function loseTissue(state: SimState, pips: number): void {
  * split and a relapse — so a germ and what it leaves behind are never priced on different scales.
  */
 export function bodyHealth(state: SimState, kind: PathogenKind): number {
-  return PATHOGENS[kind].hp * (state.heat === null ? 1 : 1 + state.waveIndex * FEVER_HEALTH_PER_WAVE);
+  if (state.heat === null) return PATHOGENS[kind].hp;
+  return PATHOGENS[kind].hp * (1 + state.waveIndex * FEVER_HEALTH_PER_WAVE) * (1 + (state.heat.toughness ?? 0));
 }
 
 /** Energy for breaking a fever here. Cubed, for the same reason the pace is squared. */

@@ -9,6 +9,7 @@ import { PATIENTS } from '@game/content/patients';
 import { SHORE_UP_COST } from '@game/content/rules';
 import { hotCases, nodeOf } from '@game/front';
 import { clearCase, createFreshProfile, sleep, strainRows, type Profile } from '@game/progression';
+import { bodyAtFinalStand } from '@game/testing';
 import { encode, STORAGE_KEY } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import type { BodyNodeId } from '@game/types';
@@ -222,6 +223,17 @@ describe('MapPage', () => {
       expect(screen.getByTestId(`wall-${node}`)).toHaveTextContent('Holding');
       expect(screen.queryByTestId(`shoreup-${node}`)).not.toBeInTheDocument();
     });
+  });
+
+  it('says the sickness waits at the heart, and sells no walls, once every region is held', async () => {
+    localStorage.setItem(STORAGE_KEY, encode({ ...bodyAtFinalStand(), bank: SHORE_UP_COST }));
+    await renderMap();
+
+    expect(screen.getByTestId('pick-heart')).toHaveTextContent('It waits here until you are ready.');
+    expect(screen.getByTestId('wall-list')).toBeInTheDocument();
+    expect(screen.queryByText(/^Shore up/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sleep')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('run-won')).not.toBeInTheDocument();
   });
 
   /**
