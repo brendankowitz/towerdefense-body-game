@@ -1,5 +1,5 @@
 import type { StrainRow } from '@game/progression';
-import { GERM_RAMPS } from '@render/art/palette';
+import { GermPortrait } from './CellPortrait';
 
 interface ImmunityProps {
   readonly rows: readonly StrainRow[];
@@ -14,9 +14,8 @@ interface ImmunityProps {
 function StrainCard({ row }: { readonly row: StrainRow }) {
   return (
     <div className="strain-card" data-testid={`strain-${row.key}`} data-held={String(row.held)}>
-      {/* The swatch identifies which strain, so it carries that pathogen's colour.
-          Whether it is held is carried by data-held, not by recolouring identity. */}
-      <span className="strain-swatch" style={{ background: GERM_RAMPS[row.key].base }} />
+      {/* The germ itself, dizzy once there is a vaccine for it. The card says so too, in words. */}
+      <GermPortrait kind={row.key} size={52} alive dizzy={row.held} />
       <div className="row-text">
         <span className="row-name">{row.name}</span>
         <span className="row-note">{row.effect}</span>

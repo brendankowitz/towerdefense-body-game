@@ -351,6 +351,12 @@
   flex: none;
 }
 
+.pick-mark .state-dot {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
 .pick-text {
   flex: 1;
   display: flex;
@@ -443,11 +449,12 @@ button {
   flex: none;
 }
 
-.rule-swatch {
-  width: 36px;
-  height: 36px;
+.rule-symbol {
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-chip);
   background: var(--threat);
+  color: var(--screen-paper);
   flex: none;
 }
 
@@ -555,23 +562,6 @@ section {
 .strain-card[data-held='true'] {
   background: color-mix(in oklch, var(--support) 12%, transparent);
   border-color: var(--support);
-}
-
-.strain-swatch {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-chip);
-  background: var(--support); /* overridden inline per strain; identity, not state */
-  flex: none;
-  position: relative;
-}
-
-.strain-swatch::after {
-  content: '';
-  position: absolute;
-  inset: 14px;
-  border-radius: 50%;
-  background: var(--screen-paper);
 }
 
 .strain-progress {

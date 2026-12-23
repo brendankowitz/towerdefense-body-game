@@ -51,6 +51,14 @@ describe('CellPortrait', () => {
     expect(new Set(alive.map(({ style }) => style.animationDelay)).size).toBeGreaterThan(alive.length / 2);
   });
 
+  it('stays still when it is dizzy, and shows another picture than at its ease', () => {
+    act(() => { publishPortraits('data:image/png;base64,DDDD'); });
+    const { container } = render(<><GermPortrait kind="staph" size={38} alive dizzy /><GermPortrait kind="staph" size={38} alive /></>);
+    const [dizzy, well] = portraits(container);
+    expect(dizzy).not.toHaveClass('portrait-alive');
+    expect(dizzy?.style.backgroundPosition).not.toBe(well?.style.backgroundPosition);
+  });
+
   it('is left out of what a screen reader says, since the name is always beside it', () => {
     const { container } = everybody();
     for (const portrait of portraits(container)) expect(portrait).toHaveAttribute('aria-hidden', 'true');

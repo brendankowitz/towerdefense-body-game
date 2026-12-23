@@ -17,10 +17,10 @@ export const GERM_ORDER = Object.keys(PATHOGENS) as readonly PathogenKind[];
 export const CAST: readonly Character[] = [...DEFENDER_ORDER, ...GERM_ORDER];
 
 /**
- * A row each. The first is the still picture. `portrait-idle` in portrait.css plays the rest, and
- * finds them by their place here.
+ * A row each. The first is the still picture. `portrait-idle` in portrait.css plays the three after
+ * it, and finds them by their place here. Dizzy is for a germ that has been beaten for good.
  */
-export const PORTRAIT_POSES = ['ahead', 'blink', 'left', 'right'] as const;
+export const PORTRAIT_POSES = ['ahead', 'blink', 'left', 'right', 'dizzy'] as const;
 export type PortraitPose = (typeof PORTRAIT_POSES)[number];
 
 /** One image, a character to each column and a pose to each row. Null until it has been printed. */

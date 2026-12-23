@@ -4,17 +4,17 @@
   animation: portrait-idle 7s step-end infinite, portrait-breathe 2.8s ease-in-out infinite;
 }
 
-/* The rows of `PORTRAIT_POSES`: ahead 0, blink a third down, left two thirds, right at the end. */
+/* The rows of `PORTRAIT_POSES`, a quarter apart: ahead, blink, left, right. */
 @keyframes portrait-idle {
   0% { background-position-y: 0; }
-  20% { background-position-y: 33.333%; }
+  20% { background-position-y: 25%; }
   22% { background-position-y: 0; }
-  38% { background-position-y: 66.667%; }
-  52% { background-position-y: 33.333%; }
+  38% { background-position-y: 50%; }
+  52% { background-position-y: 25%; }
   54% { background-position-y: 0; }
-  70% { background-position-y: 100%; }
+  70% { background-position-y: 75%; }
   84% { background-position-y: 0; }
-  94% { background-position-y: 33.333%; }
+  94% { background-position-y: 25%; }
   96% { background-position-y: 0; }
 }
 

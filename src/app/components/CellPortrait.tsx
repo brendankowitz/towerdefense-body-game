@@ -16,6 +16,8 @@ interface PortraitProps<Kind> {
   readonly size: number;
   /** Blinks and looks about. For a page that is read, not for a fight, where it would distract. */
   readonly alive?: boolean;
+  /** Beaten for good, and seeing stars: a germ there is a vaccine for. It does not look about. */
+  readonly dizzy?: boolean;
 }
 
 /** Any number from a string, the same each time: enough to keep a list from blinking all at once. */
@@ -31,13 +33,13 @@ function scatter(text: string): number {
  * Until the pictures are printed it is a plain ball in the character's own colours and of the same
  * size, so nothing moves when the face arrives.
  */
-function Portrait({ kind, size, alive = false, ramp }: PortraitProps<Character> & { readonly ramp: Ramp }) {
+function Portrait({ kind, size, alive = false, dizzy = false, ramp }: PortraitProps<Character> & { readonly ramp: Ramp }) {
   const sheet = useSyncExternalStore(onPortraits, portraitSheet);
   const own = scatter(useId() + kind);
   const { lit, base, deep } = ramp;
   return (
     <span
-      className={`cell-portrait${alive && sheet !== null ? ' portrait-alive' : ''}`}
+      className={`cell-portrait${alive && !dizzy && sheet !== null ? ' portrait-alive' : ''}`}
       data-character={kind}
       aria-hidden="true"
       style={{
@@ -50,7 +52,7 @@ function Portrait({ kind, size, alive = false, ramp }: PortraitProps<Character> 
           : {
             backgroundImage: `url(${sheet})`,
             backgroundSize: `${String(CAST.length * 100)}% ${String(PORTRAIT_POSES.length * 100)}%`,
-            backgroundPosition: `${String(portraitOffset(kind) * 100)}% 0`,
+            backgroundPosition: `${String(portraitOffset(kind) * 100)}% ${dizzy ? '100%' : '0'}`,
           }),
         // Started somewhere in the middle, each at its own pace.
         ...(alive ? { animationDuration: `${(6 + own * 3).toFixed(2)}s, 2.8s`, animationDelay: `${(-own * 9).toFixed(2)}s` } : {}),

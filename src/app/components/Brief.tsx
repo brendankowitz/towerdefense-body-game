@@ -7,6 +7,7 @@ import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
 import type { MutationId, PathogenKind, StrainId } from '@game/types';
 import { CellPortrait, GermPortrait } from './CellPortrait';
+import { RuleSymbol } from './RuleSymbol';
 
 interface BriefProps {
   readonly definition: CaseDefinition;
@@ -108,7 +109,7 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
 
         {definition.rules.map((rule) => (
           <div key={rule.kind} className="rule-card" data-testid="brief-rule">
-            <span className="rule-swatch" />
+            <RuleSymbol rule={rule.kind} />
             <div>
               <span className="rule-name">{rule.label}</span>
               <span className="rule-sub">{rule.sub}</span>

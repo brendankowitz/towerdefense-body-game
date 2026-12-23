@@ -26,6 +26,7 @@ import type { KeepChoice } from '@app/components/KeepPicks';
 import { ResultSheet } from '@app/components/ResultSheet';
 import { TissuePips } from '@app/components/TissuePips';
 import { useProfile } from '@app/state/ProfileProvider';
+import { usePortraits } from '@app/state/usePortraits';
 import { useGameLoop } from '@app/state/useGameLoop';
 import { useHud } from '@app/state/useHud';
 import '../fight.css';
@@ -57,6 +58,7 @@ function createLoop(caseId: CaseId, profile: Profile): GameLoop {
  * instance and nothing — loop, renderer, selection — can survive from the last one.
  */
 function Fight({ caseId }: { readonly caseId: CaseId }) {
+  usePortraits();
   const history = useHistory();
   const { profile, recordClear, recordLoss, keep, endDay } = useProfile();
 
