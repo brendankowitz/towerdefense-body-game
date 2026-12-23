@@ -331,54 +331,15 @@ describe('strainRows', () => {
 });
 
 describe('vaccineRows', () => {
-  it('lists every vaccine the immunity screen shows', () => {
-    const rows = vaccineRows(createFreshProfile());
-    expect(rows.map((row) => row.name)).toEqual(VACCINES.map((vaccine) => vaccine.name));
-  });
-
-  /** Three clears of the crediting case earn that strain's vaccine — the run-level rule. */
-  it('counts a strain vaccine up by clears and marks it held at the third', () => {
-    VACCINES.forEach((vaccine, index) => {
-      const strain = vaccine.strain;
-      if (strain === undefined) return;
-
-      const source = caseCrediting(strain);
-      let profile = createFreshProfile();
-      expect(vaccineRows(profile)[index]?.label).toBe(`0/${String(IMMUNITY_MAX)}`);
-
-      for (let clears = 1; clears <= IMMUNITY_MAX; clears += 1) {
-        profile = clearCase(profile, source.id, 0);
-        const row = vaccineRows(profile)[index];
-        expect(row?.status).toBe(clears >= IMMUNITY_MAX ? 'held' : 'progress');
-        expect(row?.label).toBe(
-          clears >= IMMUNITY_MAX ? 'HELD' : `${String(clears)}/${String(IMMUNITY_MAX)}`,
-        );
-      }
-    });
-  });
-
-  it('offers a gated vaccine only once enough cases are cleared', () => {
-    VACCINES.forEach((vaccine, index) => {
-      const gate = vaccine.gate;
-      if (gate === undefined) return;
-
-      for (let count = 0; count <= CASES.length; count += 1) {
-        const row = vaccineRows(profileWith({ cleared: clearedIds(count) }))[index];
-        const open = count >= gate;
-        expect(row?.status).toBe(open ? 'available' : 'locked');
-        expect(row?.label).toBe(open ? 'AVAILABLE' : 'LOCKED');
-      }
-    });
-  });
-
-  it('says so plainly when no vaccine exists', () => {
-    VACCINES.forEach((vaccine, index) => {
-      if (vaccine.strain !== undefined || vaccine.gate !== undefined) return;
-
-      const row = vaccineRows(profileWith({ cleared: clearedIds(CASES.length) }))[index];
-      expect(row?.status).toBe('none');
-      expect(row?.label).toBe('NONE EXISTS');
-    });
+  it('counts each vaccine up by cases cleared, and marks it held from its gate on', () => {
+    for (let count = 0; count <= CASES.length; count += 1) {
+      const rows = vaccineRows(profileWith({ cleared: clearedIds(count) }));
+      VACCINES.forEach(({ name, gate }, index) => {
+        expect(rows[index]?.name).toBe(name);
+        expect(rows[index]?.held).toBe(count >= gate);
+        expect(rows[index]?.progress).toBe(count >= gate ? 'DONE' : `${String(count)}/${String(gate)}`);
+      });
+    }
   });
 });
 
@@ -474,9 +435,7 @@ describe('seasonRows', () => {
     );
     const rows = seasonRows(profile);
 
-    expect(rows[0]?.note).toBe('Cleared — this region is holding');
     expect(rows[0]?.status).toBe('Holding');
-    expect(rows[1]?.note).toBe('Cleared — the wall is under siege');
     expect(rows[1]?.status).toBe('2 days left');
   });
 
@@ -501,29 +460,15 @@ describe('seasonRows', () => {
     const hot = requireCase(0);
     const rows = seasonRows(profileWithFront({ infected: [nodeOf(hot.id)] }));
     expect(rows[0]?.state).toBe('now');
-    expect(rows[0]?.status).toBe('UNDER ATTACK');
-    expect(rows[0]?.note).toBe('');
+    expect(rows[0]?.status).toBe('Under attack');
   });
 
   /** Ground the player took and then lost is still fightable today — it just says so. */
-  it('marks ground on fire again as lost, not as new', () => {
+  it('marks ground on fire again as such, not as new', () => {
     const retaken = requireCase(0);
     const rows = seasonRows(profileWithFront({ infected: [nodeOf(retaken.id)] }, [retaken.id]));
     expect(rows[0]?.state).toBe('now');
-    expect(rows[0]?.note).toBe('Lost — the sickness has retaken this ground');
-  });
-
-  it('reports the tier each case declares rather than assuming they are all alike', () => {
-    expect(
-      new Set(CASES.map((definition) => definition.tier)).size,
-      'every case is the same tier, so this test cannot tell a lookup from a constant',
-    ).toBeGreaterThan(1);
-
-    const profile = profileOnDay(1);
-    const rows = seasonRows(profile);
-    const [firstHeld, secondHeld, hot] = [requireCase(0), requireCase(1), requireCase(2)];
-
-    expect(rows.map((row) => row.tier)).toEqual([firstHeld.tier, secondHeld.tier, hot.tier]);
+    expect(rows[0]?.status).toBe('Under attack again');
   });
 
   it('names each region without the fight screen kicker', () => {

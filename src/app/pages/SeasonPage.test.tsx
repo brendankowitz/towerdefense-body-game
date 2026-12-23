@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { SeasonPage } from './SeasonPage';
 import { createFreshProfile, seasonRows } from '@game/progression';
-import { VACCINES } from '@game/content/vaccines';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 
 function LocationProbe() {
@@ -42,11 +41,6 @@ describe('SeasonPage', () => {
     expect(screen.getAllByTestId('season-row')).toHaveLength(1);
   });
 
-  it('lists every vaccine the content declares', async () => {
-    await renderSeason();
-    expect(screen.getAllByTestId('vaccine-row')).toHaveLength(VACCINES.length);
-  });
-
   it('marks the case burning today as under way, not as a schedule slot', async () => {
     await renderSeason();
     const rows = seasonRows(PROFILE);
@@ -55,9 +49,9 @@ describe('SeasonPage', () => {
     expect(screen.getAllByTestId('season-row')[nowIndex]).toHaveAttribute('data-state', 'now');
   });
 
-  it('navigates to the immunity screen when "What I\'m immune to" is tapped', async () => {
+  it('navigates to the immunity screen when "Immunity" is tapped', async () => {
     await renderSeason();
-    fireEvent.click(screen.getByText("What I'm immune to"));
+    fireEvent.click(screen.getByText('Immunity'));
     expect(screen.getByTestId('location').textContent).toBe('/immunity');
   });
 

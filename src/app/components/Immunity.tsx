@@ -1,8 +1,10 @@
-import type { StrainRow } from '@game/progression';
+import type { StrainRow, VaccineRow } from '@game/progression';
 import { GermPortrait } from './CellPortrait';
+import { RuleSymbol } from './RuleSymbol';
 
 interface ImmunityProps {
   readonly rows: readonly StrainRow[];
+  readonly vaccines: readonly VaccineRow[];
   readonly day: number;
   readonly kills: number;
   readonly regionsHeld: number;
@@ -27,9 +29,9 @@ function StrainCard({ row }: { readonly row: StrainRow }) {
 
 /**
  * The immunity screen: the vaccines earned, which every later body starts with, and apart from them
- * what this body has learned of the rest, which goes when it does.
+ * what this body has learned of the rest and what clearing cases has brought it, which go when it does.
  */
-export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onResetClick }: ImmunityProps) {
+export function Immunity({ rows, vaccines, day, kills, regionsHeld, onSeasonClick, onResetClick }: ImmunityProps) {
   const kept = rows.filter((row) => row.held);
   const learning = rows.filter((row) => !row.held);
 
@@ -59,6 +61,20 @@ export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onReset
           </section>
         )}
 
+        <section data-testid="from-clearing">
+          <span className="mono kicker">CASES CLEARED · THIS BODY ONLY</span>
+          {vaccines.map((row) => (
+            <div key={row.name} className="strain-card" data-testid="vaccine-row" data-held={String(row.held)}>
+              <RuleSymbol rule={row.symbol} />
+              <div className="row-text">
+                <span className="row-name">{row.name}</span>
+                <span className="row-note">{row.effect}</span>
+              </div>
+              <span className="mono strain-progress">{row.progress}</span>
+            </div>
+          ))}
+        </section>
+
         <div className="stats-card">
           <span className="mono kicker">RUN SO FAR</span>
           <div className="stats">
@@ -80,7 +96,7 @@ export function Immunity({ rows, day, kills, regionsHeld, onSeasonClick, onReset
 
       <footer className="screen-footer">
         <button type="button" className="ink" onClick={onSeasonClick}>
-          Season &amp; vaccines
+          The season so far
         </button>
         <button type="button" className="secondary" data-testid="reset-run" onClick={onResetClick}>
           Start a new body

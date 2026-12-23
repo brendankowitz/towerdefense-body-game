@@ -1,33 +1,28 @@
-import type { StrainId, Tier } from '../types';
+import type { CaseRuleKind, StrainId } from '../types';
 
 export interface VaccineDefinition {
   readonly name: string;
-  readonly tier: Tier;
   readonly effect: string;
-  /** Earned by clearing this strain three times. Never purchasable. */
-  readonly strain?: StrainId;
+  /** The rule symbol it is drawn as: the one nearest to what it stops. */
+  readonly symbol: CaseRuleKind;
   /**
-   * Becomes available once this many cases are cleared. Must be reachable — the most a player
-   * can ever clear is `CASE_REGIONS.length`, not `CASES.length`, because the last stand is
-   * defended rather than held and `clearCase` keeps it out of `cleared`. A gate nobody can
-   * satisfy is a row marked LOCKED forever, which is the same broken promise as a vaccine no
-   * case credits; `content.invariants.test.ts` holds every gate at or under the real ceiling.
+   * Works once this many cases are cleared. Must be reachable — the most a player can ever clear is
+   * `CASE_REGIONS.length`, not `CASES.length`, because the last stand is defended rather than held
+   * and `clearCase` keeps it out of `cleared`. `content.invariants.test.ts` holds every gate at or
+   * under the real ceiling.
    */
-  readonly gate?: number;
+  readonly gate: number;
 }
 
+/**
+ * The vaccines that come with cases cleared, whichever they are, and go with the body. The ones
+ * earned from a strain, which are kept for good, are `STRAIN_ROWS`.
+ */
 export const VACCINES: readonly VaccineDefinition[] = [
-  // "In a wound" is the whole of the fix described above `STRAIN_ROWS`. Do not shorten it back.
-  { name: 'Tetanus', strain: 'staph', tier: 1, effect: 'In a wound, the first Staph of every wave bounces off' },
-  { name: 'Flu B', strain: 'virus', tier: 1, effect: 'Flu no longer splits when it dies' },
-  { name: 'Biofilm serum', strain: 'film', tier: 1, effect: 'Armour drops — phagocytes bite properly' },
-  { name: 'Measles, mumps, rubella', gate: 2, tier: 2, effect: 'Blocks the immune-amnesia wipe entirely' },
-  // Earned like MMR, not deferred like Strain Vesper: `wallsCannotFall` in `front.ts` is the rule
-  // this row promises, so there is a gate to reach rather than a build still to finish. Gated
-  // later than MMR on purpose — the header's "earned, never bought" reads differently for a row
-  // that a short run may never live to see than for one two clears away.
-  { name: 'Chickenpox', gate: 8, tier: 2, effect: 'Stops a cleared case reopening' },
-  { name: 'Strain Vesper', tier: 3, effect: 'No vaccine exists yet — this one you fight raw' },
+  { name: 'Measles, mumps, rubella', gate: 2, symbol: 'amnesia', effect: 'Measles can no longer wipe out what you have learned' },
+  // Gated later than MMR on purpose: `wallsCannotFall` in `front.ts` takes most of the danger out of
+  // the map, so a run has to have come some way first.
+  { name: 'Chickenpox', gate: 8, symbol: 'dormant', effect: 'Stops a cleared case reopening' },
 ];
 
 /**

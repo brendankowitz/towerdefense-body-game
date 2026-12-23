@@ -10,10 +10,9 @@ import { strainRows } from '@game/progression';
 import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
 import { BodyMap, StateDot } from '@app/components/BodyMap';
-import { GermPortrait } from '@app/components/CellPortrait';
+import { CasePoster } from '@app/components/CasePoster';
 import { MapProgress } from '@app/components/MapProgress';
 import { PatientPortrait } from '@app/components/PatientPortrait';
-import { RuleSymbol } from '@app/components/RuleSymbol';
 import { RunEnding } from '@app/components/RunEnding';
 import { useProfile } from '@app/state/ProfileProvider';
 import { usePortraits } from '@app/state/usePortraits';
@@ -152,9 +151,7 @@ export function MapPage() {
                             data-testid={`pick-${definition.id}`}
                             onClick={() => { goToBrief(definition.id); }}
                           >
-                            {definition.poster === undefined
-                              ? <RuleSymbol rule={definition.rules[0].kind} />
-                              : <GermPortrait kind={definition.poster} size={48} alive />}
+                            <CasePoster definition={definition} size={48} />
                             <div className="pick-text">
                               <span className="pick-name">{definition.title}</span>
                               <span className="pick-sub">

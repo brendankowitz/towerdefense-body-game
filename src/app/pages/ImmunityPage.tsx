@@ -1,7 +1,7 @@
 import { IonContent, IonPage } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { heldRegionCount } from '@game/front';
-import { strainRows } from '@game/progression';
+import { strainRows, vaccineRows } from '@game/progression';
 import { Immunity } from '@app/components/Immunity';
 import { useProfile } from '@app/state/ProfileProvider';
 import { usePortraits } from '@app/state/usePortraits';
@@ -17,6 +17,7 @@ export function ImmunityPage() {
       <IonContent fullscreen>
         <Immunity
           rows={strainRows(profile)}
+          vaccines={vaccineRows(profile)}
           day={profile.front.day}
           kills={profile.kills}
           regionsHeld={heldRegionCount(profile.front)}

@@ -159,7 +159,7 @@ function groupReport(group: RunGroup): string {
  * Chickenpox's 8 was chosen by an implementer and flagged as provisional, and it is the one gate a
  * run can fail to reach: `cleared` counts distinct case regions, retaking ground re-credits immunity
  * but never grows the list, and the ceiling is therefore the ten regions the body has. A gate a run
- * never reaches is a row that reads LOCKED for the whole game — the same broken promise
+ * never reaches is a row that stays unfilled for the whole game — the same broken promise
  * `content.invariants.test.ts` now refuses for a gate above `CASE_REGIONS.length`, one step
  * subtler: that guard rules out a gate no run *can* satisfy, this column watches for one no run
  * *does*.
@@ -170,10 +170,8 @@ function groupReport(group: RunGroup): string {
  * it — what the vaccine actually got to do.
  */
 function gateReport(groups: readonly RunGroup[]): string {
-  const gated = VACCINES.filter((vaccine) => vaccine.gate !== undefined);
-
-  const rows = gated.flatMap((vaccine) => {
-    const gate = vaccine.gate ?? 0;
+  const rows = VACCINES.flatMap((vaccine) => {
+    const gate = vaccine.gate;
     return groups.map((group) => {
       const reachedOn = group.outcomes
         .map((o) => ({ day: o.clearDays[gate - 1], outcome: o }))

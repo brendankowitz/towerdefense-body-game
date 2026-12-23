@@ -44,14 +44,10 @@ export interface CaseDefinition {
    */
   readonly poster?: PathogenKind;
   /**
-   * The content naming policy, as data, because the season timeline shows it.
+   * The content naming policy, as data, for whoever writes a case. The player is never shown it.
    *
    * Tier 1 is an everyday illness named freely; tier 2 is a real disease named only because the
-   * mechanic it carries is the one it actually has; tier 3 is invented. It used to be hardcoded to
-   * 1 for every case in `seasonRows`, which was true while every case was a scrape or a bug — and
-   * stopped being true the moment measles became playable. The screen's own naming-policy card
-   * offers measles as *the* example of a tier 2, so a row reading EVERYDAY under that paragraph
-   * was the copy disagreeing with itself in one viewport.
+   * mechanic it carries is the one it actually has; tier 3 is invented.
    */
   readonly tier: Tier;
   /**

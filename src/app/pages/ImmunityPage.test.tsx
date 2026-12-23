@@ -5,6 +5,7 @@ import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { ImmunityPage } from './ImmunityPage';
 import { clearCase, createFreshProfile, strainRows } from '@game/progression';
 import { CASE_BY_ID } from '@game/content/cases';
+import { VACCINES } from '@game/content/vaccines';
 import { encode, STORAGE_KEY } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 
@@ -48,6 +49,11 @@ describe('ImmunityPage', () => {
     for (const row of strainRows(PROFILE)) expect(learning.contains(screen.getByTestId(`strain-${row.key}`))).toBe(true);
   });
 
+  it('lists every vaccine that comes with clearing cases', async () => {
+    await renderImmunity();
+    expect(screen.getAllByTestId('vaccine-row')).toHaveLength(VACCINES.length);
+  });
+
   it("shows the fresh profile's run stats", async () => {
     await renderImmunity();
     expect(screen.getByTestId('stat-days').textContent).toBe(String(PROFILE.front.day));
@@ -55,9 +61,9 @@ describe('ImmunityPage', () => {
     expect(screen.getByTestId('stat-regions').textContent).toBe(String(PROFILE.cleared.length));
   });
 
-  it('navigates to the season screen when "Season & vaccines" is tapped', async () => {
+  it('navigates to the season screen when "The season so far" is tapped', async () => {
     await renderImmunity();
-    fireEvent.click(screen.getByText('Season & vaccines'));
+    fireEvent.click(screen.getByText('The season so far'));
     expect(screen.getByTestId('location').textContent).toBe('/season');
   });
 
