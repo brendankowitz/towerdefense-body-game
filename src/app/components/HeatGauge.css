@@ -11,8 +11,8 @@
 .fight .heat-figure {
   flex: none;
   box-sizing: border-box;
-  /* Room for "105.8°F", so the gauge is the same length in either unit, and out to the screen's edge. */
-  width: 81px;
+  /* Room for "107.2°F", the hottest reading, so the gauge stays the same length in either unit. */
+  width: 84px;
   margin: -14px 0 -10px -18px;
   /* Room for a finger, up over the tissue. It ends where the row does, and never lies on the board. */
   height: 44px;
