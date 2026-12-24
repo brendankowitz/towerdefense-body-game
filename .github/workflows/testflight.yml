@@ -53,23 +53,28 @@ jobs:
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
 
           mkdir -p "$SIGNING_DIR"
-          # GitHub never shows a saved secret again. A size and a short fingerprint tell its owner
-          # whether the value that got here is the one they saved, and give nothing of it away.
+          # GitHub never shows a saved secret again. Sizes and short fingerprints tell its owner whether
+          # this is the one they saved. Nothing is measured out loud for a short value: that would be
+          # the wrong secret, such as a password, and could be guessed from its fingerprint.
           decode_secret() {
             local clean
             clean="$(printf '%s' "$2" | tr -d '[:space:]')"
-            echo "$1: ${#2} characters, SHA-256 begins $(printf '%s' "$2" | shasum -a 256 | cut -c1-12)"
+            if [[ ${#clean} -lt 1000 ]]; then
+              echo "::error::$1 is empty or far too short to be the file."
+              exit 1
+            fi
+            echo "$1: ${#clean} characters without line breaks, SHA-256 begins $(printf '%s' "$clean" | shasum -a 256 | cut -c1-12)"
             if ! printf '%s' "$clean" | base64 --decode > "$3"; then
               echo "::error::$1 is not valid base64."
               exit 1
             fi
-            echo "$1: decodes to $(wc -c < "$3" | tr -d ' ') bytes"
+            echo "$1: decodes to a file of $(wc -c < "$3" | tr -d ' ') bytes, SHA-256 begins $(shasum -a 256 "$3" | cut -c1-12)"
           }
           decode_secret BUILD_CERTIFICATE_BASE64 "$BUILD_CERTIFICATE_BASE64" "$CERTIFICATE_PATH"
           decode_secret BUILD_PROVISION_PROFILE_BASE64 "$BUILD_PROVISION_PROFILE_BASE64" "$PROFILE_PATH"
 
           if ! security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"; then
-            echo "::error::BUILD_PROVISION_PROFILE_BASE64 does not decode to a provisioning profile. Compare its size and fingerprint above with the file's."
+            echo "::error::BUILD_PROVISION_PROFILE_BASE64 does not decode to a provisioning profile. Compare the sizes and fingerprints above with your own copy's."
             exit 1
           fi
           PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
