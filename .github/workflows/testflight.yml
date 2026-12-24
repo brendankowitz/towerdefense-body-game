@@ -53,10 +53,25 @@ jobs:
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
 
           mkdir -p "$SIGNING_DIR"
-          printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
-          printf '%s' "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+          # GitHub never shows a saved secret again. A size and a short fingerprint tell its owner
+          # whether the value that got here is the one they saved, and give nothing of it away.
+          decode_secret() {
+            local clean
+            clean="$(printf '%s' "$2" | tr -d '[:space:]')"
+            echo "$1: ${#2} characters, SHA-256 begins $(printf '%s' "$2" | shasum -a 256 | cut -c1-12)"
+            if ! printf '%s' "$clean" | base64 --decode > "$3"; then
+              echo "::error::$1 is not valid base64."
+              exit 1
+            fi
+            echo "$1: decodes to $(wc -c < "$3" | tr -d ' ') bytes"
+          }
+          decode_secret BUILD_CERTIFICATE_BASE64 "$BUILD_CERTIFICATE_BASE64" "$CERTIFICATE_PATH"
+          decode_secret BUILD_PROVISION_PROFILE_BASE64 "$BUILD_PROVISION_PROFILE_BASE64" "$PROFILE_PATH"
 
-          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          if ! security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"; then
+            echo "::error::BUILD_PROVISION_PROFILE_BASE64 does not decode to a provisioning profile. Compare its size and fingerprint above with the file's."
+            exit 1
+          fi
           PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
           PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")"
           PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PROFILE_PLIST")"
