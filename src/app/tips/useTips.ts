@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Profile } from '@game/progression';
 import type { CaseRuleKind, SimState } from '@game/types';
 import { ALLERGY_TIPS } from './allergyTips';
 import { lesson, type Lesson } from './lesson';
 import { FIRST_FIGHT, type Tip } from './tips';
-import { ALLERGY_TIPS_KEY, isUntouched, loadTipsSeen, saveTipsSeen, TIPS_KEY } from './tipsSeen';
+import { ALLERGY_TIPS_KEY, loadTipsSeen, saveTipsSeen, TIPS_KEY } from './tipsSeen';
 
 interface Course {
   /** Where it is remembered as seen. */
@@ -20,9 +19,9 @@ const RULES: Partial<Record<CaseRuleKind, Course>> = {
 };
 
 /** What this fight could teach, the most important first. It teaches the first that is still new. */
-function coursesFor(profile: Profile, state: SimState): readonly Course[] {
+function coursesFor(firstFight: boolean, state: SimState): readonly Course[] {
   const rules = state.rules.flatMap((rule) => RULES[rule] ?? []);
-  return isUntouched(profile) ? [FIRST, ...rules] : rules;
+  return firstFight ? [FIRST, ...rules] : rules;
 }
 
 interface Tips {
@@ -37,9 +36,8 @@ interface Tips {
 }
 
 /** The tips of a fight that has something new in it. The simulation is only ever read. */
-export function useTips(profile: Profile, state: SimState): Tips {
-  // Read once: the day this fight costs must not end the tips while it is still being fought.
-  const [courses] = useState(() => coursesFor(profile, state));
+export function useTips(firstFight: boolean, state: SimState): Tips {
+  const [courses] = useState(() => coursesFor(firstFight, state));
   const [key, setKey] = useState<string | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [current, setCurrent] = useState<Lesson | null>(null);

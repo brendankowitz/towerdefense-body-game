@@ -2,13 +2,12 @@ import { arrivalKindFor, strainOf } from '@game/arrivals';
 import { caseHasRule, type CaseDefinition } from '@game/content/cases';
 import { DEFENDER_BLURBS, DEFENDER_ORDER } from '@game/content/defenders';
 import { MUTATIONS } from '@game/content/mutations';
-import { PATHOGENS } from '@game/content/pathogens';
 import { ARRIVALS_ENABLED, IMMUNITY_MAX } from '@game/content/rules';
 import { STRAIN_ROWS } from '@game/content/vaccines';
-import type { MutationId, PathogenKind, StrainId } from '@game/types';
+import type { MutationId, StrainId } from '@game/types';
 import { useThermometer } from '@app/temperature';
-import { CellPortrait, GermPortrait } from './CellPortrait';
-import { RuleSymbol } from './RuleSymbol';
+import { CellPortrait } from './CellPortrait';
+import { ComingThrough, RuleCards } from './CaseFacts';
 
 interface BriefProps {
   readonly definition: CaseDefinition;
@@ -80,20 +79,9 @@ function memoryResponseFor(
 /** The case brief: region, story, the rule, what's coming, how to stop it, the shield line. */
 export function Brief({ definition, strainClears, memory, kept, onStartCase, onBack }: BriefProps) {
   const { words } = useThermometer();
-  const totals = new Map<PathogenKind, number>();
-  for (const wave of definition.waves) {
-    for (const entry of wave) totals.set(entry.kind, (totals.get(entry.kind) ?? 0) + entry.count);
-  }
-
-  // The novel rule, and the whole of what it does: this screen exists to be read before a case,
-  // and the finale's rule is that there is nothing to read. Hiding the list here rather than
-  // emptying the wave table keeps the case a case — the simulation, the sweep and the result
-  // sheet all see exactly what is coming; only the player does not.
-  const unknown = caseHasRule(definition, 'novel');
-
   // Hidden on a novel case for the reason the wave table is: there is nothing to read before this
   // one, and what the body would answer with is read off the same table the rule hides.
-  const response = unknown ? null : memoryResponseFor(definition, memory);
+  const response = caseHasRule(definition, 'novel') ? null : memoryResponseFor(definition, memory);
 
   const strainRow = STRAIN_ROWS.find((row) => row.key === definition.credits);
   const shield = strainClears >= IMMUNITY_MAX && strainRow !== undefined
@@ -109,34 +97,9 @@ export function Brief({ definition, strainClears, memory, kept, onStartCase, onB
           <p className="screen-lede">{definition.story}</p>
         </div>
 
-        {definition.rules.map((rule) => (
-          <div key={rule.kind} className="rule-card" data-testid="brief-rule">
-            <RuleSymbol rule={rule.kind} />
-            <div>
-              <span className="rule-name">{rule.label}</span>
-              <span className="rule-sub">{rule.sub}</span>
-            </div>
-          </div>
-        ))}
+        <RuleCards definition={definition} />
 
-        <section>
-          <span className="mono kicker">COMING THROUGH</span>
-          {unknown
-            ? (
-              <p className="row-note" data-testid="brief-unknown">
-                Nobody has fought this strain before, so there is nothing to list. You will find out
-                what is in each wave when it arrives.
-              </p>
-            )
-            : [...totals].map(([kind, count]) => (
-              <div key={kind} className="row" data-testid="brief-enemy">
-                <GermPortrait kind={kind} size={PORTRAIT_SIZE} alive />
-                <span className="row-name">{PATHOGENS[kind].name}</span>
-                <span className="row-note">{PATHOGENS[kind].note}</span>
-                <span className="mono">{`×${String(count)}`}</span>
-              </div>
-            ))}
-        </section>
+        <ComingThrough definition={definition} />
 
         {kept.length > 0 && (
           <section data-testid="brief-kept">

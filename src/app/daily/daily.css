@@ -1,0 +1,89 @@
+/* Under Season, in its own words and shape: the two ways off the map that are not a fight on it. */
+.map-season.map-daily {
+  top: 62px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--energy);
+}
+
+.daily-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.daily-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--energy) 16%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.daily-marks {
+  display: flex;
+  gap: 6px;
+}
+
+.daily-score .daily-marks {
+  flex-basis: 100%;
+}
+
+.daily-marks span {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--support);
+}
+
+/* Told apart by shape as well as colour. */
+.daily-marks span[data-mark='hurt'] {
+  background: linear-gradient(135deg, var(--energy) 50%, color-mix(in oklch, var(--energy) 35%, white) 50%);
+}
+
+.primary.daily-share {
+  background: var(--support);
+}
+
+.daily-kicker {
+  color: var(--threat);
+}
+
+.daily-kicker[data-won='true'] {
+  color: var(--support);
+}
+
+.daily-next {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Always in reach: on a short phone the day's facts are longer than the screen. */
+.daily-screen .screen-footer {
+  position: sticky;
+  bottom: 0;
+  gap: 4px;
+}
+
+/* On the narrowest phones a full-size button reaches the throat's name. */
+@media (max-width: 359px) {
+  .map-season.map-daily {
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+}
