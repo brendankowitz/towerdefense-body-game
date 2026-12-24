@@ -1,16 +1,19 @@
 /* Under Season, in its own words and shape: the two ways off the map that are not a fight on it. */
 .map-season.map-daily {
   top: 62px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.map-daily-text {
+  /* Narrow, so that the longest rule stays clear of the throat's name. */
+  padding: 0 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   line-height: 1.2;
+}
+
+.map-daily-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .map-daily-rule {
@@ -135,7 +138,6 @@
 @media (max-width: 359px) {
   .map-season.map-daily {
     padding: 0 12px;
-    gap: 6px;
     font-size: 13px;
   }
 }

@@ -10,7 +10,7 @@ import { createFreshProfile } from '../../src/game/progression';
 import { createSimState } from '../../src/game/state';
 import { step } from '../../src/game/step';
 import type { DefenderKind } from '../../src/game/types';
-import { onScreen, placeCell, playFast, seedProfile, takeFirstMutation } from './helpers';
+import { onScreen, placeCell, playFast, seedProfile, stopAt, takeFirstMutation } from './helpers';
 
 type Board = readonly (DefenderKind | null)[];
 
@@ -54,20 +54,6 @@ function findWin(): { readonly fight: DailyFight; readonly board: Board } {
     }
   }
   throw new Error('No daily could be won by a board built at once');
-}
-
-/**
- * Stops the calendar on the evening of a day, from the next page opened. Only the calendar: Playwright's
- * own clock takes the timers over as well, and `playFast` runs on those.
- */
-async function stopAt(page: Page, key: string): Promise<void> {
-  await page.addInitScript((evening) => {
-    const RealDate = Date;
-    window.Date = new Proxy(RealDate, {
-      construct: (target, given: unknown[]) => Reflect.construct(target, given.length === 0 ? [evening] : given) as Date,
-      get: (target, name) => (name === 'now' ? () => new RealDate(evening).getTime() : Reflect.get(target, name) as unknown),
-    });
-  }, `${key}T18:00:00`);
 }
 
 /** A player who has had their first fight, on a given day. */

@@ -19,11 +19,11 @@ export function DailyButton({ onClick }: { readonly onClick: () => void }) {
       type="button" className="map-season map-daily" data-testid="daily" data-won={won}
       aria-label={`Daily: ${rule}, ${won ? 'won today' : 'waiting for you'}`} onClick={onClick}
     >
-      <span className="map-daily-text">
+      <span className="map-daily-name">
         Daily
-        <span className="map-daily-rule">{rule}</span>
+        {!won && <span className="daily-dot" />}
       </span>
-      {!won && <span className="daily-dot" />}
+      <span className="map-daily-rule">{rule}</span>
     </button>
   );
 }

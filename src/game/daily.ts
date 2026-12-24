@@ -1,5 +1,6 @@
 import { CASES, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER, DEFENDERS } from './content/defenders';
+import { maturedFormOf } from './content/maturation';
 import { MUTATION_ORDER, MUTATIONS } from './content/mutations';
 import { PATIENTS } from './content/patients';
 import { TWISTS, TWIST_ORDER, worksUnder } from './content/twists';
@@ -44,8 +45,8 @@ const POOL: readonly CaseId[] = CASES
   .map(({ id }) => id);
 const GIFTS: readonly MutationId[] = MUTATION_ORDER.filter((id) => MUTATIONS[id].keepable);
 
-/** Late enough for every cell to be on offer, so that a new body and an old one bring the same dock. */
-const DAY = Math.max(...DEFENDER_ORDER.map((kind) => DEFENDERS[kind].unlock)) + 1;
+/** Late enough for every cell to be on offer and to grow, so that a new body and an old one bring the same dock. */
+const DAY = Math.max(...DEFENDER_ORDER.flatMap((kind) => [DEFENDERS[kind].unlock, maturedFormOf(kind)?.unlock ?? 0])) + 1;
 
 /** Whole days since the epoch. A date has no hour here, so no time zone can move it. */
 function dayIndex(key: DayKey): number {
@@ -201,7 +202,8 @@ export function winOf(record: DailyRecord, key: DayKey, waves: readonly WaveMark
 /** The first win of a day settles it. After that only a better score changes anything. */
 export function winDaily(record: DailyRecord, key: DayKey, waves: readonly WaveMark[], score: number): DailyRecord {
   if (!isSettled(record, key)) return winOf(record, key, waves, score);
-  return record.key === key && isWonOn(record, key) && score > record.best ? { ...record, waves, best: score } : record;
+  return record.key === key && isWonOn(record, key) && score > record.best
+    ? { ...record, tries: Math.max(1, record.tries), waves, best: score } : record;
 }
 
 /** Days won in a row that are still alive: today can still be won, so yesterday's win counts. */

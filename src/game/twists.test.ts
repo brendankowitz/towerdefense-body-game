@@ -56,6 +56,9 @@ describe('a daily rule', () => {
     expect(place(state, 'phago', 1)).toBe(false);
     expect(refusalOf(state, 'phago')).toBe('used');
     expect(place(state, 'anti', 1)).toBe(true);
+    state.phase = 'built';
+    advanceToNextWave(state);
+    expect(state.selected).toBeNull();
   });
 
   it('can stop growing, and taking back', () => {
@@ -99,6 +102,7 @@ describe('a daily rule', () => {
 
   it('knows which mutations it leaves with nothing to do', () => {
     expect(worksUnder(TWISTS.fixedBudget, 'rushHour')).toBe(false);
+    expect(worksUnder(TWISTS.fixedBudget, 'stemCells')).toBe(false);
     expect(worksUnder(TWISTS.noPhagocytes, 'bottomless')).toBe(false);
     expect(MUTATION_ORDER.filter((id) => worksUnder(TWISTS.stubbornFever, id) && MUTATIONS[id].afterBreak === true)).toEqual([]);
     expect(MUTATION_ORDER.every((id) => worksUnder({}, id))).toBe(true);

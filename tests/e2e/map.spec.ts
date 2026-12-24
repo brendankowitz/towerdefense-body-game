@@ -2,15 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Front } from '../../src/game/front';
 import { IMMUNITY_MAX, OUTBREAK_INTERVAL } from '../../src/game/content/rules';
 import { STRAIN_ROWS } from '../../src/game/content/vaccines';
+import { dailyFight, dayAfter } from '../../src/game/daily';
 import { SLEEP_CAP, createFreshProfile, sleep, type Profile } from '../../src/game/progression';
-import { onScreen, screen, seedProfile } from './helpers';
+import { onScreen, screen, seedProfile, stopAt } from './helpers';
 
 const FRESH = createFreshProfile();
 
 /** Every vaccine, which is the most an ended run has to say. */
 const VACCINES = STRAIN_ROWS.map((row) => row.key);
 
-const PHONES = [{ width: 375, height: 667 }, { width: 390, height: 844 }] as const;
+const PHONES = [
+  { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 402, height: 874 }, { width: 430, height: 932 },
+] as const;
 
 /** The body on its first day, holding, hard pressed, and at each of its two ends. */
 const BODIES: Readonly<Record<string, Partial<Front>>> = {
@@ -28,6 +31,11 @@ const BODIES: Readonly<Record<string, Partial<Front>>> = {
     held: ['sinus', 'throat', 'lungL', 'lungR', 'stomach', 'gut', 'forearm', 'handR', 'footL', 'footR'],
   },
 };
+
+/** A day whose rule has the widest name of them all, for the button that carries it. */
+function widestDay(): string {
+  for (let key = '2027-01-01'; ; key = dayAfter(key)) if (dailyFight(key).twist === 'stubbornFever') return key;
+}
 
 /** Under this a name has to be brought up to the eye. */
 const READABLE = 12;
@@ -78,8 +86,10 @@ for (const phone of PHONES) {
   for (const [state, front] of Object.entries(BODIES)) {
     test(`the map can be read ${state} at ${String(phone.width)}x${String(phone.height)}`, async ({ page }) => {
       await page.setViewportSize(phone);
+      await stopAt(page, widestDay());
       await seedProfile(page, { ...FRESH, vaccines: VACCINES, front: { ...FRESH.front, ...front } });
       await expect(onScreen(page, 'map-label-heart')).toBeVisible();
+      await expect(onScreen(page, 'daily')).toBeVisible();
       const ended = front.lost === true || state === 'won';
       await expect(onScreen(page, 'vaccine-list')).toHaveCount(ended ? 1 : 0);
 

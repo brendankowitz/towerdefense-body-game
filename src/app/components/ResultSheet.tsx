@@ -17,9 +17,9 @@ interface ResultSheetProps {
   readonly kills: number;
   readonly leaks: number;
   /** Pips the whole case has cost, by what took them. */
+  readonly losses: Readonly<Record<LossCause, number>>;
   /** Energy the wave paid, where it is not the usual. */
   readonly waveReward?: number;
-  readonly losses: Readonly<Record<LossCause, number>>;
   readonly caseTitle: string;
   /** The core, fought once at the end of a run: the only case whose result ends or spares it. */
   readonly lastStand: boolean;

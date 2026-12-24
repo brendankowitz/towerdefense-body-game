@@ -202,7 +202,8 @@ export function advanceToNextWave(state: SimState): void {
   state.waveIndex += 1;
   state.phase = 'build';
   state.result = null;
-  state.selected = defaultSelection(state);
+  const first = defaultSelection(state);
+  state.selected = refusalOf(state, first) === 'used' ? null : first;
 }
 
 /** "Try this case again" — a fresh board, keeping nothing but what the profile already holds. */

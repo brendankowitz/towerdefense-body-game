@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { unlockedDefenders } from './commands';
+import { maturationAt, placeDefender, unlockedDefenders } from './commands';
 import { CASES, CASE_BY_ID, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER } from './content/defenders';
 import { MUTATIONS } from './content/mutations';
 import { TWISTS, TWIST_ORDER, worksUnder } from './content/twists';
 import {
-  dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, winOf, type WaveMark,
+  dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, winOf,
+  type DailyFight, type WaveMark,
 } from './daily';
 import { isLastStand } from './front';
 import { createSimState } from './state';
@@ -49,6 +50,19 @@ describe('the fight of a day', () => {
     }
   });
 
+  it('lets cells grow, except on the day that is its rule', () => {
+    const canGrow = (fight: DailyFight): boolean => {
+      const state = createSimState(dailyInput(fight));
+      return DEFENDER_ORDER.some((kind) => {
+        Object.assign(state, { towers: [], energy: 5000, selected: kind });
+        return placeDefender(state, 0) && maturationAt(state, 0) !== null;
+      });
+    };
+    for (const twist of TWIST_ORDER) {
+      expect(canGrow({ ...dailyFight('2026-12-28'), twist }), twist).toBe(TWISTS[twist].noGrowing !== true);
+    }
+  });
+
   it('starts with its gift working and every cell on offer', () => {
     for (const fight of YEAR.slice(0, 30)) {
       const state = createSimState(dailyInput(fight));
@@ -89,6 +103,8 @@ describe('the record of it', () => {
     expect(winDaily(won, monday, ['whole', 'whole'], 90)).toBe(won);
     expect(winDaily(won, monday, ['whole', 'whole'], 110)).toEqual({ ...won, waves: ['whole', 'whole'], best: 110 });
     expect(recordOn(won, tuesday).best).toBe(0);
+    // Another tab has begun the next day, so this day's tries are no longer on record.
+    expect(winDaily(recordOn(startTry(won, tuesday), monday), monday, waves, 500).tries).toBe(1);
   });
 
   it('builds a streak from days in a row, and keeps it alive until the day after is over', () => {

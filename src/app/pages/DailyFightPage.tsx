@@ -21,6 +21,7 @@ import { useDailyOpen } from '@app/daily/useDailyOpen';
 import { useToday } from '@app/daily/useToday';
 import { useHud } from '@app/state/useHud';
 import { useThermometer } from '@app/temperature';
+import '../screens.css';
 import '../daily/daily.css';
 
 const PATH = '/daily/fight';
@@ -67,6 +68,8 @@ function Try({ fight, onAgain }: TryProps) {
   // Replaced for the reason `FightPage` gives: a page pushed over is kept, and the fight would play on in it.
   const leave = (): void => { history.replace('/daily'); };
   const blame = blameFor(loop.state.losses, words);
+  // Every hint there is ends in breaking the fever.
+  const hint = TWISTS[fight.twist].noBreaks === true ? null : blame.hint;
 
   return (
     <FightScreen
@@ -126,7 +129,7 @@ function Try({ fight, onAgain }: TryProps) {
                 {won
                   ? `${bestBefore === 0 ? '' : isBest ? 'Your best today! ' : `Your best today is still ${bestBefore.toLocaleString()}. `}${today === fight.key
                     ? `Tomorrow: ${TWISTS[dailyFight(dayAfter(fight.key)).twist].name}.` : 'The next fight is already open.'}`
-                  : blame.hint ?? 'The same germs come in the same order. Try another way.'}
+                  : hint ?? 'The same germs come in the same order. Try another way.'}
               </p>
             </div>
             {won && (
@@ -153,7 +156,7 @@ function Try({ fight, onAgain }: TryProps) {
               <button
                 type="button" className={won ? 'fight-secondary' : 'fight-primary'} data-testid="result-cta" onClick={onAgain}
               >
-                {won ? 'Beat your score' : 'Try again'}
+                {today !== fight.key ? 'Play the next one' : won ? 'Beat your score' : 'Try again'}
               </button>
               <button type="button" className="fight-secondary" data-testid="result-leave" onClick={leave}>
                 {won ? 'Done' : 'Stop for now'}

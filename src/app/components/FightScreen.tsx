@@ -236,7 +236,10 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, s
                   {[...(twist === null ? [] : [twist.name]), ...kept.map((id) => MUTATIONS[id].name)].join(' · ')}
                 </span>
                 {scored && loop.state.heat !== null && (
-                  <span className="mono fight-points" data-testid="points">
+                  <span
+                    className="mono fight-points" data-testid="points" role="img"
+                    aria-label={`Score ${loop.state.heat.points.toLocaleString()}${hud.phase === 'wave' ? `, kills count ${String(heatMultiplier(loop.state.heat.temperature))} times` : ''}`}
+                  >
                     {hud.phase === 'wave' && (
                       <span data-times={heatMultiplier(loop.state.heat.temperature)}>
                         {`×${String(heatMultiplier(loop.state.heat.temperature))}`}

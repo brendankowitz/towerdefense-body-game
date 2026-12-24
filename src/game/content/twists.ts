@@ -23,8 +23,8 @@ export interface Twist {
   /** The fever cannot be broken at all. */
   readonly noBreaks?: true;
   /**
-   * Cases it is never played on: at most one of 100 random boards won them under it, on
-   * `tests/sweep/daily.sweep.ts`.
+   * Cases it is never played on. At most one of 100 random boards won them under it, on
+   * `tests/sweep/daily.sweep.ts`; or, for sinus, the case's own advice is what the rule forbids.
    */
   readonly avoid?: readonly CaseId[];
 }
@@ -34,6 +34,7 @@ export const TWISTS: Readonly<Record<TwistId, Twist>> = {
     id: 'noPhagocytes', name: 'No phagocytes',
     text: 'The cell everybody starts with is off today. Find another way to clear the vessel.',
     without: 'phago',
+    avoid: ['sinus'],
   },
   threeCells: {
     id: 'threeCells', name: 'Three cells',
@@ -66,6 +67,7 @@ export const TWISTS: Readonly<Record<TwistId, Twist>> = {
     id: 'stubbornFever', name: 'Stubborn fever',
     text: 'The fever cannot be broken. Go easy on the kills, or burn.',
     noBreaks: true,
+    avoid: ['sinus'],
   },
 };
 
@@ -78,10 +80,10 @@ export function twistOf(state: { readonly twist: TwistId | null }): Partial<Twis
   return state.twist === null ? NO_TWIST : TWISTS[state.twist];
 }
 
-/** Whether a mutation has anything to do under a rule: nobody should be handed a blank one. */
+/** Whether a mutation goes with a rule: neither blank under it nor a way round it. */
 export function worksUnder({ noBreaks, without, budget }: Partial<Twist>, id: MutationId): boolean {
-  const { needs, afterBreak, bounty } = MUTATIONS[id];
+  const { needs, afterBreak, bounty, energy } = MUTATIONS[id];
   if (noBreaks === true && afterBreak === true) return false;
-  if (budget !== undefined && bounty !== undefined) return false;
+  if (budget !== undefined && (bounty !== undefined || energy !== undefined)) return false;
   return without === undefined || needs === undefined || needs.some((kind) => kind !== without);
 }
