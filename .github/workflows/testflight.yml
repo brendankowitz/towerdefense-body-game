@@ -11,9 +11,16 @@ jobs:
     # Standard public macOS runner for the Xcode 27 image. The -xlarge label is a paid larger runner.
     runs-on: xcode-27
     timeout-minutes: 60
+    environment: testflight
     env:
       BUNDLE_ID: com.brendankowitz.bodydefense
     steps:
+      - name: Refuse any branch except main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "TestFlight uploads run only from main, not ${GITHUB_REF}."
+          exit 1
+
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -83,6 +90,34 @@ jobs:
           cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
           cp "$PROFILE_PATH" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
 
+          # Command-line signing settings also apply to Swift packages. Set them on the App target only.
+          PROFILE_NAME="$PROFILE_NAME" PROFILE_UUID="$PROFILE_UUID" APPLE_TEAM_ID="$APPLE_TEAM_ID" python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("ios/App/App.xcodeproj/project.pbxproj")
+          text = path.read_text()
+          marker = "\t\t504EC3181FED79650016851F /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n"
+          if marker not in text:
+              raise SystemExit("App Release signing settings were not where the workflow expected them.")
+
+          def quoted(value: str) -> str:
+              return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+          replacement = (
+              "\t\t504EC3181FED79650016851F /* Release */ = {\n"
+              "\t\t\tisa = XCBuildConfiguration;\n"
+              "\t\t\tbuildSettings = {\n"
+              "\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n"
+              '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+              "\t\t\t\tCODE_SIGN_STYLE = Manual;\n"
+              f"\t\t\t\tDEVELOPMENT_TEAM = {quoted(os.environ['APPLE_TEAM_ID'])};\n"
+              f"\t\t\t\tPROVISIONING_PROFILE = {quoted(os.environ['PROFILE_UUID'])};\n"
+              f"\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = {quoted(os.environ['PROFILE_NAME'])};\n"
+          )
+          path.write_text(text.replace(marker, replacement, 1))
+          PY
+
           EXPORT_OPTIONS_PATH="$SIGNING_DIR/ExportOptions.plist"
           PROFILE_NAME="$PROFILE_NAME" PROFILE_UUID="$PROFILE_UUID" EXPORT_OPTIONS_PATH="$EXPORT_OPTIONS_PATH" APPLE_TEAM_ID="$APPLE_TEAM_ID" python3 - <<'PY'
           import os
@@ -115,10 +150,9 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Archive Release build
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
+          # A re-run keeps the run number, so the attempt is part of the build number.
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
             -scheme App \
@@ -126,12 +160,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE_PATH" \
             -derivedDataPath ios/DerivedData \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
-            PROVISIONING_PROFILE="$PROFILE_UUID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" \
             OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN_PATH"
 
       - name: Export signed IPA
@@ -158,7 +187,7 @@ jobs:
           set -euo pipefail
           API_KEY_PATH="$RUNNER_TEMP/signing/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           mkdir -p "$RUNNER_TEMP/signing"
-          # The repository secret stores the .p8 contents. Expand escaped newlines if needed.
+          # The environment secret stores the .p8 contents. Expand escaped newlines if needed.
           if [[ "$APP_STORE_CONNECT_API_KEY" == *$'\n'* ]]; then
             printf '%s\n' "$APP_STORE_CONNECT_API_KEY" > "$API_KEY_PATH"
           else
@@ -166,12 +195,25 @@ jobs:
           fi
           chmod 600 "$API_KEY_PATH"
 
-          xcrun altool --upload-app \
-            --file "$IPA_PATH" \
-            --type ios \
-            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" \
-            --p8-file-path "$API_KEY_PATH"
+          # Xcode 27.2 lists --p8-file-path, so the key is passed directly.
+          LOG="$RUNNER_TEMP/altool-upload.log"
+          set +e
+          xcrun altool --upload-package "$IPA_PATH" \
+            --api-key "$APP_STORE_CONNECT_API_KEY_ID" \
+            --api-issuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --p8-file-path "$API_KEY_PATH" \
+            >"$LOG" 2>&1
+          status=$?
+          set -e
+          cat "$LOG"
+          if [[ "$status" -ne 0 ]]; then
+            echo "altool exited ${status}."
+            exit 1
+          fi
+          if grep -q 'ERROR' "$LOG"; then
+            echo "altool printed an error."
+            exit 1
+          fi
 
       - name: Delete temporary keychain and signing files
         if: always()
@@ -186,6 +228,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/signing"
           rm -rf "$RUNNER_TEMP/export"
           rm -rf "$RUNNER_TEMP/App.xcarchive"
+          rm -f "$RUNNER_TEMP/altool-upload.log"
           rm -f "$RUNNER_TEMP/build_certificate.p12"
           rm -f "$RUNNER_TEMP/build_pp.mobileprovision"
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8

@@ -37,7 +37,7 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Apple signing and App Store Connect material stays in repository secrets.
+# Apple signing and App Store Connect material stays in the testflight environment.
 *.p12
 *.p8
 *.cer
