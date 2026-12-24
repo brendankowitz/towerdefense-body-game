@@ -4,7 +4,7 @@ import { Redirect, useHistory } from 'react-router-dom';
 import { CASE_BY_ID } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
 import { PATIENTS } from '@game/content/patients';
-import { dailyFight, isWonOn, recordOn, streakOn } from '@game/daily';
+import { dailyFight, dayOn, isWonOn, recordOn, streakOn } from '@game/daily';
 import { ComingThrough, RuleCards } from '@app/components/CaseFacts';
 import { CasePoster } from '@app/components/CasePoster';
 import { CellPortrait } from '@app/components/CellPortrait';
@@ -21,13 +21,13 @@ import '../daily/daily.css';
 const MINUTE = 60_000;
 
 /** "5 h 12 min", rounded up so that it never says nothing is left. */
-function useTimeLeft(): string {
+function useTimeLeft(isDayAhead: boolean): string {
   const [left, setLeft] = useState(() => untilTomorrow(new Date()));
   useEffect(() => {
     const timer = setInterval(() => { setLeft(untilTomorrow(new Date())); }, MINUTE / 4);
     return () => { clearInterval(timer); };
   }, []);
-  const minutes = Math.ceil(left / MINUTE);
+  const minutes = Math.ceil(left / MINUTE) + (isDayAhead ? 24 * 60 : 0);
   const hours = Math.floor(minutes / 60);
   return `${hours > 0 ? `${String(hours)} h ` : ''}${String(minutes % 60)} min`;
 }
@@ -35,10 +35,11 @@ function useTimeLeft(): string {
 /** Today's fight: what it is, how it has gone, and the way in. */
 export function DailyPage() {
   const history = useHistory();
-  const today = useToday();
+  const calendar = useToday();
   const stored = useDailyRecord();
   const open = useDailyOpen();
-  const left = useTimeLeft();
+  const today = stored === null ? calendar : dayOn(stored, calendar);
+  const left = useTimeLeft(today !== calendar);
   const { words } = useThermometer();
   usePortraits();
   if (open === false) return <Redirect to="/" />;

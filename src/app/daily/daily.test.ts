@@ -1,8 +1,9 @@
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CASE_BY_ID } from '@game/content/cases';
 import { PATIENTS } from '@game/content/patients';
 import { dailyFight, NO_DAILY, startTry, winDaily } from '@game/daily';
-import { parseDaily } from './dailyStore';
+import { DAILY_KEY, forgetDaily, parseDaily, updateDaily, useDailyRecord } from './dailyStore';
 import { share, shareText } from './share';
 import { untilTomorrow } from './useToday';
 
@@ -20,6 +21,35 @@ describe('what is stored', () => {
   it.each([null, '', 'nonsense', 'null', '{}', JSON.stringify({ ...won, tries: -1 }), JSON.stringify({ ...won, waves: ['x'] }),
     JSON.stringify({ ...won, lastWon: 'yesterday' })])('is a clean record when it cannot be read: %s', (stored) => {
     expect(parseDaily(stored)).toEqual(NO_DAILY);
+  });
+});
+
+describe('with the game open in two tabs', () => {
+  afterEach(() => { localStorage.clear(); forgetDaily(); });
+
+  it('builds on what the other tab did, and shows it', async () => {
+    const { result } = renderHook(() => useDailyRecord());
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current).toEqual(NO_DAILY);
+
+    localStorage.setItem(DAILY_KEY, JSON.stringify(won));
+    act(() => { updateDaily((record) => startTry(record, KEY)); });
+    expect(result.current).toEqual(won);
+    expect(parseDaily(localStorage.getItem(DAILY_KEY))).toEqual(won);
+
+    localStorage.setItem(DAILY_KEY, JSON.stringify({ ...won, streak: 9 }));
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: DAILY_KEY })); });
+    expect(result.current?.streak).toBe(9);
+  });
+
+  it('keeps what it has when nothing can be stored', async () => {
+    const { result } = renderHook(() => useDailyRecord());
+    await act(async () => { await Promise.resolve(); });
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    act(() => { updateDaily((record) => startTry(record, KEY)); });
+    act(() => { updateDaily((record) => winDaily(record, KEY, ['whole'])); });
+    expect(result.current).toMatchObject({ tries: 1, streak: 1, lastWon: KEY });
+    full.mockRestore();
   });
 });
 

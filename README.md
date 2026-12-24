@@ -77,11 +77,11 @@ keeps outbreaks away. A body that starts with two or more also has one fight lef
 is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
 ready. Lose that fight and the body is lost, but the vaccines are not.
 
-**The daily is one fight, the same for everybody.** Each day brings one case, one patient and one mutation
+**The daily is one fight, the same for everybody on the same version.** Each day brings one case, one patient and one mutation
 that works from the start, with every cell on offer. It costs your own body nothing. Try as often as you like; a try is
 spent when the first wave starts. Win to keep a streak going, and share how it went without giving
 away how you did it. The date is the seed, so there is no server and nothing about you is sent anywhere. It opens
-after your first fight.
+after your first fight, or once you skip its tips.
 
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />

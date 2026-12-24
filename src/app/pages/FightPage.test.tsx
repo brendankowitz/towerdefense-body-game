@@ -523,7 +523,7 @@ describe('FightPage', () => {
 
   /**
    * The unmount backstop above must not charge a second day for an exit that already paid one.
-   * Both in-app exits push a route, and the push unmounts this page — so without the guard the
+   * Both in-app exits replace the route, which unmounts this page — so without the guard the
    * header control would advance the day twice.
    */
   it('spends exactly one day when the header control is used and the page then unmounts', async () => {

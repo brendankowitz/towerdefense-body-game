@@ -26,11 +26,14 @@ export interface DailyFight {
   readonly seed: number;
 }
 
-const FIRST_DAY: DayKey = '2026-12-24';
+const FIRST_DAY: DayKey = '2026-12-23';
 const DAY_MS = 86_400_000;
 const SEED = 0xda117;
 
 /**
+ * What the days are picked from. Adding to these, or to `PATIENT_ORDER`, changes the fight of every date, so
+ * two players on different versions of the game can have different fights on the same day.
+ *
  * Every case but two: the heart, which is the end of a run and means nothing outside one, and the strain
  * nobody has seen before, which the season keeps back as a surprise.
  */
@@ -133,10 +136,23 @@ export function isWonOn(record: DailyRecord, key: DayKey): boolean {
   return record.lastWon === key;
 }
 
+/**
+ * The day a player is on. A day already won can still be ahead of the calendar: flying west over midnight
+ * goes back to the day before, and that must not undo it. Any further ahead is a clock that was wrong.
+ */
+export function dayOn(record: DailyRecord, key: DayKey): DayKey {
+  return record.lastWon !== null && dayIndex(record.lastWon) - dayIndex(key) === 1 ? record.lastWon : key;
+}
+
+/** A win dated after the day being fought came from a wrong clock, and does not count. */
+function withoutLaterWin(record: DailyRecord, key: DayKey): DailyRecord {
+  return record.lastWon !== null && record.lastWon > key ? { ...record, streak: 0, lastWon: null } : record;
+}
+
 /** A try is spent when the first wave starts, so that walking out of a bad one is not free. */
 export function startTry(record: DailyRecord, key: DayKey): DailyRecord {
   if (isWonOn(record, key)) return record;
-  const today = recordOn(record, key);
+  const today = recordOn(withoutLaterWin(record, key), key);
   return { ...today, tries: today.tries + 1 };
 }
 

@@ -34,12 +34,17 @@ async function load(): Promise<DailyRecord> {
   }
 }
 
+/** False once a write has failed, when what is held here is newer than what is stored. */
+let isStored = true;
+
 async function save(record: DailyRecord): Promise<void> {
   try {
     const value = JSON.stringify(record);
     if (!Capacitor.isNativePlatform()) localStorage.setItem(DAILY_KEY, value);
     else await Preferences.set({ key: DAILY_KEY, value });
+    isStored = true;
   } catch {
+    isStored = false;
     // It holds until the game is closed either way.
   }
 }
@@ -64,14 +69,30 @@ export function useDailyRecord(): DailyRecord | null {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-export function updateDaily(change: (record: DailyRecord) => DailyRecord): void {
-  const next = change(current ?? NO_DAILY);
-  if (next === current) return;
-  set(next);
-  void save(next);
+/** What is stored now. On the web the game can be open in another tab, which may have written since. */
+function latest(): DailyRecord {
+  if (Capacitor.isNativePlatform() || !isStored) return current ?? NO_DAILY;
+  try {
+    return parseDaily(localStorage.getItem(DAILY_KEY));
+  } catch {
+    return current ?? NO_DAILY;
+  }
 }
+
+export function updateDaily(change: (record: DailyRecord) => DailyRecord): void {
+  const from = latest();
+  const next = change(from);
+  set(next);
+  if (next !== from) void save(next);
+}
+
+/** Another tab has written: show what it did. A null key means everything was cleared. */
+window.addEventListener('storage', ({ key }) => {
+  if (current !== null && (key === DAILY_KEY || key === null)) set(latest());
+});
 
 /** Only for tests: the next reader reads what is stored. */
 export function forgetDaily(): void {
   current = null;
+  isStored = true;
 }

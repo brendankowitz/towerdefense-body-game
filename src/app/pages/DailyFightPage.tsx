@@ -4,7 +4,7 @@ import { Redirect, useHistory } from 'react-router-dom';
 import { advanceToNextWave, takeMutation } from '@game/commands';
 import { CASE_BY_ID } from '@game/content/cases';
 import {
-  dailyFight, dailyInput, dayKey, isWonOn, recordOn, startTry, streakOn, waveMarks, winDaily, type DailyFight,
+  dailyFight, dailyInput, dayKey, dayOn, isWonOn, recordOn, startTry, streakOn, waveMarks, winDaily, type DailyFight, type DailyRecord,
 } from '@game/daily';
 import { GameLoop } from '@game/loop';
 import { createSimState } from '@game/state';
@@ -15,6 +15,7 @@ import { RiseSheet } from '@app/components/RiseSheet';
 import { ShareButton, WaveMarks } from '@app/daily/DailyWin';
 import { updateDaily, useDailyRecord } from '@app/daily/dailyStore';
 import { useDailyOpen } from '@app/daily/useDailyOpen';
+import { useToday } from '@app/daily/useToday';
 import { useHud } from '@app/state/useHud';
 import { useThermometer } from '@app/temperature';
 import '../daily/daily.css';
@@ -33,6 +34,7 @@ function Try({ fight, onAgain }: TryProps) {
   const history = useHistory();
   const { words } = useThermometer();
   const stored = useDailyRecord();
+  const today = useToday();
   const [loop] = useState(() => new GameLoop(createSimState(dailyInput(fight))));
   const [lostByWave, setLostByWave] = useState<readonly number[]>([]);
   const hud = useHud(loop);
@@ -49,7 +51,8 @@ function Try({ fight, onAgain }: TryProps) {
   }, [isWon, lostByWave, fight.key]);
 
   const record = stored === null ? null : recordOn(stored, fight.key);
-  const leave = (): void => { history.push('/daily'); };
+  // Replaced for the reason `FightPage` gives: a page pushed over is kept, and the fight would play on in it.
+  const leave = (): void => { history.replace('/daily'); };
   const blame = blameFor(loop.state.losses, words);
 
   return (
@@ -104,7 +107,7 @@ function Try({ fight, onAgain }: TryProps) {
                 : blame.cause !== null && <p className="result-cause" data-testid="result-cause">{blame.cause}</p>}
               <p className="result-body">
                 {won
-                  ? 'A new fight opens at midnight.'
+                  ? today === fight.key ? 'A new fight opens at midnight.' : 'The next fight is already open.'
                   : blame.hint ?? 'The same germs come in the same order. Try another way.'}
               </p>
             </div>
@@ -139,19 +142,24 @@ function Try({ fight, onAgain }: TryProps) {
   );
 }
 
-export function DailyFightPage() {
-  // Read once: a try begun before midnight is still about the day it began on.
-  const [fight] = useState(() => dailyFight(dayKey(new Date())));
-  const [attempt, setAttempt] = useState(0);
-  const open = useDailyOpen();
-  const stored = useDailyRecord();
+/** Shown once the record is known. */
+function Tries({ stored }: { readonly stored: DailyRecord }) {
+  const fightNow = (): DailyFight => dailyFight(dayOn(stored, dayKey(new Date())));
+  // Read as each try begins: one begun before midnight is still about the day it began on, and the next is not.
+  const [{ fight, attempt }, setTry] = useState(() => ({ fight: fightNow(), attempt: 0 }));
   // Asked only on the way in: winning is what makes it true, and must not take the result away.
   const [entered, setEntered] = useState(false);
-  if (open === false) return <Redirect to="/" />;
-  if (open === null || stored === null) return <IonPage />;
   if (!entered) {
     if (isWonOn(stored, fight.key)) return <Redirect to="/daily" />;
     setEntered(true);
   }
-  return <Try key={attempt} fight={fight} onAgain={() => { setAttempt(attempt + 1); }} />;
+  return <Try key={attempt} fight={fight} onAgain={() => { setTry({ fight: fightNow(), attempt: attempt + 1 }); }} />;
+}
+
+export function DailyFightPage() {
+  const open = useDailyOpen();
+  const stored = useDailyRecord();
+  if (open === false) return <Redirect to="/" />;
+  if (open === null || stored === null) return <IonPage />;
+  return <Tries stored={stored} />;
 }

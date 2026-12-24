@@ -1,4 +1,4 @@
-import { isWonOn } from '@game/daily';
+import { dayOn, isWonOn } from '@game/daily';
 import { useDailyRecord } from './dailyStore';
 import { useDailyOpen } from './useDailyOpen';
 import { useToday } from './useToday';
@@ -10,7 +10,7 @@ export function DailyButton({ onClick }: { readonly onClick: () => void }) {
   const record = useDailyRecord();
   const open = useDailyOpen();
   if (open !== true || record === null) return null;
-  const won = isWonOn(record, today);
+  const won = isWonOn(record, dayOn(record, today));
   return (
     <button
       type="button" className="map-season map-daily" data-testid="daily" data-won={won}

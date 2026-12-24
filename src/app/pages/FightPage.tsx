@@ -45,7 +45,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   const history = useHistory();
   const { profile, recordClear, recordLoss, keep, endDay } = useProfile();
 
-  // A case that is lost or won both leave this screen (`endDay` and a route push) rather than
+  // A case that is lost or won both leave this screen (`endDay` and `goToMap`) rather than
   // rebuilding the board in place, so nothing here ever needs to replace the loop after mount.
   const [loop] = useState<GameLoop>(() => createLoop(caseId, profile));
   const [openingKills] = useState(() => loop.state.totalKills);
@@ -59,8 +59,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
 
   /**
    * Losing the last stand is remembered on the way *out* of this screen, whichever way that is.
-   * The result sheet's action, the browser's Back button and any client-side push all unmount the
-   * fight, and all of them have to mean the same thing — a loss recorded by one button is a run
+   * The result sheet's action and the browser's Back button both unmount the
+   * fight, and both have to mean the same thing — a loss recorded by one button is a run
    * that ends only if the player presses that button, which is exactly what the sheet's own
    * "Leave the region" control walked away from with the heart still fightable.
    *
@@ -96,8 +96,8 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
    * not: it unmounts the fight with no `endDay` at all, which is precisely the free retry this
    * rule exists to remove, on a web-deployed game where Back is an ordinary gesture. So the
    * unmount is the backstop, in the same shape as `lastStandLost` above — and `daySpent` is what
-   * keeps that backstop from charging a second day for the in-app exits, whose route push
-   * unmounts this page immediately afterward.
+   * keeps that backstop from charging a second day for the in-app exits, which
+   * unmount this page immediately afterward.
    *
    * Written against refs for the same reason the loss is: `endDay` is a new closure on every
    * profile change, so a cleanup that depended on the callback would fire on the next save
@@ -117,6 +117,13 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   useEffect(() => () => { if (fightHasBegunRef.current) spendDay(); }, [spendDay]);
 
   /**
+   * Replaced, never pushed. Ionic keeps a page alive when another is pushed over it, so a fight left that
+   * way is still there, result and all, the next time its case is opened, and nothing above that waits
+   * for the unmount ever runs.
+   */
+  const goToMap = (): void => { history.replace('/'); };
+
+  /**
    * The only way off this screen once the fight has begun, and the header icon's whole handler
    * before then too — so there is exactly one place that decides whether leaving costs a day,
    * not a copy of the rule at every exit. "Try this case again" was a free retry; a header icon
@@ -125,7 +132,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
    */
   const leaveFight = (): void => {
     if (fightHasBegun) spendDay();
-    history.push('/');
+    goToMap();
   };
 
   const onResultPrimary = (run: Run, choice: KeepChoice | null): void => {
@@ -137,7 +144,7 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
         recordClear(caseId, loop.state.totalKills);
         if (choice !== null) keep(choice.id, choice.replacing);
         spendDay();
-        history.push('/');
+        goToMap();
         return;
       case 'lost':
         // No branch for the heart here on purpose: every exit from a lost last stand records it,

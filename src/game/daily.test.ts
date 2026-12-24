@@ -4,12 +4,12 @@ import { CASES, CASE_BY_ID, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER } from './content/defenders';
 import { MUTATIONS } from './content/mutations';
 import {
-  dailyFight, dailyInput, dayKey, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, type WaveMark,
+  dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, type WaveMark,
 } from './daily';
 import { isLastStand } from './front';
 import { createSimState } from './state';
 
-const keyAfter = (days: number): string => new Date(Date.UTC(2026, 11, 24 + days)).toISOString().slice(0, 10);
+const keyAfter = (days: number): string => new Date(Date.UTC(2026, 11, 23 + days)).toISOString().slice(0, 10);
 const YEAR = Array.from({ length: 366 }, (_, day) => dailyFight(keyAfter(day)));
 
 describe('the fight of a day', () => {
@@ -78,6 +78,19 @@ describe('the record of it', () => {
     // Trying and failing does not end it early.
     expect(streakOn(startTry(two, wednesday), wednesday)).toBe(2);
     expect(winDaily(startTry(two, thursday), thursday, waves).streak).toBe(1);
+  });
+
+  it('keeps a win when the calendar goes back a day, and is not fooled by a clock that was wrong', () => {
+    const won = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves);
+    expect(dayOn(won, monday)).toBe(tuesday);
+    expect(dayOn(won, tuesday)).toBe(tuesday);
+    expect(dayOn(won, wednesday)).toBe(wednesday);
+
+    const early = winDaily(startTry(NO_DAILY, thursday), thursday, waves);
+    expect(dayOn(early, monday)).toBe(monday);
+    const back = startTry(early, monday);
+    expect(isWonOn(back, thursday)).toBe(false);
+    expect(winDaily(back, monday, waves)).toMatchObject({ key: monday, tries: 1, streak: 1, lastWon: monday });
   });
 
   it('marks the waves that cost tissue', () => {
