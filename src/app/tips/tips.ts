@@ -138,7 +138,7 @@ export function tipFor(done: TipsDone, state: SimState): Tip | null {
   }
   if (done.broke || !isFeverish(done, state)) return null;
   return {
-    text: `Break the fever for energy before ${String(FEVER_BURN_AT)}° burns tissue. You get ${String(FEVER_BREAKS_PER_WAVE)} a wave, and can save them.`,
+    text: `Break the fever before ${String(FEVER_BURN_AT)}° burns tissue. You get ${String(FEVER_BREAKS_PER_WAVE)} a wave, and can save them.`,
     target: { on: 'fever' },
   };
 }
