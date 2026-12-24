@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CASE_BY_ID } from '@game/content/cases';
-import { PATIENTS } from '@game/content/patients';
+import { TWISTS } from '@game/content/twists';
 import type { DailyFight, DailyRecord, WaveMark } from '@game/daily';
 
 /** Where somebody without the app can play, which an installed app has no address of its own for. */
@@ -8,11 +8,11 @@ const HOME = 'https://brendankowitz.github.io/towerdefense-body-game/';
 
 const SQUARE: Readonly<Record<WaveMark, string>> = { whole: '🟩', hurt: '🟨' };
 
-/** A win, in words that give nothing away about how: which fight, how many tries, and how each wave went. */
+/** A win, in words that give nothing away about how: which fight, the score, how many tries, and how each wave went. */
 export function shareText(fight: DailyFight, record: DailyRecord): string {
   return [
-    `Body Defense daily ${String(fight.number)}`,
-    `${CASE_BY_ID[fight.caseId].title}, ${PATIENTS[fight.patient].name}: won on try ${String(record.tries)}`,
+    `Body Defense daily ${String(fight.number)}: ${TWISTS[fight.twist].name}`,
+    `${CASE_BY_ID[fight.caseId].title}, ${record.best > 0 ? `${record.best.toLocaleString()} points, ` : ''}won on try ${String(record.tries)}`,
     record.waves.map((mark) => SQUARE[mark]).join(''),
     Capacitor.isNativePlatform() ? HOME : new URL(import.meta.env.BASE_URL, window.location.origin).href,
   ].join('\n');

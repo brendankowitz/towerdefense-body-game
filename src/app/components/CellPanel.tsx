@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { matureDefender, maturationAt, reabsorbDefender, reabsorbValue } from '@game/commands';
 import { DEFENDER_BLURBS } from '@game/content/defenders';
 import { maturedChanges, maturedFormOf } from '@game/content/maturation';
+import { twistOf } from '@game/content/twists';
 import type { GameLoop } from '@game/loop';
 import type { DefenderKind, Tower } from '@game/types';
 import { CellPortrait, cellColor } from './CellPortrait';
@@ -63,6 +64,7 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
   const { state } = loop;
   const form = tower.matured ? null : maturedFormOf(tower.kind);
   const offer = maturationAt(state, tower.spotIndex);
+  const { noTakeBacks, noGrowing } = twistOf(state);
   const refund = String(reabsorbValue(tower));
   const short = offer === null ? 0 : Math.max(0, Math.ceil(offer.cost - state.energy));
 
@@ -98,7 +100,7 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
           <CellPortrait kind={tower.kind} size={PORTRAIT_SIZE} />
         </span>
         <span className="cell-panel-name" data-testid="cell-open">{cellName(tower)}</span>
-        <button
+        {noTakeBacks === true ? <span className="cell-growth-when" data-testid="stays">Here to stay</span> : <button
           type="button"
           className="cell-reabsorb"
           data-testid="reabsorb"
@@ -110,7 +112,7 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
         >
           <span>Reabsorb</span>
           <span className="mono cell-refund">{`+${refund}`}</span>
-        </button>
+        </button>}
         <button type="button" className="cell-close" aria-label="Close" data-testid="cell-close" onClick={onClose}>
           <span aria-hidden="true">✕</span>
         </button>
@@ -148,7 +150,7 @@ export function CellPanel({ loop, tower, onClose }: CellPanelProps) {
             ) : (
               <>
                 <span className="cell-growth-name">{form.name}</span>
-                <span className="cell-growth-when">{`Can grow from day ${String(form.unlock + 1)}`}</span>
+                <span className="cell-growth-when">{noGrowing === true ? 'Not today' : `Can grow from day ${String(form.unlock + 1)}`}</span>
               </>
             )}
           </span>

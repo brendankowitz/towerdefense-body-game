@@ -3,8 +3,8 @@ import { chromium } from '@playwright/test';
 import { createServer, type Plugin } from 'vite';
 
 /**
- * Saves the icons of the web version and of the iPhone app, drawn by `draw.ts` in a real browser. Run it with `npm run icons`
- * after the phagocyte changes, look at what it wrote, and commit it.
+ * Saves the icons of the web version and of the iPhone app, drawn by `draw.ts` in a real browser. Run it
+ * with `npm run icons` after the phagocyte changes, look at what it wrote, and commit it.
  */
 
 /**
@@ -22,13 +22,13 @@ const modelledLarge: Plugin = {
   },
 };
 
+const APP_ICON = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
+const STORE_ICON = `${APP_ICON}/AppIcon.png`;
+
 /**
  * `cell` is the cell's size against its usual one. iOS only rounds the corners, so there it fills the
  * square. Android may cut a circle out of a maskable icon, so there it keeps to the middle.
  */
-const APP_ICON = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
-const STORE_ICON = `${APP_ICON}/AppIcon.png`;
-
 const ICONS: readonly { file: string; pixels: number; cell: number; look: 'full' | 'dark' | 'tinted' }[] = [
   { file: 'public/apple-touch-icon.png', pixels: 180, cell: 1.16, look: 'full' },
   { file: 'public/icon-192.png', pixels: 192, cell: 1.16, look: 'full' },

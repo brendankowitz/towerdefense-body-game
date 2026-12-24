@@ -1,5 +1,7 @@
 import { PATHOGENS } from '../content/pathogens';
 import { FEVER_BOUNTY, TAG_REWARD_MULTIPLIER } from '../content/rules';
+import { twistOf } from '../content/twists';
+import { killPoints } from '../score';
 import { distance } from '../state';
 import type { Enemy, SimState } from '../types';
 import { anyOf, factorOf } from './effects';
@@ -10,7 +12,10 @@ import { isTagged } from './targeting';
 export function awardKill(state: SimState, enemy: Enemy): void {
   const reward = PATHOGENS[enemy.kind].reward;
   const share = state.heat === null ? 1 : FEVER_BOUNTY * factorOf(state.heat, (effects) => effects.bounty);
-  state.energy += Math.round(reward * share * (isTagged(enemy) ? TAG_REWARD_MULTIPLIER : 1));
+  if (twistOf(state).budget === undefined) {
+    state.energy += Math.round(reward * share * (isTagged(enemy) ? TAG_REWARD_MULTIPLIER : 1));
+  }
+  if (state.heat !== null) state.heat.points += killPoints(enemy.kind, state.heat.temperature);
   state.waveKills += 1;
   state.totalKills += 1;
 }

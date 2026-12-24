@@ -19,6 +19,7 @@ const IDLE: HudSnapshot = {
   feverSeconds: 0,
   temperature: null,
   feverPayout: 0,
+  breaksLeft: 0,
   offer: [],
   enemyCount: 0,
   occupiedMask: 0,

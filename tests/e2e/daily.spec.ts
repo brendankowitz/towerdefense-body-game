@@ -10,7 +10,7 @@ import { createFreshProfile } from '../../src/game/progression';
 import { createSimState } from '../../src/game/state';
 import { step } from '../../src/game/step';
 import type { DefenderKind } from '../../src/game/types';
-import { onScreen, placeCell, playFast, seedProfile, takeFirstMutation } from './helpers';
+import { onScreen, placeCell, playFast, seedProfile, stopAt, takeFirstMutation } from './helpers';
 
 type Board = readonly (DefenderKind | null)[];
 
@@ -56,27 +56,13 @@ function findWin(): { readonly fight: DailyFight; readonly board: Board } {
   throw new Error('No daily could be won by a board built at once');
 }
 
-/**
- * Stops the calendar on the evening of a day, from the next page opened. Only the calendar: Playwright's
- * own clock takes the timers over as well, and `playFast` runs on those.
- */
-async function stopAt(page: Page, key: string): Promise<void> {
-  await page.addInitScript((evening) => {
-    const RealDate = Date;
-    window.Date = new Proxy(RealDate, {
-      construct: (target, given: unknown[]) => Reflect.construct(target, given.length === 0 ? [evening] : given) as Date,
-      get: (target, name) => (name === 'now' ? () => new RealDate(evening).getTime() : Reflect.get(target, name) as unknown),
-    });
-  }, `${key}T18:00:00`);
-}
-
 /** A player who has had their first fight, on a given day. */
 async function openMap(page: Page, key: string): Promise<void> {
   await stopAt(page, key);
   await seedProfile(page, createFreshProfile());
 }
 
-test('a daily is lost, tried again, won and settled for the day, and the run is not touched', async ({ page }) => {
+test('a daily is lost, tried again, won with a score to beat, and the run is not touched', async ({ page }) => {
   test.setTimeout(120_000);
   const { fight, board } = findWin();
   await playFast(page);
@@ -105,12 +91,19 @@ test('a daily is lost, tried again, won and settled for the day, and the run is 
   }
   await expect(onScreen(page, 'result-kicker')).toHaveText(`DAILY ${String(fight.number)} WON`);
   await expect(onScreen(page, 'daily-tries')).toHaveText('2');
+  const points = (await onScreen(page, 'result-title').textContent())?.replace(' points', '') ?? '';
+  expect(points).toMatch(/^[1-9]/);
   await expect(onScreen(page, 'daily-marks').locator('span')).toHaveCount(waves);
   await onScreen(page, 'result-leave').click();
   await expect(onScreen(page, 'daily-score')).toHaveAttribute('data-won', 'true');
 
-  // Settled: there is no fighting it again today, and tomorrow is another one.
-  await page.goto('/daily/fight');
+  // The win stands however another go at the score turns out, and tomorrow is another fight.
+  await expect(onScreen(page, 'daily-best')).toHaveText(`Best ${points}`);
+  await onScreen(page, 'daily-fight').click();
+  await onScreen(page, 'start-wave').click();
+  await expect(onScreen(page, 'result-kicker')).toContainText('LOST', { timeout: 30_000 });
+  await onScreen(page, 'result-leave').click();
+  await expect(onScreen(page, 'daily-best')).toHaveText(`Best ${points}`);
   await expect(onScreen(page, 'daily-share')).toBeVisible();
   await page.goto('/');
   await expect(onScreen(page, 'daily')).toHaveAttribute('data-won', 'true');

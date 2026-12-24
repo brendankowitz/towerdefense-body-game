@@ -6,9 +6,10 @@ import { DEFENDERS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedFormOf } from '../../src/game/content/maturation';
 import { ARRIVALS_ENABLED, FEVER_BREAK_FROM, IMMUNITY_MAX, STEP_SECONDS } from '../../src/game/content/rules';
 import { createRng, mixSeed } from '../../src/game/rng';
+import { scoreOf, type Score } from '../../src/game/score';
 import { createSimState, hasRule } from '../../src/game/state';
 import { step } from '../../src/game/step';
-import type { CaseId, DefenderKind, MutationId, PatientId, SimState, StrainId } from '../../src/game/types';
+import type { CaseId, DefenderKind, MutationId, PatientId, SimState, StrainId, TwistId } from '../../src/game/types';
 
 /**
  * Plays one board of one case through the real simulation, on the real fixed timestep, with the
@@ -71,6 +72,8 @@ export interface BoardOutcome {
   readonly burns: number;
   /** What the draft came to, in the order it was taken. */
   readonly mutations: readonly MutationId[];
+  /** What it would score as a daily. */
+  readonly score: Score;
   /** How long its waves ran at 1x. */
   readonly seconds: number;
   /** True if a wave hit the step ceiling — a bug in the sweep or a stall in the simulation. */
@@ -332,6 +335,8 @@ export type HeatPolicy = 'none' | {
   readonly kept?: readonly MutationId[];
   /** Extra germ health, as a share: only the sickness's last stand has any. */
   readonly toughness?: number;
+  /** When the competent player breaks one. Absent is `COMPETENT_BREAK_AT`. */
+  readonly breakAt?: number;
 };
 
 /** Half a degree under the burn: late enough to be paid well, early enough to survive a slow thumb. */
@@ -368,6 +373,8 @@ export interface BoardContext {
   readonly arrivals: ArrivalPolicy;
   /** See `HeatPolicy` above. Required, and for the reason stated there. */
   readonly heat: HeatPolicy;
+  /** The daily's rule. Absent everywhere but the daily's own sweep. */
+  readonly twist?: TwistId;
 }
 
 /**
@@ -401,10 +408,11 @@ export function playBoardIn(
     day: context.day,
     totalKills: 0,
     blocksAmnesia: context.blocksAmnesia,
+    twist: context.twist ?? null,
     ...(context.heat === 'none' ? {} : { heat: { seed: context.heat.seed, patient: context.heat.patient ?? 'ordinary', kept: context.heat.kept ?? [], toughness: context.heat.toughness ?? 0 } }),
   });
   // Breaking a fever calms an overreaction, so against one a competent player does it at once.
-  const breakAt = hasRule(state, 'allergy') ? FEVER_BREAK_FROM : COMPETENT_BREAK_AT;
+  const breakAt = hasRule(state, 'allergy') ? FEVER_BREAK_FROM : (context.heat === 'none' ? undefined : context.heat.breakAt) ?? COMPETENT_BREAK_AT;
   const breaksFevers = context.heat !== 'none' && context.heat.player === 'competent';
 
   // Nothing can land under `'none'` — every strain is at zero, so `noteRecognition` banks nothing
@@ -435,6 +443,7 @@ export function playBoardIn(
     feverEnergy,
     burns,
     mutations: state.heat?.mutations ?? [],
+    score: scoreOf(state),
     seconds,
     stalled,
   });

@@ -1,14 +1,16 @@
 import { CASES, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER, DEFENDERS } from './content/defenders';
+import { maturedFormOf } from './content/maturation';
 import { MUTATION_ORDER, MUTATIONS } from './content/mutations';
-import { PATIENTS, PATIENT_ORDER } from './content/patients';
+import { PATIENTS } from './content/patients';
+import { TWISTS, TWIST_ORDER, worksUnder } from './content/twists';
 import { isLastStand } from './front';
 import { createRng, mixSeed } from './rng';
 import type { SimInput } from './state';
-import type { CaseId, MutationId, PatientId } from './types';
+import type { CaseId, MutationId, TwistId } from './types';
 
 /**
- * The daily fight: one case, one body and one mutation, the same for everybody on the same date.
+ * The daily fight: one case, one rule and one mutation, the same for everybody on the same date.
  * Nothing here reads or writes a run, and there is no server: the date is the whole of the seed.
  */
 
@@ -20,7 +22,7 @@ export interface DailyFight {
   /** 1 on the first day there was one. */
   readonly number: number;
   readonly caseId: CaseId;
-  readonly patient: PatientId;
+  readonly twist: TwistId;
   /** In effect from the first wave. */
   readonly gift: MutationId;
   readonly seed: number;
@@ -29,9 +31,10 @@ export interface DailyFight {
 const FIRST_DAY: DayKey = '2026-12-23';
 const DAY_MS = 86_400_000;
 const SEED = 0xda117;
+const TWIST_SEED = 0x7a157;
 
 /**
- * What the days are picked from. Adding to these, or to `PATIENT_ORDER`, changes the fight of every date, so
+ * What the days are picked from. Adding to these, or to `TWIST_ORDER`, changes the fight of every date, so
  * two players on different versions of the game can have different fights on the same day.
  *
  * Every case but two: the heart, which is the end of a run and means nothing outside one, and the strain
@@ -42,12 +45,17 @@ const POOL: readonly CaseId[] = CASES
   .map(({ id }) => id);
 const GIFTS: readonly MutationId[] = MUTATION_ORDER.filter((id) => MUTATIONS[id].keepable);
 
-/** Late enough for every cell to be on offer, so that a new body and an old one bring the same dock. */
-const DAY = Math.max(...DEFENDER_ORDER.map((kind) => DEFENDERS[kind].unlock)) + 1;
+/** Late enough for every cell to be on offer and to grow, so that a new body and an old one bring the same dock. */
+const DAY = Math.max(...DEFENDER_ORDER.flatMap((kind) => [DEFENDERS[kind].unlock, maturedFormOf(kind)?.unlock ?? 0])) + 1;
 
 /** Whole days since the epoch. A date has no hour here, so no time zone can move it. */
 function dayIndex(key: DayKey): number {
   return Math.round(Date.parse(`${key}T00:00:00Z`) / DAY_MS);
+}
+
+/** The date after this one. */
+export function dayAfter(key: DayKey): DayKey {
+  return new Date((dayIndex(key) + 1) * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function dayKey(date: Date): DayKey {
@@ -55,10 +63,10 @@ export function dayKey(date: Date): DayKey {
   return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-/** The pool in the order one round of it is played. */
-function roundOf(round: number): readonly CaseId[] {
-  const rng = createRng(mixSeed(SEED, round));
-  const order = [...POOL];
+/** All of them in the order one round of them is played. */
+function roundOf<T>(from: readonly T[], salt: number, round: number): readonly T[] {
+  const rng = createRng(mixSeed(salt, round));
+  const order = [...from];
   for (let i = order.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng.next() * (i + 1));
     const [a, b] = [order[i], order[j]];
@@ -67,16 +75,35 @@ function roundOf(round: number): readonly CaseId[] {
   return order;
 }
 
-/** The case of one day: every one comes round once before any comes round again, and never twice running. */
-function caseOf(offset: number): CaseId {
-  const round = Math.floor(offset / POOL.length);
-  const place = offset - round * POOL.length;
-  const order = roundOf(round);
+/** The one for a day: every one comes round once before any comes round again, and never twice running. */
+function inTurn<T>(from: readonly T[], salt: number, offset: number): T {
+  const round = Math.floor(offset / from.length);
+  const place = offset - round * from.length;
+  const order = roundOf(from, salt, round);
   const [first, second] = order;
-  const repeats = first !== undefined && first === roundOf(round - 1).at(-1);
-  const caseId = repeats && place < 2 ? (place === 0 ? second : first) : order[place];
-  if (caseId === undefined) throw new Error('There is no case to fight');
-  return caseId;
+  const repeats = first !== undefined && first === roundOf(from, salt, round - 1).at(-1);
+  const chosen = repeats && place < 2 ? (place === 0 ? second : first) : order[place];
+  if (chosen === undefined) throw new Error('There is nothing to take a turn');
+  return chosen;
+}
+
+const caseOf = (offset: number): CaseId => inTurn(POOL, SEED, offset);
+
+const suits = (twist: TwistId, caseId: CaseId): boolean => TWISTS[twist].avoid?.includes(caseId) !== true;
+
+const twistTurn = (offset: number): TwistId => inTurn(TWIST_ORDER, TWIST_SEED, offset);
+
+/**
+ * The rule of a day. Where the one whose turn it is does not suit the case, another that does, and never
+ * the one of the day before or after: two days running would then feel the same.
+ */
+function twistFor(offset: number): TwistId {
+  const caseId = caseOf(offset);
+  if (suits(twistTurn(offset), caseId)) return twistTurn(offset);
+  // The day before may have been given another as well. The day after looks back at this one in its turn.
+  const near = [twistFor(offset - 1), twistTurn(offset + 1)];
+  const others = TWIST_ORDER.filter((id) => suits(id, caseId) && !near.includes(id));
+  return pick(others, createRng(mixSeed(TWIST_SEED + 1, offset)).next());
 }
 
 function pick<T>(from: readonly T[], roll: number): T {
@@ -89,12 +116,13 @@ export function dailyFight(key: DayKey): DailyFight {
   const offset = dayIndex(key) - dayIndex(FIRST_DAY);
   const seed = mixSeed(mixSeed(SEED, offset), 1);
   const rng = createRng(seed);
+  const twist = twistFor(offset);
   return {
     key,
     number: offset + 1,
     caseId: caseOf(offset),
-    patient: pick(PATIENT_ORDER, rng.next()),
-    gift: pick(GIFTS, rng.next()),
+    twist,
+    gift: pick(GIFTS.filter((id) => worksUnder(TWISTS[twist], id)), rng.next()),
     seed,
   };
 }
@@ -103,10 +131,11 @@ export function dailyFight(key: DayKey): DailyFight {
 export function dailyInput(fight: DailyFight): SimInput {
   return {
     caseId: fight.caseId,
-    immunity: PATIENTS[fight.patient].immunity,
+    immunity: PATIENTS.ordinary.immunity,
     day: DAY,
     totalKills: 0,
-    heat: { seed: fight.seed, patient: fight.patient, kept: [fight.gift] },
+    twist: fight.twist,
+    heat: { seed: fight.seed, kept: [fight.gift] },
   };
 }
 
@@ -118,18 +147,20 @@ export interface DailyRecord {
   /** The day the rest of this is about, or null before the first. */
   readonly key: DayKey | null;
   readonly tries: number;
-  /** One for each wave of the try that won. Empty until then. */
+  /** One for each wave of the best try that won. Empty until then. */
   readonly waves: readonly WaveMark[];
+  /** The best score of a win that day, whose waves those are. Zero until then. */
+  readonly best: number;
   /** Days won in a row, up to and including `lastWon`. */
   readonly streak: number;
   readonly lastWon: DayKey | null;
 }
 
-export const NO_DAILY: DailyRecord = { key: null, tries: 0, waves: [], streak: 0, lastWon: null };
+export const NO_DAILY: DailyRecord = { key: null, tries: 0, waves: [], best: 0, streak: 0, lastWon: null };
 
 /** The record as it stands on a day: a new day starts with no tries, and keeps the streak to build on. */
 export function recordOn(record: DailyRecord, key: DayKey): DailyRecord {
-  return record.key === key ? record : { ...record, key, tries: 0, waves: [] };
+  return record.key === key ? record : { ...record, key, tries: 0, waves: [], best: 0 };
 }
 
 export function isWonOn(record: DailyRecord, key: DayKey): boolean {
@@ -162,14 +193,17 @@ export function startTry(record: DailyRecord, key: DayKey): DailyRecord {
 }
 
 /** What a win says about its day, whether or not it is the one to be stored. */
-export function winOf(record: DailyRecord, key: DayKey, waves: readonly WaveMark[]): DailyRecord {
+export function winOf(record: DailyRecord, key: DayKey, waves: readonly WaveMark[], score: number): DailyRecord {
   const today = recordOn(record, key);
   const streak = isSettled(record, key) ? record.streak : streakOn(record, key) + 1;
-  return { key, tries: Math.max(1, today.tries), waves, streak, lastWon: key };
+  return { key, tries: Math.max(1, today.tries), waves, best: score, streak, lastWon: key };
 }
 
-export function winDaily(record: DailyRecord, key: DayKey, waves: readonly WaveMark[]): DailyRecord {
-  return isSettled(record, key) ? record : winOf(record, key, waves);
+/** The first win of a day settles it. After that only a better score changes anything. */
+export function winDaily(record: DailyRecord, key: DayKey, waves: readonly WaveMark[], score: number): DailyRecord {
+  if (!isSettled(record, key)) return winOf(record, key, waves, score);
+  return record.key === key && isWonOn(record, key) && score > record.best
+    ? { ...record, tries: Math.max(1, record.tries), waves, best: score } : record;
 }
 
 /** Days won in a row that are still alive: today can still be won, so yesterday's win counts. */

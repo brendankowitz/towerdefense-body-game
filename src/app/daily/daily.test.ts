@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CASE_BY_ID } from '@game/content/cases';
-import { PATIENTS } from '@game/content/patients';
+import { TWISTS } from '@game/content/twists';
 import { dailyFight, NO_DAILY, startTry, winDaily } from '@game/daily';
 import { DAILY_KEY, forgetDaily, parseDaily, updateDaily, useDailyRecord } from './dailyStore';
 import { share, shareText } from './share';
@@ -9,13 +9,19 @@ import { untilTomorrow } from './useToday';
 
 const KEY = '2027-01-05';
 const fight = dailyFight(KEY);
-const won = winDaily(startTry(startTry(NO_DAILY, KEY), KEY), KEY, ['whole', 'hurt', 'whole']);
+const won = winDaily(startTry(startTry(NO_DAILY, KEY), KEY), KEY, ['whole', 'hurt', 'whole'], 12345);
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('what is stored', () => {
   it('comes back as it was', () => {
     expect(parseDaily(JSON.stringify(won))).toEqual(won);
+  });
+
+  it('keeps a day that was won before there were scores', () => {
+    const { best, ...before } = won;
+    expect(best).toBeGreaterThan(0);
+    expect(parseDaily(JSON.stringify(before))).toEqual({ ...won, best: 0 });
   });
 
   it.each([null, '', 'nonsense', 'null', '{}', JSON.stringify({ ...won, tries: -1 }), JSON.stringify({ ...won, waves: ['x'] }),
@@ -47,7 +53,7 @@ describe('with the game open in two tabs', () => {
     await act(async () => { await Promise.resolve(); });
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     act(() => { updateDaily((record) => startTry(record, KEY)); });
-    act(() => { updateDaily((record) => winDaily(record, KEY, ['whole'])); });
+    act(() => { updateDaily((record) => winDaily(record, KEY, ['whole'], 1)); });
     expect(result.current).toMatchObject({ tries: 1, streak: 1, lastWon: KEY });
     full.mockRestore();
   });
@@ -58,7 +64,8 @@ describe('a shared result', () => {
     const [title, how, marks, link] = shareText(fight, won).split('\n');
     expect(title).toContain(String(fight.number));
     expect(how).toContain(CASE_BY_ID[fight.caseId].title);
-    expect(how).toContain(PATIENTS[fight.patient].name);
+    expect(title).toContain(TWISTS[fight.twist].name);
+    expect(how).toContain((12345).toLocaleString());
     expect(how).toContain('try 2');
     expect(marks).toBe('🟩🟨🟩');
     expect(link).toMatch(/^https?:/);

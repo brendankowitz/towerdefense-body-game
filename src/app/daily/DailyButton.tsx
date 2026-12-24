@@ -1,4 +1,5 @@
-import { dayOn, isWonOn } from '@game/daily';
+import { TWISTS } from '@game/content/twists';
+import { dailyFight, dayOn, isWonOn } from '@game/daily';
 import { useDailyRecord } from './dailyStore';
 import { useDailyOpen } from './useDailyOpen';
 import { useToday } from './useToday';
@@ -10,14 +11,19 @@ export function DailyButton({ onClick }: { readonly onClick: () => void }) {
   const record = useDailyRecord();
   const open = useDailyOpen();
   if (open !== true || record === null) return null;
-  const won = isWonOn(record, dayOn(record, today));
+  const day = dayOn(record, today);
+  const won = isWonOn(record, day);
+  const rule = TWISTS[dailyFight(day).twist].name;
   return (
     <button
       type="button" className="map-season map-daily" data-testid="daily" data-won={won}
-      aria-label={won ? 'Daily, won today' : 'Daily, waiting for you'} onClick={onClick}
+      aria-label={`Daily: ${rule}, ${won ? 'won today' : 'waiting for you'}`} onClick={onClick}
     >
-      Daily
-      {!won && <span className="daily-dot" />}
+      <span className="map-daily-name">
+        Daily
+        {!won && <span className="daily-dot" />}
+      </span>
+      <span className="map-daily-rule">{rule}</span>
     </button>
   );
 }

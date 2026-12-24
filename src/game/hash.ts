@@ -50,6 +50,7 @@ export function hashState(state: SimState): string {
     mix(state.heat.secondWinds);
     if (state.heat.toughness !== undefined) mix(state.heat.toughness);
   }
+  if (state.twist !== null) mixText(state.twist);
   mix(state.waveKills);
   mix(state.waveLeaks);
   mix(state.totalKills);

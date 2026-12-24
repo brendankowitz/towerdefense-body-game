@@ -3,11 +3,12 @@ import { CASE_BY_ID } from './content/cases';
 import { DEFENDERS, DEFENDER_ORDER } from './content/defenders';
 import { maturedFormOf, type MaturedForm } from './content/maturation';
 import { MUTATIONS } from './content/mutations';
+import { twistOf } from './content/twists';
 import {
   BODY_TEMPERATURE, FEVER_BREAK_SLOW, FEVER_LEFT, FEVER_LEFT_MAX, NAP_SECONDS, NAP_WAIT_SECONDS,
   REABSORB_REFUND, SPAWN_FIRST_DELAY, TISSUE_PIPS, TOWER_MAX_HP,
 } from './content/rules';
-import { DEFAULT_SELECTION, createSimState, hasRule } from './state';
+import { createSimState, defaultSelection, hasRule } from './state';
 import { resolveDeaths } from './systems/deaths';
 import { sumOf } from './systems/effects';
 import { canBreakFever, feverPayout, feverShare, rewardBreak, sweatOut } from './systems/heat';
@@ -33,13 +34,27 @@ export function isUnlocked(state: SimState, kind: DefenderKind): boolean {
   return state.day - 1 >= DEFENDERS[kind].unlock;
 }
 
+/** Why this cell cannot be placed at all just now, whatever it costs, or null. */
+export type Refusal = 'locked' | 'banned' | 'used' | 'full';
+
+export function refusalOf(state: SimState, kind: DefenderKind): Refusal | null {
+  if (!isUnlocked(state, kind)) return 'locked';
+  const { without, oneOfEach, cells } = twistOf(state);
+  if (without === kind) return 'banned';
+  if (oneOfEach === true && state.towers.some((tower) => tower.kind === kind)) return 'used';
+  if (cells !== undefined && state.towers.length >= cells) return 'full';
+  return null;
+}
+
 export function unlockedDefenders(state: SimState): readonly DefenderKind[] {
   return DEFENDER_ORDER.filter((kind) => isUnlocked(state, kind));
 }
 
 export function selectDefender(state: SimState, kind: DefenderKind): void {
   if (!isBuildPhase(state)) return;
-  if (!isUnlocked(state, kind)) return;
+  const refusal = refusalOf(state, kind);
+  // With the board full a cell can still be picked, to see how far it would reach.
+  if (refusal !== null && refusal !== 'full') return;
   state.selected = state.selected === kind ? null : kind;
 }
 
@@ -60,7 +75,7 @@ export function placeDefender(state: SimState, spotIndex: number): boolean {
   if (!isBuildPhase(state)) return false;
 
   const kind = state.selected;
-  if (kind === null) return false;
+  if (kind === null || refusalOf(state, kind) !== null) return false;
 
   const spot = CASE_BY_ID[state.caseId].spots[spotIndex];
   if (spot === undefined) return false;
@@ -71,6 +86,8 @@ export function placeDefender(state: SimState, spotIndex: number): boolean {
 
   state.towers.push(createTower(kind, spotIndex, spot[0], spot[1]));
   state.energy -= stats.cost;
+  // That was the only one of its kind, so there is nothing left in hand to place.
+  if (refusalOf(state, kind) === 'used') state.selected = null;
   return true;
 }
 
@@ -101,7 +118,7 @@ export function reabsorbValue(tower: Tower): number {
 /** The form the cell on this spot can still be grown into, or null. */
 export function maturationAt(state: SimState, spotIndex: number): MaturedForm | null {
   const tower = towerAt(state, spotIndex);
-  return tower === null ? null : maturationOffer(tower, state.day - 1);
+  return tower === null || twistOf(state).noGrowing === true ? null : maturationOffer(tower, state.day - 1);
 }
 
 /** Returns true when a cell was actually taken back. Build phase only. */
@@ -110,7 +127,7 @@ export function reabsorbDefender(state: SimState, spotIndex: number): boolean {
 
   const index = state.towers.findIndex((tower) => tower.spotIndex === spotIndex);
   const tower = state.towers[index];
-  if (tower === undefined) return false;
+  if (tower === undefined || twistOf(state).noTakeBacks === true) return false;
 
   state.towers.splice(index, 1);
   state.energy += reabsorbValue(tower);
@@ -122,10 +139,8 @@ export function matureDefender(state: SimState, spotIndex: number): boolean {
   if (!isBuildPhase(state)) return false;
 
   const tower = towerAt(state, spotIndex);
-  if (tower === null) return false;
-
-  const form = maturationOffer(tower, state.day - 1);
-  if (form === null) return false;
+  const form = maturationAt(state, spotIndex);
+  if (tower === null || form === null) return false;
   if (state.energy < form.cost) return false;
 
   tower.matured = true;
@@ -187,7 +202,8 @@ export function advanceToNextWave(state: SimState): void {
   state.waveIndex += 1;
   state.phase = 'build';
   state.result = null;
-  state.selected = DEFAULT_SELECTION;
+  const first = defaultSelection(state);
+  state.selected = refusalOf(state, first) === 'used' ? null : first;
 }
 
 /** "Try this case again" — a fresh board, keeping nothing but what the profile already holds. */
@@ -197,6 +213,7 @@ export function restartCase(state: SimState): SimState {
     immunity: state.immunity,
     day: state.day,
     totalKills: state.totalKills,
+    twist: state.twist,
     ...(state.heat === null ? {} : {
       heat: {
         seed: state.heat.seed, patient: state.heat.patient, kept: state.heat.kept, toughness: state.heat.toughness ?? 0,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DailyFight, DailyRecord } from '@game/daily';
+import type { DailyFight, DailyRecord, WaveMark } from '@game/daily';
 import { share, shareText, type Shared } from './share';
 
 const SHARE_WORDS: Readonly<Record<Shared, string>> = {
@@ -7,12 +7,12 @@ const SHARE_WORDS: Readonly<Record<Shared, string>> = {
 };
 
 /** How the winning try went, a wave to a square, in the shape it is shared in. */
-export function WaveMarks({ record }: { readonly record: DailyRecord }) {
-  const hurt = record.waves.filter((mark) => mark === 'hurt').length;
-  const said = `${String(record.waves.length)} waves held, ${String(hurt)} of them with tissue lost`;
+export function WaveMarks({ waves }: { readonly waves: readonly WaveMark[] }) {
+  const hurt = waves.filter((mark) => mark === 'hurt').length;
+  const said = `${String(waves.length)} waves held, ${String(hurt)} of them with tissue lost`;
   return (
     <div className="daily-marks" role="img" aria-label={said} data-testid="daily-marks">
-      {record.waves.map((mark, wave) => <span key={wave} data-mark={mark} />)}
+      {waves.map((mark, wave) => <span key={wave} data-mark={mark} />)}
     </div>
   );
 }

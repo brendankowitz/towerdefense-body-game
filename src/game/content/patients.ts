@@ -12,8 +12,6 @@ export interface Patient {
   readonly id: PatientId;
   readonly name: string;
   readonly text: string;
-  /** The part of `text` that matters to one fight by itself, where the rest is about the run. */
-  readonly inOneFight?: string;
   readonly effects: Effects;
   /** What a new body has already earned of each strain, on the scale `IMMUNITY_MAX` ends. */
   readonly immunity: Readonly<Record<StrainId, number>>;
@@ -46,7 +44,6 @@ export const PATIENTS: { readonly [K in PatientId]: Patient } = {
   toddler: {
     id: 'toddler', name: 'Toddler',
     text: 'Every clear teaches twice as much. Every case starts with one tissue already lost.',
-    inOneFight: 'Starts with one tissue already lost.',
     effects: { tissue: -1 },
     immunity: NOTHING_LEARNED,
     learns: 2,

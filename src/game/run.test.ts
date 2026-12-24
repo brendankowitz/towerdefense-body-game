@@ -4,7 +4,7 @@ import { CASE_BY_ID } from './content/cases';
 import {
   IMMUNITY_MAX, STEP_SECONDS, TISSUE_PIPS, WAVE_CLEAR_ENERGY,
 } from './content/rules';
-import { DEFAULT_SELECTION, createSimState } from './state';
+import { createSimState, defaultSelection } from './state';
 import { step } from './step';
 import { addEnemy, addTower } from './testing';
 import type { CaseId, SimState, StrainId } from './types';
@@ -91,7 +91,7 @@ describe('wave flow', () => {
     expect(state.phase).toBe('build');
     expect(state.result).toBeNull();
     expect(state.energy).toBe(banked);
-    expect(state.selected).toBe(DEFAULT_SELECTION);
+    expect(state.selected).toBe(defaultSelection(state));
   });
 
   it('refuses to advance while the wave is still running', () => {

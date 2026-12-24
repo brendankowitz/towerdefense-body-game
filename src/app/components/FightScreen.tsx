@@ -2,10 +2,12 @@ import { IonContent, IonPage } from '@ionic/react';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  breakFever, placeDefender, selectDefender, startWave, takeNap, toggleSpeed, towerAt,
+  breakFever, placeDefender, refusalOf, selectDefender, startWave, takeNap, toggleSpeed, towerAt,
 } from '@game/commands';
 import { CASE_BY_ID, caseHasRule, ruleLabels } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
+import { TWISTS } from '@game/content/twists';
+import { heatMultiplier } from '@game/score';
 import { INFLAMMATION_PER_PIP } from '@game/content/rules';
 import type { GameLoop } from '@game/loop';
 import { sumOf } from '@game/systems/effects';
@@ -53,6 +55,8 @@ interface FightScreenProps {
   readonly kept: readonly MutationId[];
   /** Where they came from. */
   readonly keptLabel: string;
+  /** Shows what the kills have scored so far, for a fight that is played for a score. */
+  readonly scored?: boolean;
   /** Null while there is no leaving. */
   readonly onLeave: (() => void) | null;
   /** What stands over the board once a wave is over. What a result means is for whoever set the fight. */
@@ -60,7 +64,7 @@ interface FightScreenProps {
 }
 
 /** The board and everything around it, for whatever the fight is part of. */
-export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, onLeave, sheet }: FightScreenProps) {
+export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, scored = false, onLeave, sheet }: FightScreenProps) {
   usePortraits();
   const rendererRef = useRef<BoardRenderer | null>(null);
   /**
@@ -124,6 +128,8 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
     loop.publish();
   };
 
+  const twist = loop.state.twist === null ? null : TWISTS[loop.state.twist];
+  const refusal = hud.selected === null ? null : refusalOf(loop.state, hud.selected);
   const definition = CASE_BY_ID[caseId];
   const region = definition.region.split(' · ')[0] ?? definition.region;
   // Said when it is both possible and worth something: a fever that can be broken, and a count
@@ -211,7 +217,8 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
               <span className="mono board-hint" data-testid="board-hint">
                 {chosen !== null ? 'TAP ELSEWHERE TO CLOSE'
                   : buildPhase
-                  ? hud.selected === null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
+                  ? refusal === 'full' ? `${String(twist?.cells)} CELLS IS ALL TODAY`
+                    : hud.selected === null || refusal !== null ? 'PICK A CELL BELOW' : 'TAP A JUNCTION TO PLACE'
                   : napWait !== null ? `NAPS AGAIN IN ${String(Math.ceil(napWait))}`
                   : isAboutToOverreact ? 'BREAK FEVER TO CALM'
                   : hud.napReady ? 'TAP A CELL TO NAP'
@@ -225,7 +232,22 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
             {kept.length > 0 && (
               <span className="fight-kept" data-testid="fight-kept">
                 <span className="mono">{keptLabel}</span>
-                {kept.map((id) => MUTATIONS[id].name).join(' · ')}
+                <span className="fight-kept-names">
+                  {[...(twist === null ? [] : [twist.name]), ...kept.map((id) => MUTATIONS[id].name)].join(' · ')}
+                </span>
+                {scored && loop.state.heat !== null && (
+                  <span
+                    className="mono fight-points" data-testid="points" role="img"
+                    aria-label={`Score ${loop.state.heat.points.toLocaleString()}${hud.phase === 'wave' ? `, kills count ${String(heatMultiplier(loop.state.heat.temperature))} times` : ''}`}
+                  >
+                    {hud.phase === 'wave' && (
+                      <span data-times={heatMultiplier(loop.state.heat.temperature)}>
+                        {`×${String(heatMultiplier(loop.state.heat.temperature))}`}
+                      </span>
+                    )}
+                    {loop.state.heat.points.toLocaleString()}
+                  </span>
+                )}
               </span>
             )}
             <PlacedCells loop={loop} chosenSpot={chosenSpot} onChoose={setChosenSpot}>
@@ -235,6 +257,7 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
                   selected={hud.selected}
                   daysElapsed={loop.state.day - 1}
                   buildPhase={buildPhase}
+                  refusalOf={twist === null ? undefined : (kind) => refusalOf(loop.state, kind)}
                   pointedAt={tip?.target.on === 'card' ? tip.target.kind : null}
                   onSelect={(kind) => { run(() => { selectDefender(loop.state, kind); }); }}
                 />
@@ -254,7 +277,13 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
                   data-tip={String(tip?.target.on === 'fever')}
                   onClick={() => { run(() => { breakFever(loop.state); }); }}
                 >
-                  {hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
+                  {twist?.noBreaks === true ? 'This fever will not break'
+                    : hud.breaksLeft === 0 ? 'No breaks left this wave'
+                    : hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
+                  {' '}
+                  {hud.breaksLeft > 0 && (
+                    <span className="mono fight-breaks" data-testid="breaks-left">{`${String(hud.breaksLeft)} left`}</span>
+                  )}
                 </button>
               ) : (
                 <button

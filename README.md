@@ -12,7 +12,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 ---
 
 <div align="center">
-<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows red, the thermometer says it is burning tissue, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
+<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows red, the thermometer says it is burning tissue, a phagocyte inhales a biofilm while another sleeps off a meal, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
 <img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent, with the vaccines that come along" />
 <img src="docs/screenshots/map-immune.png" width="24%" alt="The body map on day 6: three regions held, and a hand and a foot under attack" />
@@ -28,7 +28,8 @@ things, and five pips of tissue between the infection and the heart.
 **Every kill raises the fever.** A hotter body fights faster, and past 41° it starts to burn its own
 tissue. Break the fever and it pays you energy and slows every germ for a few seconds, more the
 hotter you let it get. Your cells stay at full speed until the slow wears off; then most of the heat is
-gone and has to be earned again. When to let go is the decision each wave asks for.
+gone and has to be earned again. Each wave lets you break it twice, and what you do not use is saved
+for the next. When to let go is the decision each wave asks for.
 
 **Every wave you hold but the last offers three mutations, and you keep one** for the rest of the case: phagocytes
 that hold twice as much, tagged germs that burst when they die, a broken fever that hurts everything
@@ -77,18 +78,24 @@ keeps outbreaks away. A body that starts with two or more also has one fight lef
 is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
 ready. Lose that fight and the body is lost, but the vaccines are not.
 
-**The daily is one fight, the same for everybody on the same version.** Each day brings one case, one patient and one mutation
-that works from the start, with every cell on offer. It costs your own body nothing. Try as often as you like; a try is
-spent when the first wave starts. Win to keep a streak going, and share how it went without giving
-away how you did it. The date is the seed, so there is no server and nothing about you is sent anywhere. It opens
-after your first fight, or once you skip its tips.
+**The daily is one fight, the same for everybody on the same version.** Each day brings one case, one
+mutation that works from the start, and one rule that changes how you play: no phagocytes, three cells,
+one of each, no growing, no take-backs, a fixed budget, or a fever that cannot be broken. The same rule
+never comes two days running. It costs your own body nothing. Try as often as you like; a try is spent
+when the first wave starts.
+
+**A daily is played for a score.** A germ killed in a fever is worth double, and triple once the fever
+burns, so the points are where the danger is. Tissue and energy left at the end count too. Win to keep a
+streak going, then play again to beat your best, and share it without giving away how you did it. The
+date is the seed, so there is no server and nothing about you is sent anywhere. The daily opens after
+your first fight, or once you skip its tips.
 
 <div align="center">
 <img src="docs/screenshots/map.png" width="19%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="19%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
 <img src="docs/screenshots/fight-build.png" width="19%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
-<img src="docs/screenshots/fight-wave.png" width="19%" alt="A wave in progress: an antibody strikes staph in the vessel with lightning while a phagocyte inhales one" />
-<img src="docs/screenshots/daily.png" width="19%" alt="A daily fight won on the second try: a square for each wave, a streak of three, and the patient and mutation everybody has that day" />
+<img src="docs/screenshots/fight-wave.png" width="19%" alt="A wave in progress: two phagocytes inhale tagged staph out of the vessel, and the button says what breaking the fever would pay and how many breaks are left" />
+<img src="docs/screenshots/daily.png" width="19%" alt="A daily fight won on the second try: the rule of the day, a square for each wave, the best score to beat, and a streak of three" />
 </div>
 <div align="center">
 <img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
@@ -113,6 +120,7 @@ npm run sweep:maturation   # the same boards again under three maturation polici
 
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
 npx vitest run --config tests/sweep/vitest.heat.config.ts heat.sweep
+npx vitest run --config tests/sweep/vitest.heat.config.ts daily.sweep   # every daily rule on every case, and the scores
 
 # whole runs of it, for one patient; RUN_PLAYER=weak plays them badly,
 # and RUN_VACCINES=3 starts the body with that many vaccines
@@ -174,28 +182,30 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
 | forearm | 16.1% | 11.3% | sinus | 13.3% | 13.1% |
-| throat | 14.2% | 1.7% | bronchitis | 13.2% | 3.7% |
-| stomach | 7.9% | 1.3% | relapse | 17.7% | 6.8% |
-| hand | 16.4% | 5.1% | vesper | 16.0% | 15.9% |
+| throat | 12.1% | 1.7% | bronchitis | 7.1% | 3.7% |
+| stomach | 7.9% | 1.3% | relapse | 14.8% | 6.8% |
+| hand | 15.2% | 5.1% | vesper | 16.0% | 15.9% |
 | blister | 4.9% | 2.0% | heart | 25.9% | 19.8% |
-| measles | 6.0% | 1.5% | | | |
+| measles | 3.5% | 1.5% | | | |
 
 The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
-starts there, and it is where a player learns the fever. The hand, relapse, vesper and heart are over
-it too, and blister just under. Waiting for 41°, where the fever starts to
-burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
+starts there, and it is where a player learns the fever. Vesper and heart are over it too, hand is just
+over, and blister and measles are under. Each wave brings two breaks, and that player never holds one
+back for later. Waiting for 41°, where the fever starts to burn, was better still on vesper (21.8%) and
+heart (28.7%) when it was last measured, before breaks were limited.
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
 leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two
 phagocytes in their best spots won 57 fights of 60.
 
 Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
-4 to 7 points on relapse, vesper and heart.
+4 to 7 points on relapse, vesper and heart, measured before breaks were limited.
 
-Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
-fevers wins every run, in 18 to 22 fights; one who places cells at random and never breaks a fever
-wins one in five or fewer, depending on whose body it is. On a later body that starts with three
-vaccines, the first wins about nine runs in ten and the second about one in four.
+Whole runs are measured too, last before breaks were limited. In the patients sweep, a player who
+brings a good board and breaks fevers wins every run, in 18 to 22 fights; one who places cells at
+random and never breaks a fever wins one in five or fewer, depending on whose body it is. On a later
+body that starts with three vaccines, the first wins about nine runs in ten and the second about one
+in four.
 
 ## Layout
 
@@ -246,14 +256,15 @@ first seven boards had in common.
 
 - **Poison stacks per enemy in range**, and that was never a decision — it is emergent from a
   loop rather than chosen.
-- **The last cases are easier than the target.** Relapse, vesper and heart clear on 17 to 26% of
+- **The last cases are easier than the target.** Vesper and heart clear on 16 and 26% of
   boards for a player who breaks fevers, and on more for one who also grows cells.
 - **On vesper, when to break decides whether it pays.** At 40.5° it is no better than never breaking.
 - **Vaccines hardly change a weak player's odds.** With three of them the germs at the last stand cancel
   most of what they give, and a good player still wins nine later bodies in ten.
 - **The throat still leaves energy over.** On day 2 no cell can be grown yet, and its winners finish
   with about 1,300. Winners of the other virus cases who grow their cells finish with 740 to 790.
-- **iOS has been built for a simulator** — see below. A physical iPhone has not run it.
+- **The iPhone app is on TestFlight** and runs on a real iPhone. Its frame rate, heat and battery have not
+  been measured.
 
 ## Prerequisites
 
@@ -318,9 +329,9 @@ Verified:
   changed a test element's computed padding from `0px`/`0px` to `59px`/`34px`. This is a
   substitute for a device test, not equivalent to one.
 
-The simulator run for this project is recorded on the pull request that adds `ios/`. A physical
-iPhone has not run the app. WKWebView performance under real gameplay load is unmeasured, and
-Capacitor `Preferences` on a device is still the native bridge rather than the web fallback.
+The simulator run for this project is recorded on the pull request that adds `ios/`. The app
+also runs on a real iPhone, from TestFlight. Its performance there under real gameplay load is unmeasured,
+and so is whether progress survives an update.
 
 ## Deploying
 
@@ -336,7 +347,7 @@ Added to a phone's Home Screen, the site opens full screen with its own icon, al
 still needs a connection to open. iOS keeps its storage apart from Safari's, so a game begun in Safari
 does not come along.
 
-The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board, for
-the web and for the iPhone app; commit what it writes to `public/` and `ios/`. `npm run portraits` does the same for the faces on the screens
-outside the board: run it when a character changes. Set `CHROMIUM_PATH` to use a browser other than
-Playwright's own.
+The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the
+board, for the web and for the iPhone app; commit what it writes to `public/` and `ios/`. `npm run
+portraits` does the same for the faces on the screens outside the board: run it when a character
+changes. Set `CHROMIUM_PATH` to use a browser other than Playwright's own.

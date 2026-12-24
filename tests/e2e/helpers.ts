@@ -168,3 +168,17 @@ export async function playFast(page: Page): Promise<void> {
 export async function playSlow(page: Page): Promise<void> {
   await page.evaluate(() => { document.documentElement.dataset['pace'] = 'slow'; });
 }
+
+/**
+ * Stops the calendar on the evening of a day, from the next page opened. Only the calendar: Playwright's
+ * own clock takes the timers over as well, and `playFast` runs on those.
+ */
+export async function stopAt(page: Page, key: string): Promise<void> {
+  await page.addInitScript((evening) => {
+    const RealDate = Date;
+    window.Date = new Proxy(RealDate, {
+      construct: (target, given: unknown[]) => Reflect.construct(target, given.length === 0 ? [evening] : given) as Date,
+      get: (target, name) => (name === 'now' ? () => new RealDate(evening).getTime() : Reflect.get(target, name) as unknown),
+    });
+  }, `${key}T18:00:00`);
+}

@@ -335,6 +335,20 @@
   color: var(--muted);
 }
 
+.fight .fight-breaks {
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: oklch(0 0 0 / 0.16);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 350px) {
+  .fight .fight-primary[data-fever] { font-size: 15px; }
+  .fight .fight-breaks { margin-left: 6px; padding-inline: 6px; }
+}
+
 .fight .fight-primary:active {
   opacity: 0.85;
 }
@@ -550,6 +564,33 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
+}
+
+.fight-kept-names {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fight-kept .mono.fight-points {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Told apart by the number first: the colour only says it louder. */
+.fight-points [data-times='2'],
+.fight-points [data-times='3'] {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--fever);
+  color: var(--screen-paper);
+}
+
+.fight-points [data-times='3'] {
+  background: var(--threat);
 }
 
 .fight-kept .mono {
