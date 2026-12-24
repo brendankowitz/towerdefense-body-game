@@ -3,6 +3,7 @@ import { CASES, CASE_BY_ID } from '../../src/game/content/cases';
 import { DEFENDERS, DEFENDER_BLURBS, DEFENDER_ORDER } from '../../src/game/content/defenders';
 import { maturedChanges, maturedFormOf } from '../../src/game/content/maturation';
 import { BUILD_SPOT_RADIUS, REABSORB_REFUND } from '../../src/game/content/rules';
+import { nodeOf } from '../../src/game/front';
 import type { Point } from '../../src/game/types';
 import { createFreshProfile } from '../../src/game/progression';
 import type { Page } from '@playwright/test';
@@ -161,7 +162,7 @@ test('maturing a cell charges the growth and renames it', async ({ page }) => {
   await seedProfile(page, {
     ...fresh,
     cleared: CASES.slice(0, grown.unlock).map((c) => c.id),
-    front: { ...fresh.front, day: grown.unlock + 1 },
+    front: { ...fresh.front, day: grown.unlock + 1, infected: [nodeOf(definition.id)] },
   });
   await openCase(page, definition.id);
   await placeCell(page, definition.id, 'phago', 2);

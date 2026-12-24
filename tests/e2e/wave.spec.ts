@@ -81,9 +81,12 @@ const WANTED: readonly MutationId[] = [
   'kissOfDeath', 'messyEater', 'slowBurn', 'longArms', 'boilingPoint', 'scarTissue', 'stemCells',
 ];
 
-test('clearing a case banks the reward and the clear survives a reload', async ({ page }) => {
+test('clearing a case banks the reward and the clear survives Back and a reload', async ({ page }) => {
   test.setTimeout(600_000);
-  await openCase(page, 'forearm');
+  await playFast(page);
+  await page.goto('/');
+  await onScreen(page, 'pick-forearm').click();
+  await onScreen(page, 'get-in-there').click();
 
   await onScreen(page, 'speed').click();
   await expect(onScreen(page, 'speed')).toHaveText('2×');
@@ -103,6 +106,10 @@ test('clearing a case banks the reward and the clear survives a reload', async (
     else await onScreen(page, 'result-cta').click();
   }
 
+  await expect(page).toHaveURL('/');
+  await expect(onScreen(page, 'held-count')).toHaveText(/^1 \//);
+  // Back leads to the brief the fight was opened from, and there is nothing left to fight for there.
+  await page.goBack();
   await expect(page).toHaveURL('/');
   await expect(onScreen(page, 'held-count')).toHaveText(/^1 \//);
   await page.reload();
@@ -145,6 +152,9 @@ test.describe('the end of a later body', () => {
       else await onScreen(page, 'result-cta').click();
     }
 
+    await expect(page).toHaveURL('/');
+    await expect(onScreen(page, 'run-won')).toBeVisible();
+    await page.goBack();
     await expect(page).toHaveURL('/');
     await expect(onScreen(page, 'run-won')).toBeVisible();
     await page.reload();

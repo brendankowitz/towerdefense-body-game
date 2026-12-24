@@ -1,7 +1,7 @@
-import { IonContent, IonPage } from '@ionic/react';
+import { IonContent, IonPage, useIonViewDidEnter } from '@ionic/react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import { CASES, CASE_BY_ID } from '@game/content/cases';
-import { isFinalStand, isLastStand } from '@game/front';
+import { hotCases, isFinalStand, isLastStand, isRunLost, isRunWon } from '@game/front';
 import { blocksAmnesia } from '@game/progression';
 import { immunityFor } from '@game/state';
 import type { CaseId } from '@game/types';
@@ -23,6 +23,13 @@ export function BriefPage() {
   const history = useHistory();
   const { profile } = useProfile();
   usePortraits();
+
+  // Back from the map comes here once the fight is over: to a region already held, or to a run that has
+  // ended. Not a `Redirect`, and not before the page
+  // has arrived: Ionic is still bringing it in, and sent elsewhere halfway it is left showing nothing.
+  const { front } = profile;
+  const isOver = isCaseId(caseId) && (isRunLost(front) || isRunWon(front) || !hotCases(front).includes(caseId));
+  useIonViewDidEnter(() => { if (isOver) history.replace('/'); }, [isOver, history]);
 
   if (!isCaseId(caseId)) return <Redirect to="/" />;
   const definition = isLastStand(caseId) && isFinalStand(profile.front)
