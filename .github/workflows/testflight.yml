@@ -210,7 +210,9 @@ jobs:
             echo "altool exited ${status}."
             exit 1
           fi
-          if grep -q 'ERROR' "$LOG"; then
+          # In case altool exits 0 after a failed upload. Errors can read "ERROR ITMS-...", "ERROR:"
+          # or "Error:". The success line, "No errors uploading", must not match.
+          if grep -qE 'ERROR|(^|[^A-Za-z])[Ee]rror:' "$LOG"; then
             echo "altool printed an error."
             exit 1
           fi
