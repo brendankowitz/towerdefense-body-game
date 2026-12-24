@@ -6,6 +6,26 @@
   gap: 8px;
 }
 
+.map-daily-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.map-daily-rule {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* On a short map the body reaches up beside the button, and a longer one would cover a lung. */
+@media (max-width: 380px), (max-height: 740px) {
+  .map-daily-rule {
+    display: none;
+  }
+}
+
 .daily-dot {
   width: 9px;
   height: 9px;
@@ -31,6 +51,40 @@
   background: color-mix(in oklch, var(--energy) 16%, transparent);
   font-size: 15px;
   font-weight: 600;
+  color: var(--ink);
+}
+
+.daily-how {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.daily-best {
+  flex-basis: 100%;
+  font-size: 22px;
+}
+
+.daily-sum {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.daily-sum div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.daily-sum dt {
+  color: var(--muted);
+}
+
+.daily-sum dd {
+  margin: 0;
   color: var(--ink);
 }
 

@@ -1,5 +1,6 @@
 import { callArrivals, stepArrivals } from './arrivals';
 import { ARRIVALS_ENABLED, WAVE_CLEAR_ENERGY } from './content/rules';
+import { twistOf } from './content/twists';
 import { acquireHolds, runDefenders } from './systems/damage';
 import { resolveDeaths } from './systems/deaths';
 import { applyDormantWake, applyWoundBleed } from './systems/hazards';
@@ -42,7 +43,7 @@ function endWave(state: SimState): void {
 
   state.phase = 'built';
   state.result = 'wave';
-  state.energy += WAVE_CLEAR_ENERGY;
+  if (twistOf(state).budget === undefined) state.energy += WAVE_CLEAR_ENERGY;
   dealMutations(state);
 }
 

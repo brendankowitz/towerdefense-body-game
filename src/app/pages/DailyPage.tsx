@@ -3,12 +3,11 @@ import { IonContent, IonPage } from '@ionic/react';
 import { Redirect, useHistory } from 'react-router-dom';
 import { CASE_BY_ID } from '@game/content/cases';
 import { MUTATIONS } from '@game/content/mutations';
-import { PATIENTS } from '@game/content/patients';
-import { dailyFight, dayOn, isWonOn, recordOn, streakOn } from '@game/daily';
+import { TWISTS } from '@game/content/twists';
+import { dailyFight, dayAfter, dayOn, isWonOn, recordOn, streakOn } from '@game/daily';
 import { ComingThrough, RuleCards } from '@app/components/CaseFacts';
 import { CasePoster } from '@app/components/CasePoster';
 import { CellPortrait } from '@app/components/CellPortrait';
-import { PatientPortrait } from '@app/components/PatientPortrait';
 import { ShareButton, WaveMarks } from '@app/daily/DailyWin';
 import { useDailyRecord } from '@app/daily/dailyStore';
 import { useDailyOpen } from '@app/daily/useDailyOpen';
@@ -47,7 +46,7 @@ export function DailyPage() {
 
   const fight = dailyFight(today);
   const definition = CASE_BY_ID[fight.caseId];
-  const patient = PATIENTS[fight.patient];
+  const twist = TWISTS[fight.twist];
   const gift = MUTATIONS[fight.gift];
   const record = recordOn(stored, today);
   const won = isWonOn(stored, today);
@@ -63,15 +62,16 @@ export function DailyPage() {
             <div className="daily-head">
               <div className="screen-title">
                 <span className="mono kicker" data-testid="daily-number">{`DAILY ${String(fight.number)}`}</span>
-                <h2 className="screen-heading">{definition.title}</h2>
-                <p className="screen-lede">The same fight for everyone. Your own body is not at risk.</p>
-                <span className="daily-next" data-testid="daily-next">{`Next one in ${left}`}</span>
+                <h2 className="screen-heading" data-testid="daily-twist">{twist.name}</h2>
+                <p className="screen-lede">{twist.text}</p>
+                <span className="daily-next" data-testid="daily-next">{won ? `Next: ${TWISTS[dailyFight(dayAfter(today)).twist].name}, in ${left}` : `Next one in ${left}`}</span>
               </div>
               <CasePoster definition={definition} size={72} beaten={won} />
             </div>
 
             <div className="daily-score" data-testid="daily-score" data-won={won}>
-              {hasResult && <WaveMarks record={record} />}
+              {hasResult && <WaveMarks waves={record.waves} />}
+              {record.best > 0 && <span className="mono daily-best" data-testid="daily-best">{`Best ${record.best.toLocaleString()}`}</span>}
               <span>
                 {won
                   ? hasResult ? `Won on try ${String(record.tries)}` : 'Won'
@@ -80,15 +80,13 @@ export function DailyPage() {
               <span>{streak > 0 ? `${String(streak)} in a row` : 'Win to start a streak'}</span>
             </div>
 
+            <p className="daily-how">
+              A germ killed in a fever scores double, and triple once it burns. Tissue and energy you keep count too.
+              Everyone has the same fight, and your own body is not at risk.
+            </p>
+
             <section>
-              <span className="mono kicker">TODAY ONLY</span>
-              <div className="row row-stacked" data-testid="daily-patient">
-                <PatientPortrait patient={fight.patient} size={42} />
-                <div className="row-text">
-                  <span className="row-name">{patient.name}</span>
-                  <span className="row-note">{patient.inOneFight ?? patient.text}</span>
-                </div>
-              </div>
+              <span className="mono kicker">YOURS TODAY</span>
               <div className="row row-stacked" data-testid="daily-gift">
                 <CellPortrait kind={gift.kind} size={42} alive />
                 <div className="row-text">
@@ -98,21 +96,19 @@ export function DailyPage() {
               </div>
             </section>
 
+            <span className="mono kicker">{`WHERE: ${definition.title.toUpperCase()}`}</span>
             <RuleCards definition={definition} />
             <ComingThrough definition={definition} />
           </div>
 
           <footer className="screen-footer">
-            {won
-              ? hasResult && <ShareButton fight={fight} record={record} />
-              : (
-                <button
-                  type="button" className="primary" data-testid="daily-fight"
-                  onClick={() => { history.push('/daily/fight'); }}
-                >
-                  {record.tries === 0 ? 'Fight' : 'Try again'}
-                </button>
-              )}
+            {hasResult && <ShareButton fight={fight} record={record} />}
+            <button
+              type="button" className={hasResult ? 'secondary' : 'primary'} data-testid="daily-fight"
+              onClick={() => { history.push('/daily/fight'); }}
+            >
+              {won ? record.best > 0 ? 'Beat your score' : 'Play for a score' : record.tries === 0 ? 'Fight' : 'Try again'}
+            </button>
             <button type="button" className="secondary" onClick={() => { history.push('/'); }}>
               Back to the body
             </button>

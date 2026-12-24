@@ -76,7 +76,7 @@ async function openMap(page: Page, key: string): Promise<void> {
   await seedProfile(page, createFreshProfile());
 }
 
-test('a daily is lost, tried again, won and settled for the day, and the run is not touched', async ({ page }) => {
+test('a daily is lost, tried again, won with a score to beat, and the run is not touched', async ({ page }) => {
   test.setTimeout(120_000);
   const { fight, board } = findWin();
   await playFast(page);
@@ -105,12 +105,19 @@ test('a daily is lost, tried again, won and settled for the day, and the run is 
   }
   await expect(onScreen(page, 'result-kicker')).toHaveText(`DAILY ${String(fight.number)} WON`);
   await expect(onScreen(page, 'daily-tries')).toHaveText('2');
+  const points = (await onScreen(page, 'result-title').textContent())?.replace(' points', '') ?? '';
+  expect(points).toMatch(/^[1-9]/);
   await expect(onScreen(page, 'daily-marks').locator('span')).toHaveCount(waves);
   await onScreen(page, 'result-leave').click();
   await expect(onScreen(page, 'daily-score')).toHaveAttribute('data-won', 'true');
 
-  // Settled: there is no fighting it again today, and tomorrow is another one.
-  await page.goto('/daily/fight');
+  // The win stands however another go at the score turns out, and tomorrow is another fight.
+  await expect(onScreen(page, 'daily-best')).toHaveText(`Best ${points}`);
+  await onScreen(page, 'daily-fight').click();
+  await onScreen(page, 'start-wave').click();
+  await expect(onScreen(page, 'result-kicker')).toContainText('LOST', { timeout: 30_000 });
+  await onScreen(page, 'result-leave').click();
+  await expect(onScreen(page, 'daily-best')).toHaveText(`Best ${points}`);
   await expect(onScreen(page, 'daily-share')).toBeVisible();
   await page.goto('/');
   await expect(onScreen(page, 'daily')).toHaveAttribute('data-won', 'true');

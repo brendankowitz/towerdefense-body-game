@@ -12,7 +12,7 @@ Cuts, flu, food poisoning — you place the cells and hold the region.
 ---
 
 <div align="center">
-<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows red, the thermometer says it is burning tissue, phagocytes inhale germs, and the big button offers energy for breaking the fever" />
+<img src="docs/screenshots/fever.png" width="24%" alt="A fever at its height: the board glows red, the thermometer says it is burning tissue, a phagocyte inhales a biofilm while another sleeps off a meal, and the big button offers energy for breaking the fever" />
 <img src="docs/screenshots/mutation.png" width="24%" alt="Between waves, a choice of one mutation out of three" />
 <img src="docs/screenshots/patients.png" width="24%" alt="Choosing whose body to defend: an ordinary body, a marathoner, a toddler or a grandparent, with the vaccines that come along" />
 <img src="docs/screenshots/map-immune.png" width="24%" alt="The body map on day 6: three regions held, and a hand and a foot under attack" />
@@ -78,18 +78,24 @@ keeps outbreaks away. A body that starts with two or more also has one fight lef
 is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
 ready. Lose that fight and the body is lost, but the vaccines are not.
 
-**The daily is one fight, the same for everybody on the same version.** Each day brings one case, one patient and one mutation
-that works from the start, with every cell on offer. It costs your own body nothing. Try as often as you like; a try is
-spent when the first wave starts. Win to keep a streak going, and share how it went without giving
-away how you did it. The date is the seed, so there is no server and nothing about you is sent anywhere. It opens
-after your first fight, or once you skip its tips.
+**The daily is one fight, the same for everybody on the same version.** Each day brings one case, one
+mutation that works from the start, and one rule that changes how you play: no phagocytes, three cells,
+one of each, no growing, no take-backs, a fixed budget, or a fever that cannot be broken. The same rule
+never comes two days running. It costs your own body nothing. Try as often as you like; a try is spent
+when the first wave starts.
+
+**A daily is played for a score.** A germ killed in a fever is worth double, and triple once the fever
+burns, so the points are where the danger is. Tissue and energy left at the end count too. Win to keep a
+streak going, then play again to beat your best, and share it without giving away how you did it. The
+date is the seed, so there is no server and nothing about you is sent anywhere. The daily opens after
+your first fight, or once you skip its tips.
 
 <div align="center">
 <img src="docs/screenshots/map.png" width="19%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="19%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
 <img src="docs/screenshots/fight-build.png" width="19%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
-<img src="docs/screenshots/fight-wave.png" width="19%" alt="A wave in progress: an antibody strikes staph in the vessel with lightning while a phagocyte inhales one" />
-<img src="docs/screenshots/daily.png" width="19%" alt="A daily fight won on the second try: a square for each wave, a streak of three, and the patient and mutation everybody has that day" />
+<img src="docs/screenshots/fight-wave.png" width="19%" alt="A wave in progress: two phagocytes inhale tagged staph out of the vessel, and the button says what breaking the fever would pay and how many breaks are left" />
+<img src="docs/screenshots/daily.png" width="19%" alt="A daily fight won on the second try: the rule of the day, a square for each wave, the best score to beat, and a streak of three" />
 </div>
 <div align="center">
 <img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
@@ -114,6 +120,7 @@ npm run sweep:maturation   # the same boards again under three maturation polici
 
 # the game as shipped, with the fever and the draft, on 200 random boards a case (~2 min)
 npx vitest run --config tests/sweep/vitest.heat.config.ts heat.sweep
+npx vitest run --config tests/sweep/vitest.heat.config.ts daily.sweep   # every daily rule on every case, and the scores
 
 # whole runs of it, for one patient; RUN_PLAYER=weak plays them badly,
 # and RUN_VACCINES=3 starts the body with that many vaccines
@@ -340,7 +347,7 @@ Added to a phone's Home Screen, the site opens full screen with its own icon, al
 still needs a connection to open. iOS keeps its storage apart from Safari's, so a game begun in Safari
 does not come along.
 
-The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board, for
-the web and for the iPhone app; commit what it writes to `public/` and `ios/`. `npm run portraits` does the same for the faces on the screens
-outside the board: run it when a character changes. Set `CHROMIUM_PATH` to use a browser other than
-Playwright's own.
+The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the
+board, for the web and for the iPhone app; commit what it writes to `public/` and `ios/`. `npm run
+portraits` does the same for the faces on the screens outside the board: run it when a character
+changes. Set `CHROMIUM_PATH` to use a browser other than Playwright's own.

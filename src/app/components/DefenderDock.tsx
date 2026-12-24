@@ -1,9 +1,13 @@
 import { DEFENDERS, DEFENDER_ORDER } from '@game/content/defenders';
+import type { Refusal } from '@game/commands';
 import type { DefenderKind } from '@game/types';
 import { CellPortrait, cellColor } from './CellPortrait';
 
 /** The face, at the size its body is about a fingertip's width across. */
 const PORTRAIT_SIZE = 38;
+
+/** What a card says in place of its price when the daily's rule has taken the cell off the board. */
+const REFUSED: Readonly<Partial<Record<Refusal, string>>> = { banned: 'OFF', used: 'USED' };
 
 interface DefenderDockProps {
   readonly energy: number;
@@ -21,17 +25,21 @@ interface DefenderDockProps {
   readonly buildPhase: boolean;
   /** The card a tip of the first fight is about, if one is. */
   readonly pointedAt?: DefenderKind | null;
+  /** What the daily's rule has to say about a cell. Absent outside one. */
+  readonly refusalOf?: ((kind: DefenderKind) => Refusal | null) | undefined;
   readonly onSelect: (kind: DefenderKind) => void;
 }
 
 export function DefenderDock({
-  energy, selected, daysElapsed, buildPhase, pointedAt = null, onSelect,
+  energy, selected, daysElapsed, buildPhase, pointedAt = null, refusalOf, onSelect,
 }: DefenderDockProps) {
   return (
     <div className="dock">
       {DEFENDER_ORDER.map((kind) => {
         const stats = DEFENDERS[kind];
-        const locked = daysElapsed < stats.unlock;
+        const refusal = refusalOf?.(kind) ?? null;
+        const refused = refusal === null ? undefined : REFUSED[refusal];
+        const locked = daysElapsed < stats.unlock || refused !== undefined;
         const affordable = energy >= stats.cost;
         const on = selected === kind;
         const color = cellColor(kind);
@@ -60,7 +68,7 @@ export function DefenderDock({
               data-testid={`dock-cost-${kind}`}
               data-affordable={String(!locked && affordable)}
             >
-              {locked ? 'LOCK' : String(stats.cost)}
+              {refused ?? (locked ? 'LOCK' : String(stats.cost))}
             </span>
           </button>
         );

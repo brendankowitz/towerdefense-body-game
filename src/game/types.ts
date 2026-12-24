@@ -183,6 +183,9 @@ export type MutationId =
 /** Whose body this is. See `PATIENTS`. */
 export type PatientId = 'ordinary' | 'marathoner' | 'toddler' | 'grandparent';
 
+export type TwistId =
+  | 'noPhagocytes' | 'threeCells' | 'oneOfEach' | 'noGrowing' | 'noTakeBacks' | 'fixedBudget' | 'stubbornFever';
+
 /** The fever and the draft: everything a case carries only when it is played under both. */
 export interface Heat {
   /** Degrees. Rests at `BODY_TEMPERATURE`. */
@@ -209,6 +212,8 @@ export interface Heat {
   reservesSpent: number;
   tissueRegrown: number;
   secondWinds: number;
+  /** What the kills so far have scored. Nothing in the simulation reads this, so it is not in the hash. */
+  points: number;
 }
 
 /** What took a pip: a germ at the end of the vessel, the kills themselves, or too hot a fever. */
@@ -258,6 +263,8 @@ export interface SimState {
 
   /** Seconds of slowed bodies left. Bought by breaking a fever. */
   fever: number;
+  /** The daily's rule for this fight, or null: a run has none. */
+  readonly twist: TwistId | null;
   /** Null on a case played without the temperature and the draft. Only sweeps and tests play one. */
   heat: Heat | null;
 

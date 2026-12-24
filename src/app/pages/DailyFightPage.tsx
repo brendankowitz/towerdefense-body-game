@@ -3,10 +3,13 @@ import { IonPage } from '@ionic/react';
 import { Redirect, useHistory } from 'react-router-dom';
 import { advanceToNextWave, takeMutation } from '@game/commands';
 import { CASE_BY_ID } from '@game/content/cases';
+import { TWISTS } from '@game/content/twists';
 import {
-  dailyFight, dailyInput, dayKey, dayOn, isWonOn, recordOn, startTry, streakOn, waveMarks, winDaily, winOf, type DailyFight, type DailyRecord,
+  dailyFight, dailyInput, dayAfter, dayKey, dayOn, recordOn, startTry, streakOn, waveMarks, winDaily, winOf,
+  type DailyFight, type DailyRecord,
 } from '@game/daily';
 import { GameLoop } from '@game/loop';
+import { scoreOf } from '@game/score';
 import { createSimState } from '@game/state';
 import type { SimState } from '@game/types';
 import { FightScreen } from '@app/components/FightScreen';
@@ -47,15 +50,18 @@ function Try({ fight, onAgain }: TryProps) {
   if (isHeld && lostByWave.length === hud.waveIndex) setLostByWave([...lostByWave, lostSoFar(loop.state)]);
   const isWon = hud.result === 'case' && lostByWave.length === hud.waveCount;
   useEffect(() => {
-    if (isWon) updateDaily((record) => winDaily(record, fight.key, waveMarks(lostByWave)));
-  }, [isWon, lostByWave, fight.key]);
+    if (isWon) updateDaily((record) => winDaily(record, fight.key, waveMarks(lostByWave), scoreOf(loop.state).total));
+  }, [isWon, lostByWave, fight.key, loop]);
 
   // Held from the moment it is won: another tab can move the stored record on to the next day, and must not
   // take this result off the screen.
+  const [bestBefore] = useState(() => (stored === null ? 0 : recordOn(stored, fight.key).best));
   const [winner, setWinner] = useState<DailyRecord | null>(null);
   if (isWon && winner === null && stored !== null) {
     const mine = recordOn(stored, fight.key);
-    setWinner(isWonOn(mine, fight.key) ? mine : winOf(mine, fight.key, waveMarks(lostByWave)));
+    const { total } = scoreOf(loop.state);
+    const kept = winDaily(mine, fight.key, waveMarks(lostByWave), total);
+    setWinner(kept.lastWon === fight.key ? kept : winOf(mine, fight.key, waveMarks(lostByWave), total));
   }
   const record = winner ?? (stored === null ? null : recordOn(stored, fight.key));
   // Replaced for the reason `FightPage` gives: a page pushed over is kept, and the fight would play on in it.
@@ -70,6 +76,7 @@ function Try({ fight, onAgain }: TryProps) {
       firstFight={false}
       kept={[fight.gift]}
       keptLabel="TODAY"
+      scored
       onLeave={leave}
       sheet={(run) => {
         if (hud.result === null || record === null) return null;
@@ -82,6 +89,7 @@ function Try({ fight, onAgain }: TryProps) {
               kills={hud.waveKills}
               leaks={hud.waveLeaks}
               losses={loop.state.losses}
+              {...(TWISTS[fight.twist].budget === undefined ? {} : { waveReward: 0 })}
               caseTitle={CASE_BY_ID[fight.caseId].title}
               lastStand={false}
               finalStand={false}
@@ -97,6 +105,8 @@ function Try({ fight, onAgain }: TryProps) {
           );
         }
         const won = winner !== null;
+        const score = scoreOf(loop.state);
+        const isBest = won && score.total > bestBefore;
         if (hud.result === 'case' && !won) return null;
         return (
           <RiseSheet>
@@ -107,17 +117,25 @@ function Try({ fight, onAgain }: TryProps) {
                   : `DAILY ${String(fight.number)} · LOST ON WAVE ${String(hud.waveIndex + 1)}`}
               </span>
               <h2 className="result-title" data-testid="result-title">
-                {won ? 'Won for today.' : blame.title}
+                {won ? `${score.total.toLocaleString()} points` : blame.title}
               </h2>
               {won
-                ? <WaveMarks record={record} />
+                ? <WaveMarks waves={waveMarks(lostByWave)} />
                 : blame.cause !== null && <p className="result-cause" data-testid="result-cause">{blame.cause}</p>}
               <p className="result-body">
                 {won
-                  ? today === fight.key ? 'A new fight opens at midnight.' : 'The next fight is already open.'
+                  ? `${bestBefore === 0 ? '' : isBest ? 'Your best today! ' : `Your best today is still ${bestBefore.toLocaleString()}. `}${today === fight.key
+                    ? `Tomorrow: ${TWISTS[dailyFight(dayAfter(fight.key)).twist].name}.` : 'The next fight is already open.'}`
                   : blame.hint ?? 'The same germs come in the same order. Try another way.'}
               </p>
             </div>
+            {won && (
+              <dl className="daily-sum" data-testid="daily-sum">
+                <div><dt>Germs, worth more in a fever</dt><dd className="mono">{score.kills.toLocaleString()}</dd></div>
+                <div><dt>Tissue kept</dt><dd className="mono">{score.tissue.toLocaleString()}</dd></div>
+                <div><dt>Energy left</dt><dd className="mono">{score.energy.toLocaleString()}</dd></div>
+              </dl>
+            )}
             <div className="result-stats">
               <div className="result-stat">
                 <span className="mono result-figure" data-testid="daily-tries">{String(record.tries)}</span>
@@ -131,13 +149,12 @@ function Try({ fight, onAgain }: TryProps) {
               </div>
             </div>
             <div className="result-actions">
-              {won
-                ? <ShareButton fight={fight} record={record} />
-                : (
-                  <button type="button" className="fight-primary" data-testid="result-cta" onClick={onAgain}>
-                    Try again
-                  </button>
-                )}
+              {won && <ShareButton fight={fight} record={record} />}
+              <button
+                type="button" className={won ? 'fight-secondary' : 'fight-primary'} data-testid="result-cta" onClick={onAgain}
+              >
+                {won ? 'Beat your score' : 'Try again'}
+              </button>
               <button type="button" className="fight-secondary" data-testid="result-leave" onClick={leave}>
                 {won ? 'Done' : 'Stop for now'}
               </button>
@@ -154,12 +171,6 @@ function Tries({ stored }: { readonly stored: DailyRecord }) {
   const fightNow = (): DailyFight => dailyFight(dayOn(stored, dayKey(new Date())));
   // Read as each try begins: one begun before midnight is still about the day it began on, and the next is not.
   const [{ fight, attempt }, setTry] = useState(() => ({ fight: fightNow(), attempt: 0 }));
-  // Asked only on the way in: winning is what makes it true, and must not take the result away.
-  const [entered, setEntered] = useState(false);
-  if (!entered) {
-    if (isWonOn(stored, fight.key)) return <Redirect to="/daily" />;
-    setEntered(true);
-  }
   return <Try key={attempt} fight={fight} onAgain={() => { setTry({ fight: fightNow(), attempt: attempt + 1 }); }} />;
 }
 

@@ -1,13 +1,18 @@
 import { CASE_BY_ID } from './content/cases';
 import { PATIENTS } from './content/patients';
 import { BODY_TEMPERATURE, NAP_WAIT_SECONDS, TISSUE_PIPS } from './content/rules';
+import { twistOf } from './content/twists';
 import { compilePath } from './path';
 import type {
-  CaseId, CaseRuleKind, DefenderKind, MutationId, PatientId, SimState, StrainId, Tower,
+  CaseId, CaseRuleKind, DefenderKind, MutationId, PatientId, SimState, StrainId, Tower, TwistId,
 } from './types';
 
 /** What the dock offers before the player has chosen anything — on a new case and on a new wave. */
-export const DEFAULT_SELECTION: DefenderKind = 'phago';
+const DEFAULT_SELECTION: DefenderKind = 'phago';
+
+export function defaultSelection(state: { readonly twist: TwistId | null }): DefenderKind {
+  return twistOf(state).without === DEFAULT_SELECTION ? 'anti' : DEFAULT_SELECTION;
+}
 
 export interface SimInput {
   readonly caseId: CaseId;
@@ -20,6 +25,8 @@ export interface SimInput {
    * fixture written before MMR existed keeps building the ordinary, un-blocked case it always did.
    */
   readonly blocksAmnesia?: boolean;
+  /** The daily's rule. A run never has one. */
+  readonly twist?: TwistId | null;
   /**
    * Plays the case with the temperature and the draft, dealt from this seed. The app always
    * passes it. Absent is the game without either, which the golden run and the older sweeps measure.
@@ -79,6 +86,8 @@ export function createSimState(input: SimInput): SimState {
   const patient = input.heat?.patient ?? 'ordinary';
   const kept = input.heat?.kept ?? [];
   const given = PATIENTS[patient].effects;
+  const twist = input.twist ?? null;
+  const rule = twistOf({ twist });
   return {
     caseId: definition.id,
     rules: definition.rules.map((rule) => rule.kind),
@@ -91,16 +100,17 @@ export function createSimState(input: SimInput): SimState {
     waveIndex: 0,
     waveCount: definition.waves.length,
 
-    energy: definition.startingEnergy + (given.energy ?? 0),
+    energy: (rule.budget ?? definition.startingEnergy) + (given.energy ?? 0),
     tissue: Math.min(TISSUE_PIPS, TISSUE_PIPS + (given.tissue ?? 0)),
     losses: { through: 0, overreaction: 0, burn: 0 },
-    selected: DEFAULT_SELECTION,
+    selected: defaultSelection({ twist }),
     fast: false,
 
     fever: 0,
+    twist,
     heat: input.heat === undefined ? null : {
       temperature: BODY_TEMPERATURE, burnTimer: 0, seed: input.heat.seed, patient, kept, mutations: kept, offer: [],
-      breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0,
+      breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, points: 0,
       ...(input.heat.toughness ? { toughness: input.heat.toughness } : {}),
     },
 

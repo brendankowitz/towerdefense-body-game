@@ -772,6 +772,11 @@ export const FEVER_RELIEF_PACE = 1;
 export const FEVER_LEFT = 0.4;
 export const FEVER_LEFT_MAX = FEVER_BREAK_FROM - BODY_TEMPERATURE - 0.1;
 
+/** The daily's score: points for each energy a germ is worth, each tissue kept and each energy left over. */
+export const SCORE_PER_REWARD = 5;
+export const SCORE_PER_TISSUE = 1000;
+export const SCORE_PER_ENERGY = 1;
+
 /** Seconds past `FEVER_BURN_AT` before a pip burns, and the temperature it falls back to. */
 export const FEVER_BURN_INTERVAL = 2.4;
 export const FEVER_AFTER_BURN = 40;

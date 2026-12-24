@@ -3,6 +3,7 @@ import { unlockedDefenders } from './commands';
 import { CASES, CASE_BY_ID, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER } from './content/defenders';
 import { MUTATIONS } from './content/mutations';
+import { TWISTS, TWIST_ORDER, worksUnder } from './content/twists';
 import {
   dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, winOf, type WaveMark,
 } from './daily';
@@ -34,6 +35,20 @@ describe('the fight of a day', () => {
     }
   });
 
+  it('plays every rule, never the same one two days running, and never on a case it does not suit', () => {
+    expect(new Set(YEAR.map(({ twist }) => twist))).toEqual(new Set(TWIST_ORDER));
+    YEAR.forEach(({ twist, caseId, key }, day) => {
+      expect(twist, key).not.toBe(YEAR[day - 1]?.twist);
+      expect(TWISTS[twist].avoid ?? [], key).not.toContain(caseId);
+    });
+  });
+
+  it('never hands out a mutation that the rule leaves with nothing to do', () => {
+    for (const { twist, gift, key } of YEAR) {
+      expect(worksUnder(TWISTS[twist], gift), key).toBe(true);
+    }
+  });
+
   it('starts with its gift working and every cell on offer', () => {
     for (const fight of YEAR.slice(0, 30)) {
       const state = createSimState(dailyInput(fight));
@@ -61,45 +76,52 @@ describe('the record of it', () => {
   });
 
   it('settles a day once it is won', () => {
-    const won = winDaily(startTry(NO_DAILY, monday), monday, waves);
+    const won = winDaily(startTry(NO_DAILY, monday), monday, waves, 100);
     expect(isWonOn(won, monday)).toBe(true);
     expect(won.waves).toEqual(waves);
     expect(startTry(won, monday)).toBe(won);
-    expect(winDaily(won, monday, [])).toBe(won);
+    expect(winDaily(won, monday, [], 100)).toBe(won);
     expect(isWonOn(won, tuesday)).toBe(false);
   });
 
+  it('keeps the best score of a day that is won, with the waves it came from', () => {
+    const won = winDaily(startTry(NO_DAILY, monday), monday, waves, 100);
+    expect(winDaily(won, monday, ['whole', 'whole'], 90)).toBe(won);
+    expect(winDaily(won, monday, ['whole', 'whole'], 110)).toEqual({ ...won, waves: ['whole', 'whole'], best: 110 });
+    expect(recordOn(won, tuesday).best).toBe(0);
+  });
+
   it('builds a streak from days in a row, and keeps it alive until the day after is over', () => {
-    const one = winDaily(startTry(NO_DAILY, monday), monday, waves);
-    const two = winDaily(startTry(one, tuesday), tuesday, waves);
+    const one = winDaily(startTry(NO_DAILY, monday), monday, waves, 100);
+    const two = winDaily(startTry(one, tuesday), tuesday, waves, 100);
     expect(two.streak).toBe(2);
     expect(streakOn(two, wednesday)).toBe(2);
     expect(streakOn(two, thursday)).toBe(0);
     // Trying and failing does not end it early.
     expect(streakOn(startTry(two, wednesday), wednesday)).toBe(2);
-    expect(winDaily(startTry(two, thursday), thursday, waves).streak).toBe(1);
+    expect(winDaily(startTry(two, thursday), thursday, waves, 100).streak).toBe(1);
   });
 
   it('keeps a win when the calendar goes back a day, and is not fooled by a clock that was wrong', () => {
-    const won = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves);
+    const won = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves, 100);
     expect(dayOn(won, monday)).toBe(tuesday);
     expect(dayOn(won, tuesday)).toBe(tuesday);
     expect(dayOn(won, wednesday)).toBe(wednesday);
 
     // The day before a won one can be finished, in another tab, without undoing it.
     expect(startTry(won, monday)).toBe(won);
-    expect(winDaily(won, monday, waves)).toBe(won);
+    expect(winDaily(won, monday, waves, 100)).toBe(won);
 
-    const early = winDaily(startTry(NO_DAILY, thursday), thursday, waves);
+    const early = winDaily(startTry(NO_DAILY, thursday), thursday, waves, 100);
     expect(dayOn(early, monday)).toBe(monday);
     const back = startTry(early, monday);
     expect(isWonOn(back, thursday)).toBe(false);
-    expect(winDaily(back, monday, waves)).toMatchObject({ key: monday, tries: 1, streak: 1, lastWon: monday });
+    expect(winDaily(back, monday, waves, 100)).toMatchObject({ key: monday, tries: 1, streak: 1, lastWon: monday });
   });
 
   it('can say what a win was worth when it is not the one to store', () => {
-    const later = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves);
-    expect(winOf(later, monday, ['whole'])).toEqual({ key: monday, tries: 1, waves: ['whole'], streak: 1, lastWon: monday });
+    const later = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves, 100);
+    expect(winOf(later, monday, ['whole'], 100)).toEqual({ key: monday, tries: 1, waves: ['whole'], best: 100, streak: 1, lastWon: monday });
   });
 
   it('marks the waves that cost tissue', () => {

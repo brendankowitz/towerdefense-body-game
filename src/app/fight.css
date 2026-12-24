@@ -566,6 +566,33 @@
   color: var(--ink);
 }
 
+.fight-kept-names {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fight-kept .mono.fight-points {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Told apart by the number first: the colour only says it louder. */
+.fight-points [data-times='2'],
+.fight-points [data-times='3'] {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--fever);
+  color: var(--screen-paper);
+}
+
+.fight-points [data-times='3'] {
+  background: var(--threat);
+}
+
 .fight-kept .mono {
   font-size: 10px;
   letter-spacing: 0.1em;

@@ -15,7 +15,7 @@ const SPOT = { x: 100, y: 100 } as const;
 function heated(state: SimState, temperature: number, more: Partial<Heat> = {}): void {
   state.heat = {
     temperature, burnTimer: 0, seed: 1, patient: 'ordinary', kept: [], mutations: [], offer: [],
-    breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, ...more,
+    breaks: 0, reservesSpent: 0, tissueRegrown: 0, secondWinds: 0, points: 0, ...more,
   };
 }
 

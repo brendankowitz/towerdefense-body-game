@@ -16,10 +16,11 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 export function parseDaily(stored: string | null): DailyRecord {
   if (stored === null) return NO_DAILY;
   try {
-    const { key, tries, waves, streak, lastWon } = JSON.parse(stored) as Record<string, unknown>;
+    const { key, tries, waves, best, streak, lastWon } = JSON.parse(stored) as Record<string, unknown>;
     if (!isDay(key) || !isCount(tries) || !isCount(streak) || !(lastWon === null || isDay(lastWon))) return NO_DAILY;
     if (!Array.isArray(waves) || !waves.every((mark) => mark === 'whole' || mark === 'hurt')) return NO_DAILY;
-    return { key, tries, waves, streak, lastWon };
+    // Not there on a day that was won before there were scores.
+    return { key, tries, waves, best: isCount(best) ? best : 0, streak, lastWon };
   } catch {
     return NO_DAILY;
   }
