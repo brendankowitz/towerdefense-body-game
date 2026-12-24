@@ -1,0 +1,243 @@
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    # Standard public macOS runner for the Xcode 27 image. The -xlarge label is a paid larger runner.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: testflight
+    env:
+      BUNDLE_ID: com.brendankowitz.bodydefense
+    steps:
+      - name: Refuse any branch except main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "TestFlight uploads run only from main, not ${GITHUB_REF}."
+          exit 1
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      # Capacitor 9 needs Xcode 27. The image default moves, so the build pins 27.2.
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 27.2'
+
+      - name: Import signing certificate and profile
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+
+          SIGNING_DIR="$RUNNER_TEMP/signing"
+          CERTIFICATE_PATH="$SIGNING_DIR/build_certificate.p12"
+          PROFILE_PATH="$SIGNING_DIR/build_pp.mobileprovision"
+          PROFILE_PLIST="$SIGNING_DIR/build_pp.plist"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+
+          mkdir -p "$SIGNING_DIR"
+          printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          printf '%s' "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PROFILE_PLIST")"
+          PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PROFILE_PLIST")"
+          PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$PROFILE_PLIST")"
+          PROFILE_TEAM="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PROFILE_PLIST")"
+
+          if [[ "$PROFILE_APP_ID" != "${APPLE_TEAM_ID}.${BUNDLE_ID}" ]]; then
+            echo "Provisioning profile application identifier does not match ${BUNDLE_ID}."
+            exit 1
+          fi
+          if [[ "$PROFILE_TEAM" != "$APPLE_TEAM_ID" ]]; then
+            echo "Provisioning profile team does not match APPLE_TEAM_ID."
+            exit 1
+          fi
+
+          echo "Using provisioning profile ${PROFILE_NAME} (${PROFILE_UUID})"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -q 'Apple Distribution'; then
+            echo "Apple Distribution identity was not imported into the temporary keychain."
+            exit 1
+          fi
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          cp "$PROFILE_PATH" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          # Command-line signing settings also apply to Swift packages. Set them on the App target only.
+          PROFILE_NAME="$PROFILE_NAME" PROFILE_UUID="$PROFILE_UUID" APPLE_TEAM_ID="$APPLE_TEAM_ID" python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("ios/App/App.xcodeproj/project.pbxproj")
+          text = path.read_text()
+          marker = "\t\t504EC3181FED79650016851F /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n"
+          if marker not in text:
+              raise SystemExit("App Release signing settings were not where the workflow expected them.")
+
+          def quoted(value: str) -> str:
+              return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+          replacement = (
+              "\t\t504EC3181FED79650016851F /* Release */ = {\n"
+              "\t\t\tisa = XCBuildConfiguration;\n"
+              "\t\t\tbuildSettings = {\n"
+              "\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n"
+              '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+              "\t\t\t\tCODE_SIGN_STYLE = Manual;\n"
+              f"\t\t\t\tDEVELOPMENT_TEAM = {quoted(os.environ['APPLE_TEAM_ID'])};\n"
+              f"\t\t\t\tPROVISIONING_PROFILE = {quoted(os.environ['PROFILE_UUID'])};\n"
+              f"\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = {quoted(os.environ['PROFILE_NAME'])};\n"
+          )
+          path.write_text(text.replace(marker, replacement, 1))
+          PY
+
+          EXPORT_OPTIONS_PATH="$SIGNING_DIR/ExportOptions.plist"
+          PROFILE_NAME="$PROFILE_NAME" PROFILE_UUID="$PROFILE_UUID" EXPORT_OPTIONS_PATH="$EXPORT_OPTIONS_PATH" APPLE_TEAM_ID="$APPLE_TEAM_ID" python3 - <<'PY'
+          import os
+          import plistlib
+
+          profile_name = os.environ["PROFILE_NAME"]
+          options = {
+              "method": "app-store-connect",
+              "destination": "export",
+              "signingStyle": "manual",
+              "signingCertificate": "Apple Distribution",
+              "teamID": os.environ["APPLE_TEAM_ID"],
+              "uploadSymbols": True,
+              "manageAppVersionAndBuildNumber": False,
+              "provisioningProfiles": {
+                  os.environ["BUNDLE_ID"]: profile_name,
+              },
+          }
+          with open(os.environ["EXPORT_OPTIONS_PATH"], "wb") as handle:
+              plistlib.dump(options, handle)
+          PY
+
+          {
+            echo "KEYCHAIN_PATH=$KEYCHAIN_PATH"
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+            echo "EXPORT_OPTIONS_PATH=$EXPORT_OPTIONS_PATH"
+            echo "ARCHIVE_PATH=$RUNNER_TEMP/App.xcarchive"
+            echo "EXPORT_PATH=$RUNNER_TEMP/export"
+          } >> "$GITHUB_ENV"
+
+      - name: Archive Release build
+        run: |
+          set -euo pipefail
+          # A re-run keeps the run number, so the attempt is part of the build number.
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            -derivedDataPath ios/DerivedData \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN_PATH"
+
+      - name: Export signed IPA
+        run: |
+          set -euo pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_PATH" \
+            -exportOptionsPlist "$EXPORT_OPTIONS_PATH"
+
+          IPA_PATH="$(find "$EXPORT_PATH" -maxdepth 1 -name '*.ipa' | head -n 1)"
+          if [[ -z "$IPA_PATH" || ! -f "$IPA_PATH" ]]; then
+            echo "Signed IPA was not produced."
+            exit 1
+          fi
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+
+      - name: Upload IPA to TestFlight
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          API_KEY_PATH="$RUNNER_TEMP/signing/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          mkdir -p "$RUNNER_TEMP/signing"
+          # The environment secret stores the .p8 contents. Expand escaped newlines if needed.
+          if [[ "$APP_STORE_CONNECT_API_KEY" == *$'\n'* ]]; then
+            printf '%s\n' "$APP_STORE_CONNECT_API_KEY" > "$API_KEY_PATH"
+          else
+            printf '%b\n' "$APP_STORE_CONNECT_API_KEY" > "$API_KEY_PATH"
+          fi
+          chmod 600 "$API_KEY_PATH"
+
+          # Xcode 27.2 lists --p8-file-path, so the key is passed directly.
+          LOG="$RUNNER_TEMP/altool-upload.log"
+          set +e
+          xcrun altool --upload-package "$IPA_PATH" \
+            --api-key "$APP_STORE_CONNECT_API_KEY_ID" \
+            --api-issuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --p8-file-path "$API_KEY_PATH" \
+            >"$LOG" 2>&1
+          status=$?
+          set -e
+          cat "$LOG"
+          if [[ "$status" -ne 0 ]]; then
+            echo "altool exited ${status}."
+            exit 1
+          fi
+          if grep -q 'ERROR' "$LOG"; then
+            echo "altool printed an error."
+            exit 1
+          fi
+
+      - name: Delete temporary keychain and signing files
+        if: always()
+        run: |
+          set +e
+          KEYCHAIN_PATH="${KEYCHAIN_PATH:-$RUNNER_TEMP/app-signing.keychain-db}"
+          PROFILE_UUID="${PROFILE_UUID:-}"
+
+          security delete-keychain "$KEYCHAIN_PATH" || true
+          security list-keychain -d user -s "$HOME/Library/Keychains/login.keychain-db" || true
+
+          rm -rf "$RUNNER_TEMP/signing"
+          rm -rf "$RUNNER_TEMP/export"
+          rm -rf "$RUNNER_TEMP/App.xcarchive"
+          rm -f "$RUNNER_TEMP/altool-upload.log"
+          rm -f "$RUNNER_TEMP/build_certificate.p12"
+          rm -f "$RUNNER_TEMP/build_pp.mobileprovision"
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
+          if [[ -n "$PROFILE_UUID" ]]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+            rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          fi
+          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision
+          rm -f "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/"*.mobileprovision
+          rm -f "$HOME/.appstoreconnect/private_keys/"AuthKey_*.p8
+          rm -f ./private_keys/AuthKey_*.p8

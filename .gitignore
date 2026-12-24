@@ -37,6 +37,14 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Apple signing and App Store Connect material stays in the testflight environment.
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+AuthKey_*.p8
+
 # Logs
 *.log
 npm-debug.log*

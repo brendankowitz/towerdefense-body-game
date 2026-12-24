@@ -288,6 +288,25 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
   CODE_SIGNING_ALLOWED=NO
 ```
 
+### TestFlight
+
+The **TestFlight** workflow runs only from `main`, and only when started by hand from the Actions
+tab. It uses the `testflight` environment. Store these secrets in that environment, not as
+repository secrets:
+
+- `APPLE_TEAM_ID`
+- `APP_STORE_CONNECT_API_KEY`
+- `APP_STORE_CONNECT_API_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `BUILD_CERTIFICATE_BASE64`
+- `BUILD_PROVISION_PROFILE_BASE64`
+- `KEYCHAIN_PASSWORD`
+- `P12_PASSWORD`
+
+The workflow archives a Release build, exports a signed IPA, and uploads it with the App Store
+Connect API key. The build number is the workflow run number and the attempt number, so re-running
+a run does not repeat a build number. Local Xcode signing stays automatic.
+
 ### What has and has not been verified here
 
 Verified:
