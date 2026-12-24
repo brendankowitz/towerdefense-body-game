@@ -84,10 +84,11 @@ away how you did it. The date is the seed, so there is no server and nothing abo
 after your first fight, or once you skip its tips.
 
 <div align="center">
-<img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
-<img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
-<img src="docs/screenshots/fight-build.png" width="24%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
-<img src="docs/screenshots/fight-wave.png" width="24%" alt="A wave in progress: an antibody strikes staph in the vessel with lightning while a phagocyte inhales one" />
+<img src="docs/screenshots/map.png" width="19%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
+<img src="docs/screenshots/brief.png" width="19%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
+<img src="docs/screenshots/fight-build.png" width="19%" alt="The build phase, with a cell in place and the reach previewed at every open junction" />
+<img src="docs/screenshots/fight-wave.png" width="19%" alt="A wave in progress: an antibody strikes staph in the vessel with lightning while a phagocyte inhales one" />
+<img src="docs/screenshots/daily.png" width="19%" alt="A daily fight won on the second try: a square for each wave, a streak of three, and the patient and mutation everybody has that day" />
 </div>
 <div align="center">
 <img src="docs/screenshots/grown.png" width="19%" alt="A placed phagocyte opened: ringed on a dimmed board beside two macrophages in gold collars, with what it gains and gives up by growing" />
