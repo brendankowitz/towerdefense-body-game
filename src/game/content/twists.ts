@@ -23,8 +23,8 @@ export interface Twist {
   /** The fever cannot be broken at all. */
   readonly noBreaks?: true;
   /**
-   * Cases it is never played on. At most one of 100 random boards won them under it, on
-   * `tests/sweep/daily.sweep.ts`; or, for sinus, the case's own advice is what the rule forbids.
+   * Cases it is never played on. Random boards won about one in 50 of them under it, or fewer,
+   * on `tests/sweep/daily.sweep.ts`; or, for sinus, the case's own advice is what the rule forbids.
    */
   readonly avoid?: readonly CaseId[];
 }
@@ -40,7 +40,7 @@ export const TWISTS: Readonly<Record<TwistId, Twist>> = {
     id: 'threeCells', name: 'Three cells',
     text: 'Only three cells can stand at once. Choose which, and at which junctions.',
     cells: 3,
-    avoid: ['relapse', 'measles', 'stomach'],
+    avoid: ['relapse', 'measles', 'stomach', 'bronchitis'],
   },
   oneOfEach: {
     id: 'oneOfEach', name: 'One of each',
