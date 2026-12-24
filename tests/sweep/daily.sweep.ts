@@ -11,9 +11,9 @@ import { EVERY_GROWABLE, playBoardIn, type BoardOutcome } from './playBoard';
  *
  *   npx vitest run --config tests/sweep/vitest.heat.config.ts tests/sweep/daily.sweep.ts
  *
- * `SWEEP_BOARDS` boards a pair (60 unless told otherwise), `SWEEP_TWISTS=threeCells` for one rule. A pair
- * that random boards hardly ever win goes on that rule's `avoid` in `content/twists.ts`. With
- * `SWEEP_BREAK_AT` the player breaks fevers later or sooner, which is how the score is tuned.
+ * `SWEEP_BOARDS` boards a pair (60 unless told otherwise), `SWEEP_TWISTS=threeCells` for one rule,
+ * `SWEEP_CASES=hand,blister` for some of the cases. A pair that random boards hardly ever win goes on that
+ * rule's `avoid` in `content/twists.ts`. With `SWEEP_BREAK_AT` the player breaks fevers later or sooner, which is how the score is tuned.
  */
 const BOARDS = Number(process.env.SWEEP_BOARDS ?? '60');
 const BREAK_AT = process.env.SWEEP_BREAK_AT === undefined ? undefined : Number(process.env.SWEEP_BREAK_AT);
@@ -23,6 +23,7 @@ const ONLY = (process.env.SWEEP_TWISTS?.split(',') ?? TWIST_ORDER) as readonly T
 const YEAR = Array.from({ length: 1000 }, (_, day) =>
   dailyFight(new Date(Date.UTC(2026, 11, 23 + day)).toISOString().slice(0, 10)));
 const POOL = [...new Set(YEAR.map(({ caseId }) => caseId))];
+const CASES = process.env.SWEEP_CASES?.split(',');
 
 /** Five cells the rule lets stand together. The most of them the rule allows are bought, cheapest first. */
 function boardFor(twist: TwistId, rng: Rng): readonly DefenderKind[] {
@@ -55,7 +56,7 @@ function sample(twist: TwistId, caseId: CaseId): readonly BoardOutcome[] {
 it('can be won, whichever rule falls on whichever case', () => {
   const lost: string[] = [];
   for (const twist of ONLY) {
-    for (const caseId of POOL) {
+    for (const caseId of POOL.filter((id) => CASES?.includes(id) ?? true)) {
       const outcomes = sample(twist, caseId);
       const won = outcomes.filter(({ cleared }) => cleared);
       const scores = won.map(({ score }) => score.total).sort((a, b) => a - b);
