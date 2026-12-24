@@ -57,7 +57,7 @@ export function DailyPage() {
 
   return (
     <IonPage>
-      <IonContent fullscreen>
+      <IonContent fullscreen scrollY={false}>
         <div className="screen rise brief-screen daily-screen">
           <div className="screen-body">
             <div className="daily-head">

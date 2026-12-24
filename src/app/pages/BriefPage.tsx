@@ -44,7 +44,7 @@ export function BriefPage() {
 
   return (
     <IonPage>
-      <IonContent fullscreen>
+      <IonContent fullscreen scrollY={false}>
         <Brief
           definition={definition}
           strainClears={strainClears}

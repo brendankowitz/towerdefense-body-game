@@ -14,7 +14,7 @@ export function ImmunityPage() {
 
   return (
     <IonPage>
-      <IonContent fullscreen>
+      <IonContent fullscreen scrollY={false}>
         <Immunity
           rows={strainRows(profile)}
           vaccines={vaccineRows(profile)}

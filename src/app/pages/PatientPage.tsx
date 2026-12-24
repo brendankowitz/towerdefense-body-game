@@ -23,7 +23,7 @@ export function PatientPage() {
 
   return (
     <IonPage>
-      <IonContent fullscreen>
+      <IonContent fullscreen scrollY={false}>
         <div className="screen rise patient-screen">
           <div className="screen-body">
             <div className="screen-title">

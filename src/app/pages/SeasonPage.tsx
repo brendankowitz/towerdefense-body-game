@@ -13,7 +13,7 @@ export function SeasonPage() {
 
   return (
     <IonPage>
-      <IonContent fullscreen>
+      <IonContent fullscreen scrollY={false}>
         <Season
           day={profile.front.day}
           season={seasonRows(profile)}
