@@ -9,6 +9,7 @@ import { caseAt, heldRegionCount, hotCases, isFinalStand, isRunLost, isRunWon, w
 import { strainRows } from '@game/progression';
 import { palette } from '@theme/tokens';
 import type { BodyNodeId, CaseId } from '@game/types';
+import { DailyButton } from '@app/daily/DailyButton';
 import { BodyMap, StateDot } from '@app/components/BodyMap';
 import { CasePoster } from '@app/components/CasePoster';
 import { MapProgress } from '@app/components/MapProgress';
@@ -103,6 +104,7 @@ export function MapPage() {
 
           <div className="map-field" data-over={over}>
             <BodyMap front={front} onSelectCase={onSelectNode} />
+            <DailyButton onClick={() => { history.push('/daily'); }} />
             {/* An ended run needs no key and no way on: the ending under it says how it went. */}
             {!over && (
               <>
