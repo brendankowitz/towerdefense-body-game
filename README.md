@@ -336,7 +336,7 @@ Added to a phone's Home Screen, the site opens full screen with its own icon, al
 still needs a connection to open. iOS keeps its storage apart from Safari's, so a game begun in Safari
 does not come along.
 
-The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board;
-commit what it writes to `public/`. `npm run portraits` does the same for the faces on the screens
+The icon is the game's own phagocyte. `npm run icons` draws it again from the same code as the board, for
+the web and for the iPhone app; commit what it writes to `public/` and `ios/`. `npm run portraits` does the same for the faces on the screens
 outside the board: run it when a character changes. Set `CHROMIUM_PATH` to use a browser other than
 Playwright's own.
