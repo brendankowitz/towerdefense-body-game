@@ -280,6 +280,10 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
   CODE_SIGNING_ALLOWED=NO
 ```
 
+Pull requests and `main` also run that unsigned simulator build in CI, on the standard
+`xcode-27` runner with Xcode 27.2. The job is separate from the Linux checks. See
+`.github/workflows/ios.yml`.
+
 ### What has and has not been verified here
 
 Verified:
