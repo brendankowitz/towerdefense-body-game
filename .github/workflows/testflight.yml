@@ -230,10 +230,10 @@ jobs:
             echo "altool exited ${status}."
             exit 1
           fi
-          # In case altool exits 0 after a failed upload. Errors can read "ERROR ITMS-...", "ERROR:"
-          # or "Error:". The success line, "No errors uploading", must not match.
-          if grep -qE 'ERROR|(^|[^A-Za-z])[Ee]rror:' "$LOG"; then
-            echo "altool printed an error."
+          # In case altool exits 0 after a failed upload, ask for its success line. Looking for errors
+          # instead does not work: a good upload logs one about a resume file that is not there.
+          if ! grep -q 'UPLOAD SUCCEEDED' "$LOG"; then
+            echo "::error::altool did not report a successful upload."
             exit 1
           fi
 
