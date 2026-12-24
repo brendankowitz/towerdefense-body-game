@@ -288,6 +288,13 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
   CODE_SIGNING_ALLOWED=NO
 ```
 
+### TestFlight
+
+Distribution signing stays in repository secrets. The **TestFlight** workflow is started by hand
+from the Actions tab; it archives a Release build, exports a signed IPA, and uploads it with the
+App Store Connect API key. The build number is the workflow run number, so each upload is new.
+Local Xcode signing stays automatic.
+
 ### What has and has not been verified here
 
 Verified:
