@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import { advanceToNextWave, takeMutation } from '@game/commands';
 import { CASES, CASE_BY_ID } from '@game/content/cases';
-import { isFinalStand, isLastStand } from '@game/front';
+import { hotCases, isFinalStand, isLastStand } from '@game/front';
 import { GameLoop } from '@game/loop';
 import { blocksAmnesia, germToughness, keepOffer, lessonOf, type Profile } from '@game/progression';
 import { mixSeed } from '@game/rng';
@@ -192,8 +192,15 @@ function Fight({ caseId }: { readonly caseId: CaseId }) {
   );
 }
 
+/** Only a region under attack can be fought for. Asked on the way in, because winning is what ends that. */
+function WayIn({ caseId }: { readonly caseId: CaseId }) {
+  const { profile } = useProfile();
+  const [isHot] = useState(() => hotCases(profile.front).includes(caseId));
+  return isHot ? <Fight caseId={caseId} /> : <Redirect to="/" />;
+}
+
 export function FightPage() {
   const { caseId } = useParams<{ caseId: string }>();
   if (!isCaseId(caseId)) return <Redirect to="/" />;
-  return <Fight key={caseId} caseId={caseId} />;
+  return <WayIn key={caseId} caseId={caseId} />;
 }

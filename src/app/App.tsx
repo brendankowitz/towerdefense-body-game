@@ -21,12 +21,9 @@ const PatientPage = lazy(() => loadPage(() => import('./pages/PatientPage').then
 setupIonicReact({ mode: 'ios' });
 
 /**
- * The map is the one screen that explains why a decided run stops offering anything, so any route
- * reached by a case id has to send the player back there rather than let them wander into a case
- * through Back or a typed URL. Wrapping the route here, once, is what makes that automatic for a
- * screen added later — it inherits the guard by being declared through this rather than by
- * whoever writes it remembering to ask themselves, the way `FightPage` already redirects on a
- * case id that does not exist.
+ * The map is the one screen that explains why a decided run stops offering anything, so a fight
+ * reached through Back or a typed URL has to send the player back there. `BriefPage` does the same
+ * for itself.
  *
  * Both endings, not only the loss. A won run has no region left on fire, so the only way into a
  * case from there is a stale URL — and a fight taken from a won run would spend a day, let the
@@ -52,11 +49,9 @@ export function App() {
                 motion rules say nothing slides sideways, so the slide is the one to drop. */}
             <IonRouterOutlet animated={false}>
               <Route exact path="/" component={MapPage} />
-              <Route
-                exact
-                path="/brief/:caseId"
-                render={() => <RequireLiveRun><BriefPage /></RequireLiveRun>}
-              />
+              {/* Asks for itself whether its case can still be fought: it is kept behind the fight, and a
+                  guard that took it away there would leave Back with no page to show. */}
+              <Route exact path="/brief/:caseId" component={BriefPage} />
               <Route
                 exact
                 path="/play/:caseId"

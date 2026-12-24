@@ -4,7 +4,7 @@ import { CASES, CASE_BY_ID, caseHasRule } from './content/cases';
 import { DEFENDER_ORDER } from './content/defenders';
 import { MUTATIONS } from './content/mutations';
 import {
-  dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, type WaveMark,
+  dailyFight, dailyInput, dayKey, dayOn, isWonOn, NO_DAILY, recordOn, startTry, streakOn, waveMarks, winDaily, winOf, type WaveMark,
 } from './daily';
 import { isLastStand } from './front';
 import { createSimState } from './state';
@@ -86,11 +86,20 @@ describe('the record of it', () => {
     expect(dayOn(won, tuesday)).toBe(tuesday);
     expect(dayOn(won, wednesday)).toBe(wednesday);
 
+    // The day before a won one can be finished, in another tab, without undoing it.
+    expect(startTry(won, monday)).toBe(won);
+    expect(winDaily(won, monday, waves)).toBe(won);
+
     const early = winDaily(startTry(NO_DAILY, thursday), thursday, waves);
     expect(dayOn(early, monday)).toBe(monday);
     const back = startTry(early, monday);
     expect(isWonOn(back, thursday)).toBe(false);
     expect(winDaily(back, monday, waves)).toMatchObject({ key: monday, tries: 1, streak: 1, lastWon: monday });
+  });
+
+  it('can say what a win was worth when it is not the one to store', () => {
+    const later = winDaily(startTry(NO_DAILY, tuesday), tuesday, waves);
+    expect(winOf(later, monday, ['whole'])).toEqual({ key: monday, tries: 1, waves: ['whole'], streak: 1, lastWon: monday });
   });
 
   it('marks the waves that cost tissue', () => {

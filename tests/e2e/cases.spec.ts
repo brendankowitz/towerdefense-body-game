@@ -138,6 +138,7 @@ test('a won run cannot be reached by URL either', async ({ page }) => {
 
 for (const definition of CASES) {
   test(`${definition.id}: a cell can be placed and its wave started`, async ({ page }) => {
+    await seedProfile(page, profileWith([], definition.id));
     await openCase(page, definition.id);
     await expect(onScreen(page, 'energy')).toHaveText(String(definition.startingEnergy));
     await expect(onScreen(page, 'fight-wave'))
@@ -162,3 +163,12 @@ for (const definition of CASES) {
     }
   });
 }
+
+test('the address of a region that is not under attack leads to the map', async ({ page }) => {
+  await seedProfile(page, profileWith(['forearm'], 'throat'));
+  for (const address of ['/brief/forearm', '/play/forearm', '/play/heart']) {
+    await page.goto(address);
+    await expect(page).toHaveURL('/');
+    await expect(onScreen(page, 'pick-throat')).toBeVisible();
+  }
+});

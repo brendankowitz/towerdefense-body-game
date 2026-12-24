@@ -4,7 +4,7 @@ import { Redirect, useHistory } from 'react-router-dom';
 import { advanceToNextWave, takeMutation } from '@game/commands';
 import { CASE_BY_ID } from '@game/content/cases';
 import {
-  dailyFight, dailyInput, dayKey, dayOn, isWonOn, recordOn, startTry, streakOn, waveMarks, winDaily, type DailyFight, type DailyRecord,
+  dailyFight, dailyInput, dayKey, dayOn, isWonOn, recordOn, startTry, streakOn, waveMarks, winDaily, winOf, type DailyFight, type DailyRecord,
 } from '@game/daily';
 import { GameLoop } from '@game/loop';
 import { createSimState } from '@game/state';
@@ -50,7 +50,14 @@ function Try({ fight, onAgain }: TryProps) {
     if (isWon) updateDaily((record) => winDaily(record, fight.key, waveMarks(lostByWave)));
   }, [isWon, lostByWave, fight.key]);
 
-  const record = stored === null ? null : recordOn(stored, fight.key);
+  // Held from the moment it is won: another tab can move the stored record on to the next day, and must not
+  // take this result off the screen.
+  const [winner, setWinner] = useState<DailyRecord | null>(null);
+  if (isWon && winner === null && stored !== null) {
+    const mine = recordOn(stored, fight.key);
+    setWinner(isWonOn(mine, fight.key) ? mine : winOf(mine, fight.key, waveMarks(lostByWave)));
+  }
+  const record = winner ?? (stored === null ? null : recordOn(stored, fight.key));
   // Replaced for the reason `FightPage` gives: a page pushed over is kept, and the fight would play on in it.
   const leave = (): void => { history.replace('/daily'); };
   const blame = blameFor(loop.state.losses, words);
@@ -89,7 +96,7 @@ function Try({ fight, onAgain }: TryProps) {
             />
           );
         }
-        const won = isWonOn(record, fight.key);
+        const won = winner !== null;
         if (hud.result === 'case' && !won) return null;
         return (
           <RiseSheet>

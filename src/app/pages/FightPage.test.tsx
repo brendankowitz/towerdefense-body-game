@@ -15,7 +15,7 @@ import { applyInflammation } from '@game/systems/hazards';
 import { loseTissue } from '@game/systems/heat';
 import { isNapping } from '@game/state';
 import type { MutationId, SimState } from '@game/types';
-import { addEnemy, bodyAtFinalStand } from '@game/testing';
+import { addEnemy, bodyAtFinalStand, underAttack } from '@game/testing';
 import { STORAGE_KEY, encode } from '@progress/ProgressRepository';
 import { ProfileProvider } from '@app/state/ProfileProvider';
 import { ALLERGY_TIPS_KEY, TIPS_KEY } from '@app/tips/tipsSeen';
@@ -77,6 +77,16 @@ function LocationProbe() {
   return <span data-testid="location">{location.pathname}</span>;
 }
 
+/** Puts the sickness at the case a path opens, in the saved run or a new one, unless it is there already. */
+function seedAttack(path: string): void {
+  const definition = CASES.find(({ id }) => path.endsWith(`/${id}`));
+  if (definition === undefined) return;
+  const stored = localStorage.getItem(STORAGE_KEY);
+  const before = stored === null ? createFreshProfile() : (JSON.parse(stored) as { profile: Profile }).profile;
+  const after = underAttack(before, definition.id);
+  if (after !== before) localStorage.setItem(STORAGE_KEY, encode(after));
+}
+
 /**
  * Renders and lets the profile load and the board's asynchronous start settle. `entries` is the
  * history the page is reached through — a second entry is what gives a test somewhere to go Back
@@ -85,6 +95,7 @@ function LocationProbe() {
 async function renderFight(
   path = `/play/${CASE.id}`, entries: readonly string[] = [path],
 ): Promise<void> {
+  seedAttack(path);
   render(
     <ProfileProvider>
       {/* `initialIndex` because the history package starts at the *first* entry: without it the

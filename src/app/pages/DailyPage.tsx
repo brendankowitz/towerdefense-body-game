@@ -51,6 +51,8 @@ export function DailyPage() {
   const gift = MUTATIONS[fight.gift];
   const record = recordOn(stored, today);
   const won = isWonOn(stored, today);
+  // Gone once a later day has been tried: only the one record is kept.
+  const hasResult = won && record.tries > 0;
   const streak = streakOn(stored, today);
 
   return (
@@ -69,10 +71,10 @@ export function DailyPage() {
             </div>
 
             <div className="daily-score" data-testid="daily-score" data-won={won}>
-              {won && <WaveMarks record={record} />}
+              {hasResult && <WaveMarks record={record} />}
               <span>
                 {won
-                  ? `Won on try ${String(record.tries)}`
+                  ? hasResult ? `Won on try ${String(record.tries)}` : 'Won'
                   : record.tries === 0 ? 'Not tried yet' : `Tries so far: ${String(record.tries)}`}
               </span>
               <span>{streak > 0 ? `${String(streak)} in a row` : 'Win to start a streak'}</span>
@@ -102,7 +104,7 @@ export function DailyPage() {
 
           <footer className="screen-footer">
             {won
-              ? <ShareButton fight={fight} record={record} />
+              ? hasResult && <ShareButton fight={fight} record={record} />
               : (
                 <button
                   type="button" className="primary" data-testid="daily-fight"
