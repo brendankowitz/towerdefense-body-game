@@ -1,7 +1,7 @@
 import { FAST_MULTIPLIER, FINISHING_MULTIPLIER, STEP_SECONDS } from './content/rules';
 import { canNap } from './commands';
 import { step } from './step';
-import { canBreakFever, feverPayout } from './systems/heat';
+import { breaksLeft, canBreakFever, feverPayout } from './systems/heat';
 import type { DefenderKind, MutationId, Phase, ResultKind, SimState } from './types';
 
 /** Longer than this and the tab was backgrounded or the device stalled — the time is dropped. */
@@ -34,6 +34,8 @@ export interface HudSnapshot {
   readonly temperature: number | null;
   /** Energy for breaking the fever now. Zero while there is not one worth breaking. */
   readonly feverPayout: number;
+  /** Fevers that can still be broken before the next wave brings more. */
+  readonly breaksLeft: number;
   /** Mutations waiting to be picked from. */
   readonly offer: readonly MutationId[];
   readonly enemyCount: number;
@@ -86,6 +88,7 @@ function readSnapshot(state: SimState): HudSnapshot {
     feverSeconds: state.fever,
     temperature: state.heat === null ? null : Math.round(state.heat.temperature * 10) / 10,
     feverPayout: state.heat !== null && canBreakFever(state) ? feverPayout(state.heat.temperature) : 0,
+    breaksLeft: breaksLeft(state),
     offer: state.heat?.offer ?? NO_OFFER,
     enemyCount: state.enemies.length,
     occupiedMask,
@@ -102,7 +105,8 @@ function sameSnapshot(a: HudSnapshot, b: HudSnapshot): boolean {
     a.tissue === b.tissue && a.waveIndex === b.waveIndex && a.waveCount === b.waveCount &&
     a.selected === b.selected && a.fast === b.fast &&
     Math.ceil(a.feverSeconds) === Math.ceil(b.feverSeconds) &&
-    a.temperature === b.temperature && a.feverPayout === b.feverPayout && a.offer === b.offer &&
+    a.temperature === b.temperature && a.feverPayout === b.feverPayout &&
+    a.breaksLeft === b.breaksLeft && a.offer === b.offer &&
     a.enemyCount === b.enemyCount && a.occupiedMask === b.occupiedMask &&
     a.napReady === b.napReady &&
     a.waveKills === b.waveKills && a.waveLeaks === b.waveLeaks

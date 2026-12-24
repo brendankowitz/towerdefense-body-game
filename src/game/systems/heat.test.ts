@@ -7,7 +7,7 @@ import { PATHOGENS } from '../content/pathogens';
 import { PATIENTS, PATIENT_ORDER } from '../content/patients';
 import {
   BODY_TEMPERATURE, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT, FEVER_BURN_INTERVAL,
-  FEVER_MAX, IMMUNITY_MAX, MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
+  FEVER_BREAKS_PER_WAVE, FEVER_MAX, IMMUNITY_MAX, MUTATION_CHOICES, SPLIT_COUNT, SPLIT_HP_FRACTION, STEP_SECONDS, TISSUE_PIPS,
 } from '../content/rules';
 import { hashState } from '../hash';
 import { createSimState } from '../state';
@@ -16,7 +16,7 @@ import { addEnemy } from '../testing';
 import type { DefenderKind, Heat, MutationId, PathogenKind, PatientId, SimState } from '../types';
 import { resolveDeaths } from './deaths';
 import { awardKill } from './economy';
-import { applyFever, bodyHealth, canBreakFever, dealMutations, feverPace, feverPayout } from './heat';
+import { applyFever, bodyHealth, breaksLeft, canBreakFever, dealMutations, feverPace, feverPayout } from './heat';
 import { boardStats, statsFor } from './stats';
 
 function hot(
@@ -85,6 +85,21 @@ describe('the fever', () => {
     expect(state.fever).toBeGreaterThan(0);
     expect(breakFever(state)).toBe(0);
     expect(feverPayout(41)).toBeGreaterThan(2 * feverPayout(39));
+  });
+
+  it('can be broken only so often in a wave, and the next wave adds to what was saved', () => {
+    const state = hot();
+    const breakAgain = (): number => { state.heat.temperature = FEVER_BURN_AT; return breakFever(state); };
+    expect(breaksLeft(state)).toBe(FEVER_BREAKS_PER_WAVE);
+    breakAgain();
+    state.waveIndex += 1;
+    expect(breaksLeft(state)).toBe(2 * FEVER_BREAKS_PER_WAVE - 1);
+
+    while (breaksLeft(state) > 0) expect(breakAgain()).toBeGreaterThan(0);
+    const { energy } = state;
+    expect(breakAgain()).toBe(0);
+    expect(state.energy).toBe(energy);
+    expect(state.heat.temperature).toBe(FEVER_BURN_AT);
   });
 
   it('calms an overreaction when it is broken, all of it only at its hottest', () => {

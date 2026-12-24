@@ -696,6 +696,16 @@ export const FEVER_BREAK_FROM = 38.5;
 export const FEVER_BURN_AT = 41;
 export const FEVER_MAX = 41.8;
 
+/**
+ * How many times each wave lets the player break a fever. What a wave does not use, the next one has.
+ *
+ * Per wave rather than per case: a board that wins on hand breaks seven to ten, and with four for the
+ * whole case its clear rate fell from 19 to 4 per cent. With two a wave, on 1,000 boards a case in
+ * `tests/sweep/heat.sweep.ts`, relapse went from 17.7 to 14.8, bronchitis from 13.2 to 7.1 and measles from
+ * 6.0 to 3.5. That player breaks every fever it can and saves nothing, so these are the most it costs.
+ */
+export const FEVER_BREAKS_PER_WAVE = 2;
+
 /** Degrees gained per kill, and lost per second. */
 export const FEVER_PER_KILL = 0.2;
 export const FEVER_COOLING = 0.07;

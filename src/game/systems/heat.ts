@@ -3,7 +3,7 @@ import { MUTATIONS, MUTATION_ORDER } from '../content/mutations';
 import { PATHOGENS } from '../content/pathogens';
 import {
   BODY_TEMPERATURE, BURST_ON_DEATH_RADIUS, FEVER_AFTER_BURN, FEVER_BREAK_FROM, FEVER_BURN_AT,
-  FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALS_FROM, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE,
+  FEVER_BREAKS_PER_WAVE, FEVER_BURN_INTERVAL, FEVER_COOLING, FEVER_HEALS_FROM, FEVER_HEALTH_PER_WAVE, FEVER_MAX, FEVER_PACE,
   FEVER_PAYOUT, FEVER_PER_KILL, FEVER_RELIEF_PACE, FEVER_SCALDS_FROM, TISSUE_PIPS, WELL_FED_AT,
   MUTATION_CHOICES,
 } from '../content/rules';
@@ -83,8 +83,15 @@ export function feverPayout(temperature: number): number {
   return Math.round(FEVER_PAYOUT * over * over * over);
 }
 
+/** Fevers the player can still break before the next wave brings more. */
+export function breaksLeft(state: SimState): number {
+  if (state.heat === null) return 0;
+  return Math.max(0, FEVER_BREAKS_PER_WAVE * (state.waveIndex + 1) - state.heat.breaks);
+}
+
 export function canBreakFever(state: SimState): boolean {
-  return state.heat !== null && state.phase === 'wave' && state.heat.temperature >= FEVER_BREAK_FROM;
+  return state.heat !== null && state.phase === 'wave' && state.heat.temperature >= FEVER_BREAK_FROM
+    && breaksLeft(state) > 0;
 }
 
 /** One kill's worth of warmth. Called from `resolveDeaths`, so a leak warms nothing (D11). */

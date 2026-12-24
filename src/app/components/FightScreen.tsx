@@ -254,7 +254,12 @@ export function FightScreen({ loop, caseId, path, firstFight, kept, keptLabel, o
                   data-tip={String(tip?.target.on === 'fever')}
                   onClick={() => { run(() => { breakFever(loop.state); }); }}
                 >
-                  {hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
+                  {hud.breaksLeft === 0 ? 'No breaks left this wave'
+                    : hud.feverPayout > 0 ? `Break the fever +${String(hud.feverPayout)}` : 'Kills raise the fever'}
+                  {' '}
+                  {hud.breaksLeft > 0 && (
+                    <span className="mono fight-breaks" data-testid="breaks-left">{`${String(hud.breaksLeft)} left`}</span>
+                  )}
                 </button>
               ) : (
                 <button

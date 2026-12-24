@@ -1,7 +1,7 @@
 import { isBuildPhase, isUnlocked } from '@game/commands';
 import { CASE_BY_ID } from '@game/content/cases';
 import { DEFENDERS } from '@game/content/defenders';
-import { FEVER_BURN_AT } from '@game/content/rules';
+import { FEVER_BREAKS_PER_WAVE, FEVER_BURN_AT } from '@game/content/rules';
 import { positionAt } from '@game/path';
 import { canBreakFever } from '@game/systems/heat';
 import { boardStats } from '@game/systems/stats';
@@ -138,7 +138,7 @@ export function tipFor(done: TipsDone, state: SimState): Tip | null {
   }
   if (done.broke || !isFeverish(done, state)) return null;
   return {
-    text: `Break the fever for energy now. At ${String(FEVER_BURN_AT)}° it starts to burn tissue.`,
+    text: `Break the fever for energy before it burns tissue at ${String(FEVER_BURN_AT)}°. Each wave brings ${String(FEVER_BREAKS_PER_WAVE)} breaks, and you can save them.`,
     target: { on: 'fever' },
   };
 }

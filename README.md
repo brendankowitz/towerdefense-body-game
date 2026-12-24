@@ -28,7 +28,8 @@ things, and five pips of tissue between the infection and the heart.
 **Every kill raises the fever.** A hotter body fights faster, and past 41° it starts to burn its own
 tissue. Break the fever and it pays you energy and slows every germ for a few seconds, more the
 hotter you let it get. Your cells stay at full speed until the slow wears off; then most of the heat is
-gone and has to be earned again. When to let go is the decision each wave asks for.
+gone and has to be earned again. Each wave lets you break it twice, and what you do not use is saved
+for the next. When to let go is the decision each wave asks for.
 
 **Every wave you hold but the last offers three mutations, and you keep one** for the rest of the case: phagocytes
 that hold twice as much, tagged germs that burst when they die, a broken fever that hurts everything
@@ -174,15 +175,15 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 | | breaks | never | | breaks | never |
 |---|---|---|---|---|---|
 | forearm | 16.1% | 11.3% | sinus | 13.3% | 13.1% |
-| throat | 14.2% | 1.7% | bronchitis | 13.2% | 3.7% |
-| stomach | 7.9% | 1.3% | relapse | 17.7% | 6.8% |
-| hand | 16.4% | 5.1% | vesper | 16.0% | 15.9% |
+| throat | 12.1% | 1.7% | bronchitis | 7.1% | 3.7% |
+| stomach | 7.9% | 1.3% | relapse | 14.8% | 6.8% |
+| hand | 15.2% | 5.1% | vesper | 16.0% | 15.9% |
 | blister | 4.9% | 2.0% | heart | 25.9% | 19.8% |
-| measles | 6.0% | 1.5% | | | |
+| measles | 3.5% | 1.5% | | | |
 
 The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
-starts there, and it is where a player learns the fever. The hand, relapse, vesper and heart are over
-it too, and blister just under. Waiting for 41°, where the fever starts to
+starts there, and it is where a player learns the fever. Vesper and heart are over it too, and blister
+and measles under: that player spends its two breaks a wave as soon as it can, and saves none. Waiting for 41°, where the fever starts to
 burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
@@ -246,14 +247,15 @@ first seven boards had in common.
 
 - **Poison stacks per enemy in range**, and that was never a decision — it is emergent from a
   loop rather than chosen.
-- **The last cases are easier than the target.** Relapse, vesper and heart clear on 17 to 26% of
+- **The last cases are easier than the target.** Vesper and heart clear on 16 and 26% of
   boards for a player who breaks fevers, and on more for one who also grows cells.
 - **On vesper, when to break decides whether it pays.** At 40.5° it is no better than never breaking.
 - **Vaccines hardly change a weak player's odds.** With three of them the germs at the last stand cancel
   most of what they give, and a good player still wins nine later bodies in ten.
 - **The throat still leaves energy over.** On day 2 no cell can be grown yet, and its winners finish
   with about 1,300. Winners of the other virus cases who grow their cells finish with 740 to 790.
-- **iOS has been built for a simulator** — see below. A physical iPhone has not run it.
+- **The iPhone app is on TestFlight** and runs on a real iPhone. Its frame rate, heat and battery have not
+  been measured.
 
 ## Prerequisites
 
@@ -318,9 +320,9 @@ Verified:
   changed a test element's computed padding from `0px`/`0px` to `59px`/`34px`. This is a
   substitute for a device test, not equivalent to one.
 
-The simulator run for this project is recorded on the pull request that adds `ios/`. A physical
-iPhone has not run the app. WKWebView performance under real gameplay load is unmeasured, and
-Capacitor `Preferences` on a device is still the native bridge rather than the web fallback.
+The simulator run for this project is recorded on the pull request that adds `ios/`. The app
+also runs on a real iPhone, from TestFlight. Its performance there under real gameplay load is unmeasured,
+and so is whether progress survives an update.
 
 ## Deploying
 
