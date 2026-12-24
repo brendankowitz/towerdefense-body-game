@@ -57,6 +57,11 @@ test('losing the last stand ends the run as soon as the player leaves it', async
   await onScreen(page, 'start-wave').click();
   await onScreen(page, 'result-cta').click({ timeout: 30_000 });
   await expect(onScreen(page, 'run-lost')).toBeVisible();
+
+  // Back leads to the heart's brief, which has nothing left to offer.
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(onScreen(page, 'run-lost')).toBeVisible();
 });
 
 test('a daily that is left does not play on, and the next try starts from nothing', async ({ page }) => {

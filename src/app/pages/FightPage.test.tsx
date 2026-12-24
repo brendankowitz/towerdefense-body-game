@@ -77,11 +77,6 @@ function LocationProbe() {
   return <span data-testid="location">{location.pathname}</span>;
 }
 
-/**
- * Renders and lets the profile load and the board's asynchronous start settle. `entries` is the
- * history the page is reached through — a second entry is what gives a test somewhere to go Back
- * to, which is one of the ways a player leaves a fight.
- */
 /** Puts the sickness at the case a path opens, in the saved run or a new one, unless it is there already. */
 function seedAttack(path: string): void {
   const definition = CASES.find(({ id }) => path.endsWith(`/${id}`));
@@ -92,6 +87,11 @@ function seedAttack(path: string): void {
   if (after !== before) localStorage.setItem(STORAGE_KEY, encode(after));
 }
 
+/**
+ * Renders and lets the profile load and the board's asynchronous start settle. `entries` is the
+ * history the page is reached through — a second entry is what gives a test somewhere to go Back
+ * to, which is one of the ways a player leaves a fight.
+ */
 async function renderFight(
   path = `/play/${CASE.id}`, entries: readonly string[] = [path],
 ): Promise<void> {

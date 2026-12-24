@@ -154,6 +154,9 @@ test.describe('the end of a later body', () => {
 
     await expect(page).toHaveURL('/');
     await expect(onScreen(page, 'run-won')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(onScreen(page, 'run-won')).toBeVisible();
     await page.reload();
     await expect(onScreen(page, 'run-won')).toBeVisible();
   });
