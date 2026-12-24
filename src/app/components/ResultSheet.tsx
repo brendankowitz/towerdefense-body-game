@@ -59,7 +59,7 @@ const CAUSE: Readonly<Record<LossCause, (pips: string) => string>> = {
   burn: (pips) => `The fever burned ${pips}.`,
 };
 
-interface Blame {
+export interface Blame {
   readonly title: string;
   /** Null when germs getting through is all there was, which the title has already said. */
   readonly cause: string | null;
@@ -68,7 +68,7 @@ interface Blame {
 }
 
 /** Why the tissue went, most of it first. */
-function blameFor(losses: ResultSheetProps['losses'], words: (text: string) => string): Blame {
+export function blameFor(losses: ResultSheetProps['losses'], words: (text: string) => string): Blame {
   const { through, overreaction, burn } = losses;
   const own = overreaction + burn;
   if (own === 0) return { title: 'It got into the blood.', cause: null, hint: null };

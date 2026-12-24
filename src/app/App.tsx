@@ -12,6 +12,8 @@ const MapPage = lazy(() => loadPage(() => import('./pages/MapPage').then((m) => 
 const BriefPage = lazy(() => loadPage(() => import('./pages/BriefPage').then((m) => m.BriefPage)));
 const FightPage = lazy(() => loadPage(() => import('./pages/FightPage').then((m) => m.FightPage)));
 const ImmunityPage = lazy(() => loadPage(() => import('./pages/ImmunityPage').then((m) => m.ImmunityPage)));
+const DailyPage = lazy(() => loadPage(() => import('./pages/DailyPage').then((m) => m.DailyPage)));
+const DailyFightPage = lazy(() => loadPage(() => import('./pages/DailyFightPage').then((m) => m.DailyFightPage)));
 const SeasonPage = lazy(() => loadPage(() => import('./pages/SeasonPage').then((m) => m.SeasonPage)));
 
 const PatientPage = lazy(() => loadPage(() => import('./pages/PatientPage').then((m) => m.PatientPage)));
@@ -60,6 +62,9 @@ export function App() {
                 path="/play/:caseId"
                 render={() => <RequireLiveRun><FightPage /></RequireLiveRun>}
               />
+              {/* Outside the run on purpose: a body that is lost or won still has today's fight. */}
+              <Route exact path="/daily" component={DailyPage} />
+              <Route exact path="/daily/fight" component={DailyFightPage} />
               <Route exact path="/new-body" component={PatientPage} />
               <Route exact path="/immunity" component={ImmunityPage} />
               <Route exact path="/season" component={SeasonPage} />

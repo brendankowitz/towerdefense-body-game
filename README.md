@@ -77,6 +77,12 @@ keeps outbreaks away. A body that starts with two or more also has one fight lef
 is held: the sickness gathers at the heart, tougher for each vaccine, and waits there until you are
 ready. Lose that fight and the body is lost, but the vaccines are not.
 
+**The daily is one fight, the same for everybody.** Each day brings one case, one patient and one mutation
+that works from the start, with every cell on offer. It costs your own body nothing. Try as often as you like; a try is
+spent when the first wave starts. Win to keep a streak going, and share how it went without giving
+away how you did it. The date is the seed, so there is no server and nothing about you is sent anywhere. It opens
+after your first fight.
+
 <div align="center">
 <img src="docs/screenshots/map.png" width="24%" alt="The body map on day 1: a figure with its regions marked, and the forearm under attack" />
 <img src="docs/screenshots/brief.png" width="24%" alt="The case brief for a deep cut, listing what is coming and the ways to stop it" />
@@ -199,7 +205,8 @@ src/game/      the simulation — pure, deterministic, no DOM
 src/render/    PixiJS board — pooled sprites cut from one sheet painted in code
   art/         every shape and colour the characters are made of
   acting/      who is doing what, worked out from how the state changed
-src/app/       Ionic React shell, six screens, HUD
+src/app/       Ionic React shell, screens, HUD
+  daily/       today's fight: its record, its button and its result to share
   audio/       synthesised sound
 src/progress/  persistence port, localStorage and Capacitor adapters
 src/theme/     role tokens for the screens, and the colours of the body's inside
