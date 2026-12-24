@@ -182,21 +182,23 @@ sinus, as soon as it can be broken) and one who never breaks any. The share of 1
 | measles | 3.5% | 1.5% | | | |
 
 The target is 5–15% for the player who breaks fevers. The forearm is easier on purpose: a new body
-starts there, and it is where a player learns the fever. Vesper and heart are over it too, and blister
-and measles under: that player spends its two breaks a wave as soon as it can, and saves none. Waiting for 41°, where the fever starts to
-burn, was better still on the last two when it was last measured: 21.8% on vesper and 28.7% on heart.
+starts there, and it is where a player learns the fever. Vesper and heart are over it too, hand is just
+over, and blister and measles are under. Each wave brings two breaks, and that player never holds one
+back for later. Waiting for 41°, where the fever starts to burn, was better still on vesper (21.8%) and
+heart (28.7%) when it was last measured, before breaks were limited.
 
 Sinus is the one case with an answer to find: tag the real germs, and let phagocytes eat those and
 leave the pollen. None of 100 random boards without an antibody cleared it, and one antibody with two
 phagocytes in their best spots won 57 fights of 60.
 
 Neither player grows a cell. `SWEEP_GROW=1` plays somebody who does once the board is full, which adds
-4 to 7 points on relapse, vesper and heart.
+4 to 7 points on relapse, vesper and heart, measured before breaks were limited.
 
-Whole runs are measured too. In the patients sweep, a player who brings a good board and breaks
-fevers wins every run, in 18 to 22 fights; one who places cells at random and never breaks a fever
-wins one in five or fewer, depending on whose body it is. On a later body that starts with three
-vaccines, the first wins about nine runs in ten and the second about one in four.
+Whole runs are measured too, last before breaks were limited. In the patients sweep, a player who
+brings a good board and breaks fevers wins every run, in 18 to 22 fights; one who places cells at
+random and never breaks a fever wins one in five or fewer, depending on whose body it is. On a later
+body that starts with three vaccines, the first wins about nine runs in ten and the second about one
+in four.
 
 ## Layout
 

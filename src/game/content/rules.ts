@@ -702,7 +702,7 @@ export const FEVER_MAX = 41.8;
  * Per wave rather than per case: a board that wins on hand breaks seven to ten, and with four for the
  * whole case its clear rate fell from 19 to 4 per cent. With two a wave, on 1,000 boards a case in
  * `tests/sweep/heat.sweep.ts`, relapse went from 17.7 to 14.8, bronchitis from 13.2 to 7.1 and measles from
- * 6.0 to 3.5. That player breaks every fever it can and saves nothing, so these are the most it costs.
+ * 6.0 to 3.5. That player breaks every fever as soon as it is worth it, and never holds one back.
  */
 export const FEVER_BREAKS_PER_WAVE = 2;
 
