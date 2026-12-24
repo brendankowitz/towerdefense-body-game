@@ -48,8 +48,14 @@ function tissue(): Graphics {
   return new Graphics().rect(0, 0, SIDE, SIDE).fill(lit);
 }
 
+/**
+ * How a Home Screen wants the icon. `full` covers the square. The other two are the cell alone: iOS lays
+ * its own dark backing under them, and colours `tinted` from its greys.
+ */
+type IconLook = 'full' | 'dark' | 'tinted';
+
 /** The icon as a PNG data URL. `cell` is how much of the usual size the cell is drawn at. */
-async function drawIcon(pixels: number, cell: number): Promise<string> {
+async function drawIcon(pixels: number, cell: number, look: IconLook): Promise<string> {
   const renderer = new WebGLRenderer();
   await renderer.init({ width: 1, height: 1, antialias: true });
   const resolution = pixels / SIDE;
@@ -61,12 +67,18 @@ async function drawIcon(pixels: number, cell: number): Promise<string> {
     full: 0, stage: 1, snapping: false, flash: 0, strain: 0, hurt: 0, heat: 0, relief: 0, clock: 0, seed: 0,
   });
   const icon = new Container();
-  icon.addChild(tissue(), figure);
-  const canvas = renderer.extract.canvas({ target: icon, resolution, frame: new Rectangle(0, 0, SIDE, SIDE) });
-  if (canvas.toDataURL === undefined) throw new Error('This canvas cannot be turned into an image');
-  const image = canvas.toDataURL('image/png');
+  if (look === 'full') icon.addChild(tissue());
+  icon.addChild(figure);
+  const drawn = renderer.extract.canvas({ target: icon, resolution, frame: new Rectangle(0, 0, SIDE, SIDE) });
+  const canvas = document.createElement('canvas');
+  canvas.width = pixels;
+  canvas.height = pixels;
+  const context = canvas.getContext('2d');
+  if (context === null) throw new Error('This canvas cannot be drawn on');
+  if (look === 'tinted') context.filter = 'grayscale(1)';
+  context.drawImage(drawn as HTMLCanvasElement, 0, 0);
   renderer.destroy();
-  return image;
+  return canvas.toDataURL('image/png');
 }
 
 declare global {
