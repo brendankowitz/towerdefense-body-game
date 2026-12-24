@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_BY_ID } from '../../src/game/content/cases';
 import { BOARD_WIDTH } from '../../src/game/content/rules';
-import { onScreen, openCase, placeCell, playFast, playSlow, takeFirstMutation } from './helpers';
+import { createFreshProfile } from '../../src/game/progression';
+import { underAttack } from '../../src/game/testing';
+import { onScreen, openCase, placeCell, playFast, playSlow, seedProfile, takeFirstMutation } from './helpers';
 
 // Every other spec starts as a player past the tips. These start as a new one.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -93,6 +95,7 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => { localStorage.setItem('body-defense:tips', 'seen'); });
     await playFast(page);
+    await seedProfile(page, underAttack(createFreshProfile(), 'sinus'));
     await openCase(page, 'sinus');
 
     const tip = onScreen(page, 'tip');

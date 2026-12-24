@@ -144,21 +144,32 @@ export function dayOn(record: DailyRecord, key: DayKey): DayKey {
   return record.lastWon !== null && dayIndex(record.lastWon) - dayIndex(key) === 1 ? record.lastWon : key;
 }
 
-/** A win dated after the day being fought came from a wrong clock, and does not count. */
+/** Won, or the day after it is: either way there is nothing left to record about it. */
+function isSettled(record: DailyRecord, key: DayKey): boolean {
+  return record.lastWon !== null && record.lastWon === dayOn(record, key);
+}
+
+/** A win dated later still came from a wrong clock, and does not count. */
 function withoutLaterWin(record: DailyRecord, key: DayKey): DailyRecord {
   return record.lastWon !== null && record.lastWon > key ? { ...record, streak: 0, lastWon: null } : record;
 }
 
 /** A try is spent when the first wave starts, so that walking out of a bad one is not free. */
 export function startTry(record: DailyRecord, key: DayKey): DailyRecord {
-  if (isWonOn(record, key)) return record;
+  if (isSettled(record, key)) return record;
   const today = recordOn(withoutLaterWin(record, key), key);
   return { ...today, tries: today.tries + 1 };
 }
 
+/** What a win says about its day, whether or not it is the one to be stored. */
+export function winOf(record: DailyRecord, key: DayKey, waves: readonly WaveMark[]): DailyRecord {
+  const today = recordOn(record, key);
+  const streak = isSettled(record, key) ? record.streak : streakOn(record, key) + 1;
+  return { key, tries: Math.max(1, today.tries), waves, streak, lastWon: key };
+}
+
 export function winDaily(record: DailyRecord, key: DayKey, waves: readonly WaveMark[]): DailyRecord {
-  if (isWonOn(record, key)) return record;
-  return { ...recordOn(record, key), waves, streak: streakOn(record, key) + 1, lastWon: key };
+  return isSettled(record, key) ? record : winOf(record, key, waves);
 }
 
 /** Days won in a row that are still alive: today can still be won, so yesterday's win counts. */

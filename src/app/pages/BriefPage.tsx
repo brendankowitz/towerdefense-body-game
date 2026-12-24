@@ -1,7 +1,7 @@
-import { IonContent, IonPage } from '@ionic/react';
+import { IonContent, IonPage, useIonViewDidEnter } from '@ionic/react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import { CASES, CASE_BY_ID } from '@game/content/cases';
-import { isFinalStand, isLastStand } from '@game/front';
+import { hotCases, isFinalStand, isLastStand } from '@game/front';
 import { blocksAmnesia } from '@game/progression';
 import { immunityFor } from '@game/state';
 import type { CaseId } from '@game/types';
@@ -23,6 +23,11 @@ export function BriefPage() {
   const history = useHistory();
   const { profile } = useProfile();
   usePortraits();
+
+  // Back after a win comes here, to a region that is already held. Not a `Redirect`, and not before the page
+  // has arrived: Ionic is still bringing it in, and sent elsewhere halfway it is left showing nothing.
+  const isHeld = isCaseId(caseId) && !hotCases(profile.front).includes(caseId);
+  useIonViewDidEnter(() => { if (isHeld) history.replace('/'); }, [isHeld, history]);
 
   if (!isCaseId(caseId)) return <Redirect to="/" />;
   const definition = isLastStand(caseId) && isFinalStand(profile.front)

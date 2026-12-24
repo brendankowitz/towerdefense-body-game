@@ -2,7 +2,7 @@ import { CASE_REGIONS } from './content/body';
 import { CASE_BY_ID } from './content/cases';
 import { PATHOGENS } from './content/pathogens';
 import { ARRIVAL_USES, TOWER_MAX_HP } from './content/rules';
-import { holdRegion } from './front';
+import { holdRegion, hotCases, nodeOf } from './front';
 import { positionAt } from './path';
 import { createProfile, type Profile } from './progression';
 import { createSimState } from './state';
@@ -121,4 +121,11 @@ export function addTowerOnPath<K extends DefenderKind>(
 ): Extract<Tower, { kind: K }> {
   const [x, y] = positionAt(state.path, travelled);
   return addTower(state, kind, state.towers.length, x, y, matured);
+}
+
+/** The same body with the sickness at a case's region, which is what makes the case one that can be fought. */
+export function underAttack(profile: Profile, caseId: CaseId): Profile {
+  const { front } = profile;
+  if (hotCases(front).includes(caseId)) return profile;
+  return { ...profile, front: { ...front, infected: [...front.infected, nodeOf(caseId)] } };
 }
